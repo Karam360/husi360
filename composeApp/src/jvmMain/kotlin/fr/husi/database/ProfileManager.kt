@@ -4,23 +4,15 @@ import androidx.sqlite.SQLiteException
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.RuleItem
 import fr.husi.fmt.SingBoxOptions.ACTION_HIJACK_DNS
-import fr.husi.fmt.SingBoxOptions.ACTION_REJECT
 import fr.husi.fmt.SingBoxOptions.ACTION_ROUTE
 import fr.husi.fmt.SingBoxOptions.ACTION_SNIFF
 import fr.husi.fmt.SingBoxOptions.NetworkICMP
-import fr.husi.fmt.SingBoxOptions.NetworkUDP
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.hijack_dns
-import fr.husi.resources.route_clash_mode
-import fr.husi.resources.route_direct_domain
 import fr.husi.resources.route_direct_icmp
-import fr.husi.resources.route_direct_ip
 import fr.husi.resources.route_direct_lan
-import fr.husi.resources.route_opt_block_ads
-import fr.husi.resources.route_opt_block_quic
-import fr.husi.resources.route_play_store
 import fr.husi.resources.sniff
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -150,22 +142,9 @@ object ProfileManager {
                         action = ACTION_HIJACK_DNS,
                     ),
                 )
-                createRule(
-                    RuleEntity(
-                        name = repository.getString(Res.string.route_clash_mode, RuleEntity.MODE_GLOBAL),
-                        clashMode = RuleEntity.MODE_GLOBAL,
-                        action = ACTION_ROUTE,
-                        outbound = RuleEntity.OUTBOUND_PROXY,
-                    ),
-                )
-                createRule(
-                    RuleEntity(
-                        name = repository.getString(Res.string.route_clash_mode, RuleEntity.MODE_DIRECT),
-                        clashMode = RuleEntity.MODE_DIRECT,
-                        action = ACTION_ROUTE,
-                        outbound = RuleEntity.OUTBOUND_DIRECT,
-                    ),
-                )
+                // Qanat: everything goes through the server except the local network (printers,
+                // casting, the router page). Ping stays direct. No geoip/geosite rules: the
+                // databases are not shipped, and loading them would cost memory and battery.
                 createRule(
                     RuleEntity(
                         enabled = true,
@@ -177,63 +156,12 @@ object ProfileManager {
                 )
                 createRule(
                     RuleEntity(
-                        name = repository.getString(Res.string.route_opt_block_quic),
-                        action = ACTION_REJECT,
-                        protocol = setOf("quic"),
-                        network = setOf(NetworkUDP),
-                    ),
-                )
-                createRule(
-                    RuleEntity(
-                        name = repository.getString(Res.string.route_opt_block_ads),
-                        action = ACTION_REJECT,
-                        domains = "set+dns:geosite-category-ads-all",
-                    ),
-                )
-                val walledCountry = mutableListOf("cn:中国")
-                if (Locale.getDefault().country == Locale.US.country) {
-                    // English users
-                    walledCountry += "ir:Iran"
-                }
-                for (c in walledCountry) {
-                    val country = c.substringBefore(":")
-                    val displayCountry = c.substringAfter(":")
-                    if (country == "cn") createRule(
-                        RuleEntity(
-                            name = repository.getString(Res.string.route_play_store, displayCountry),
-                            action = ACTION_ROUTE,
-                            domains = "set+dns:geosite-google-play",
-                            outbound = RuleEntity.OUTBOUND_PROXY,
-                        ),
-                        false,
-                    )
-                    createRule(
-                        RuleEntity(
-                            name = repository.getString(Res.string.route_direct_domain, displayCountry),
-                            action = ACTION_ROUTE,
-                            domains = "set+dns:geosite-$country",
-                            outbound = RuleEntity.OUTBOUND_DIRECT,
-                        ),
-                        false,
-                    )
-                    createRule(
-                        RuleEntity(
-                            name = repository.getString(Res.string.route_direct_ip, displayCountry),
-                            action = ACTION_ROUTE,
-                            ip = "set-dns:geoip-$country",
-                            outbound = RuleEntity.OUTBOUND_DIRECT,
-                        ),
-                        false,
-                    )
-                }
-                createRule(
-                    RuleEntity(
+                        enabled = true,
                         name = repository.getString(Res.string.route_direct_lan),
                         action = ACTION_ROUTE,
                         ip = RuleItem.CONTENT_PRIVATE,
                         outbound = RuleEntity.OUTBOUND_DIRECT,
                     ),
-                    false,
                 )
             }
         }

@@ -93,4 +93,5 @@
     <string name="qanat_battery">استهلاك البطارية</string>
     <string name="qanat_battery_hint">اعرف كم تستهلك قناة من البطارية. إذا كان هاتفك يغلق قناة في الخلفية، اجعل استخدام البطارية «غير مقيّد» من هناك.</string>
     <string name="qanat_open_settings">فتح الإعدادات</string>
+    <string name="qanat_fallback_switched">لم يستجب %1$s، تم التبديل إلى %2$s</string>
 </resources>

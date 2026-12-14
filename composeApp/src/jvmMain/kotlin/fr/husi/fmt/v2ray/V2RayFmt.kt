@@ -34,6 +34,8 @@ import fr.husi.fmt.parseHeader
 import fr.husi.fmt.toECHOneLine
 import fr.husi.fmt.toECHPem
 import fr.husi.fmt.trojan.TrojanBean
+import fr.husi.ktx.singCertificateSha256ToXray
+import fr.husi.ktx.xrayPinnedCertSha256ToSing
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.Logs
 import fr.husi.ktx.b64Decode
@@ -113,6 +115,10 @@ private fun StandardV2RayBean.parseDuckSoftTlsQueries(url: Url) {
     sni = url.queryParameterNotBlank("sni") ?: url.queryParameterNotBlank("host") ?: ""
     alpn = url.queryParameter("alpn").orEmpty()
     certificates = url.queryParameter("cert").orEmpty()
+    // 3x-ui / Xray pin the server certificate with "pcs" instead of "allowInsecure".
+    url.queryParameterNotBlank("pcs")?.let { pins ->
+        certificateSha256 = xrayPinnedCertSha256ToSing(pins)
+    }
     realityPublicKey = url.queryParameter("pbk").orEmpty()
     realityShortID = url.queryParameter("sid").orEmpty()
 
@@ -372,6 +378,9 @@ fun StandardV2RayBean.toUriVMessVLESSTrojan(): String {
                     }
                     if (bean.allowInsecure) {
                         addQueryParameter("allowInsecure", "1")
+                    }
+                    singCertificateSha256ToXray(bean.certificateSha256).takeIf { it.isNotEmpty() }?.let {
+                        addQueryParameter("pcs", it)
                     }
                     if (bean.utlsFingerprint.isNotBlank()) {
                         addQueryParameter("fp", bean.utlsFingerprint)

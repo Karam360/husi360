@@ -387,6 +387,7 @@ class BaseService {
                     TailscaleNotificationWatcher.start(this@Interface)
 
                     lateInit()
+                    ConnectFallback.checkAfterConnect(this@Interface, profile)
                 } catch (_: CancellationException) { // if the job was cancelled, it is canceller's responsibility to call stopRunner
                 } catch (e: UnknownHostException) {
                     Logs.e(e)
