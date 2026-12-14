@@ -1,0 +1,290 @@
+package fr.husi.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.husi.bg.BackendState
+import fr.husi.bg.ServiceState
+import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.rememberVpnServiceLauncher
+import fr.husi.core.CoreClient
+import fr.husi.database.QanatUsage
+import fr.husi.database.UsageBytes
+import fr.husi.ktx.formatBytes
+import fr.husi.ktx.formatMemoryBytes
+import fr.husi.proto.daemon.Status
+import fr.husi.repository.resolveRepository
+import fr.husi.resources.Res
+import fr.husi.resources.cancel
+import fr.husi.resources.ic_service_active
+import fr.husi.resources.qanat_connected_via
+import fr.husi.resources.qanat_connecting
+import fr.husi.resources.qanat_core_memory
+import fr.husi.resources.qanat_disconnected
+import fr.husi.resources.qanat_speed
+import fr.husi.resources.qanat_tap_to_connect
+import fr.husi.resources.reset
+import fr.husi.resources.usage_reset_message
+import fr.husi.resources.usage_reset_title
+import fr.husi.resources.usage_session
+import fr.husi.resources.usage_this_month
+import fr.husi.resources.usage_title
+import fr.husi.resources.usage_total
+import fr.husi.resources.vpn_permission_denied
+import fr.husi.ui.StringOrRes
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
+import org.koin.core.context.GlobalContext
+import java.time.YearMonth
+import kotlin.time.Duration.Companion.seconds
+
+/** Sand colour of the Qanat mark, used for the connected state. */
+private val QanatAmber = Color(0xFFF5A524)
+private val QanatNight = Color(0xFF1B2440)
+
+/**
+ * Qanat's home header: the big connect button, live speed, and the usage card.
+ * It sits above the connection list, where one tap switches connection.
+ */
+@Composable
+fun QanatHomeHeader(modifier: Modifier = Modifier) {
+    val snackbar = LocalSnackbarEmitter.current
+    val scope = rememberCoroutineScope()
+    val status by BackendState.status.collectAsStateWithLifecycle()
+    val state = status.state
+    val connector = rememberVpnServiceLauncher {
+        snackbar.show(StringOrRes.Res(Res.string.vpn_permission_denied))
+    }
+
+    // Live numbers come straight from the core, and only while this screen is
+    // visible and connected: collectAsStateWithLifecycle stops the stream otherwise.
+    val liveFlow = remember(state.connected) { liveStatusFlow(state.connected) }
+    val live by liveFlow.collectAsStateWithLifecycle(initialValue = null)
+
+    val total by remember { QanatUsage.totalFlow() }.collectAsStateWithLifecycle(UsageBytes())
+    val history by remember { QanatUsage.dailyFlow() }.collectAsStateWithLifecycle(emptyList())
+    val thisMonth = remember(history) { QanatUsage.monthOf(history, YearMonth.now()) }
+
+    var showResetDialog by remember { mutableStateOf(false) }
+    var showMonthly by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ConnectButton(
+            state = state,
+            onClick = {
+                if (state.canStop) {
+                    resolveRepository().stopService()
+                } else {
+                    connector()
+                }
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = when {
+                state == ServiceState.Connected -> stringResource(
+                    Res.string.qanat_connected_via,
+                    status.profileName.orEmpty(),
+                )
+
+                state.started -> stringResource(Res.string.qanat_connecting)
+                else -> stringResource(Res.string.qanat_tap_to_connect)
+            },
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        val liveStatus = live
+        if (state == ServiceState.Connected && liveStatus != null) {
+            Text(
+                text = stringResource(
+                    Res.string.qanat_speed,
+                    liveStatus.uplink.formatBytes(),
+                    liveStatus.downlink.formatBytes(),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (!state.started) {
+            Text(
+                text = stringResource(Res.string.qanat_disconnected),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        UsageCard(
+            total = total,
+            thisMonth = thisMonth,
+            session = liveStatus?.let { UsageBytes(it.uplinkTotal, it.downlinkTotal) },
+            engineMemory = liveStatus?.memory?.toLong(),
+            onReset = { showResetDialog = true },
+            onOpenMonthly = { showMonthly = true },
+        )
+        Spacer(Modifier.height(8.dp))
+        QanatSystemShortcuts()
+    }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text(stringResource(Res.string.usage_reset_title)) },
+            text = { Text(stringResource(Res.string.usage_reset_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showResetDialog = false
+                        scope.launch { QanatUsage.resetTotal() }
+                    },
+                ) { Text(stringResource(Res.string.reset)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (showMonthly) {
+        MonthlyUsageSheet(
+            history = history,
+            onDismiss = { showMonthly = false },
+        )
+    }
+}
+
+private fun liveStatusFlow(connected: Boolean): Flow<Status?> {
+    if (!connected) return flowOf(null)
+    val coreClient = GlobalContext.get().get<CoreClient>()
+    return coreClient.subscribeStatus(1.seconds)
+        .map<Status, Status?> { it }
+        .catch { emit(null) }
+}
+
+@Composable
+private fun ConnectButton(state: ServiceState, onClick: () -> Unit) {
+    val connected = state == ServiceState.Connected
+    val container = when {
+        connected -> QanatAmber
+        state.started -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val content = when {
+        connected -> QanatNight
+        state.started -> MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        onClick = onClick,
+        enabled = state != ServiceState.Stopping,
+        modifier = Modifier.size(136.dp),
+        shape = CircleShape,
+        color = container,
+        contentColor = content,
+        tonalElevation = 2.dp,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = vectorResource(Res.drawable.ic_service_active),
+                contentDescription = stringResource(Res.string.qanat_tap_to_connect),
+                modifier = Modifier.size(72.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UsageCard(
+    total: UsageBytes,
+    thisMonth: UsageBytes,
+    session: UsageBytes?,
+    engineMemory: Long?,
+    onReset: () -> Unit,
+    onOpenMonthly: () -> Unit,
+) {
+    OutlinedCard(
+        onClick = onOpenMonthly,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.usage_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onReset) { Text(stringResource(Res.string.reset)) }
+            }
+            UsageRow(stringResource(Res.string.usage_total), total)
+            UsageRow(stringResource(Res.string.usage_this_month), thisMonth)
+            if (session != null) {
+                UsageRow(stringResource(Res.string.usage_session), session)
+            }
+            if (engineMemory != null && engineMemory > 0L) {
+                Text(
+                    text = stringResource(Res.string.qanat_core_memory, engineMemory.formatMemoryBytes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsageRow(label: String, bytes: UsageBytes) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "↑ ${bytes.upload.formatBytes()}   ↓ ${bytes.download.formatBytes()}   = ${bytes.total.formatBytes()}",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}

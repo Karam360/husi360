@@ -54,18 +54,13 @@ import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.access_local_network_denied
 import fr.husi.resources.action_download
-import fr.husi.resources.bug_report
 import fr.husi.resources.cancel
 import fr.husi.resources.description
-import fr.husi.resources.directions
 import fr.husi.resources.error
 import fr.husi.resources.have_a_nice_day
 import fr.husi.resources.location_permission_description
 import fr.husi.resources.location_permission_title
-import fr.husi.resources.menu_configuration
-import fr.husi.resources.menu_dashboard
-import fr.husi.resources.menu_log
-import fr.husi.resources.menu_route
+import fr.husi.resources.home
 import fr.husi.resources.missing_plugin
 import fr.husi.resources.no_thanks
 import fr.husi.resources.auth_later_hint
@@ -77,7 +72,6 @@ import fr.husi.resources.question_mark
 import fr.husi.resources.remote_connect_failed
 import fr.husi.resources.remote_disconnected_from
 import fr.husi.resources.settings
-import fr.husi.resources.transform
 import fr.husi.resources.warning_amber
 import fr.husi.ui.configuration.ProfileSelectSheet
 import fr.husi.ui.dashboard.DashboardNoticeTracker
@@ -247,20 +241,16 @@ private fun MainScreenContent(
         }
     }
 
+    // Qanat keeps two destinations: Home (connect, usage, connections) and Settings.
+    // Routing is fixed to "everything through the server", so the Route, Dashboard and
+    // Log screens are not part of the main navigation.
     val topLevelDestinations = remember {
         persistentListOf(
             TopLevelDestination(
-                Res.string.menu_configuration,
+                Res.string.home,
                 Res.drawable.description,
                 NavRoutes.Configuration,
             ),
-            TopLevelDestination(
-                Res.string.menu_dashboard,
-                Res.drawable.transform,
-                NavRoutes.Dashboard,
-            ),
-            TopLevelDestination(Res.string.menu_route, Res.drawable.directions, NavRoutes.Route),
-            TopLevelDestination(Res.string.menu_log, Res.drawable.bug_report, NavRoutes.Log),
             TopLevelDestination(Res.string.settings, Res.drawable.settings, NavRoutes.Settings),
         )
     }
@@ -301,7 +291,9 @@ private fun MainScreenContent(
         },
         floatingActionButton = {
             SagerFab(
-                visible = navigator.isCurrentTopLevel,
+                // Home has its own big connect button.
+                visible = navigator.isCurrentTopLevel &&
+                    !selectedTopLevelRoute.matchesRoute(NavRoutes.Configuration),
                 state = serviceStatus.state,
                 showSnackbar = snackbarEmitter::show,
             )

@@ -53,13 +53,6 @@ jobs:
           path: composeApp/libs/libcore.aar
           key: >-
             qanat-libcore-${{ env.GO_VERSION }}-${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('libcore/**', 'buildScript/lib/core.sh', 'buildScript/init/**') }}
-      - name: Cache route assets
-        id: cache-assets
-        uses: actions/cache@v6
-        with:
-          path: composeApp/src/jvmMain/composeResources/files/sing-box
-          key: >-
-            assets-v2-${{ env.GEOIP_VERSION }}-${{ env.GEOSITE_VERSION }}-${{ hashFiles('buildScript/lib/assets.sh', 'libcore/cmd/internal/ruleset_generate/**', 'libcore/go.mod', 'libcore/go.sum') }}
 
       - name: Build
         id: build
@@ -67,7 +60,6 @@ jobs:
         env:
           RUN_NUMBER: ${{ github.run_number }}
           LIBCORE_CACHED: ${{ steps.cache-libcore.outputs.cache-hit }}
-          ASSETS_CACHED: ${{ steps.cache-assets.outputs.cache-hit }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           SECRET_ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
@@ -78,7 +70,8 @@ jobs:
             set -e
             # Every CI build gets a higher versionCode, so it installs over the last one.
             sed -i "s/^VERSION_CODE=.*/VERSION_CODE=${RUN_NUMBER}/" husi.properties
-            if [ "$ASSETS_CACHED" != "true" ]; then make assets; fi
+            # No geoip/geosite archives: Qanat routes everything through the server,
+            # so they would only add size and unpacking work on first launch.
             if [ "$LIBCORE_CACHED" != "true" ]; then make libcore_android; fi
             (cd libcore && go mod download)
             make aboutlibraries_go aboutlibraries_android

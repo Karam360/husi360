@@ -344,4 +344,26 @@
     <string name="usage_alert_channel">Data usage alerts</string>
     <string name="usage_alert_title">Monthly data limit reached</string>
     <string name="usage_alert_text">You have used %1$s through Qanat this month.</string>
+    <string name="home">Home</string>
+    <string name="qanat_tap_to_connect">Tap to connect</string>
+    <string name="qanat_connecting">Connecting…</string>
+    <string name="qanat_connected_via">Connected via %1$s</string>
+    <string name="qanat_disconnected">Not connected</string>
+    <string name="qanat_speed">↑ %1$s/s   ↓ %2$s/s</string>
+    <string name="qanat_core_memory">Engine memory: %1$s</string>
+    <string name="usage_title">Data usage</string>
+    <string name="usage_total">Total</string>
+    <string name="usage_this_month">This month</string>
+    <string name="usage_session">This connection</string>
+    <string name="usage_reset_title">Reset total usage?</string>
+    <string name="usage_reset_message">The total goes back to zero. The monthly history is kept.</string>
+    <string name="usage_monthly_title">Monthly usage</string>
+    <string name="usage_last_month">Last month</string>
+    <string name="usage_last_30_days">Last 30 days</string>
+    <string name="usage_alert_limit">Alert me after this many GB a month (empty = off)</string>
+    <string name="qanat_kill_switch">Kill switch</string>
+    <string name="qanat_kill_switch_hint">To stop apps using mobile data outside Qanat when the connection drops, open VPN settings, tap the gear next to Qanat, and turn on \"Always-on VPN\" and \"Block connections without VPN\".</string>
+    <string name="qanat_battery">Battery use</string>
+    <string name="qanat_battery_hint">See how much battery Qanat uses. If your phone closes Qanat in the background, set its battery use to Unrestricted there.</string>
+    <string name="qanat_open_settings">Open settings</string>
 </resources>
