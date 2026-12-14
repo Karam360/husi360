@@ -1,0 +1,155 @@
+name: Qanat build
+
+# Builds the Android APK on every push to the qanat branch and publishes it as
+# the `qanat-dev` pre-release. The full build log is also pushed to the
+# `ci-logs` branch so it can be read without access to the Actions log API.
+
+on:
+  push:
+    branches: [qanat]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: qanat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: ./.github/actions/load-build-versions
+      - uses: ./.github/actions/setup-ndk
+      - uses: ./.github/actions/setup-jbr
+      - uses: ./.github/actions/setup-kotlinc
+      - uses: ./.github/actions/gradle-cache
+        with:
+          read-only: 'false'
+          build-cache-name: qanat-android
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: ./.github/actions/go-android-cache
+        with:
+          read-only: 'false'
+      - name: Cache Android libcore
+        id: cache-libcore
+        uses: actions/cache@v6
+        with:
+          path: composeApp/libs/libcore.aar
+          key: >-
+            qanat-libcore-${{ env.GO_VERSION }}-${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('libcore/**', 'buildScript/lib/core.sh', 'buildScript/init/**') }}
+      - name: Cache route assets
+        id: cache-assets
+        uses: actions/cache@v6
+        with:
+          path: composeApp/src/jvmMain/composeResources/files/sing-box
+          key: >-
+            assets-v2-${{ env.GEOIP_VERSION }}-${{ env.GEOSITE_VERSION }}-${{ hashFiles('buildScript/lib/assets.sh', 'libcore/cmd/internal/ruleset_generate/**', 'libcore/go.mod', 'libcore/go.sum') }}
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          LIBCORE_CACHED: ${{ steps.cache-libcore.outputs.cache-hit }}
+          ASSETS_CACHED: ${{ steps.cache-assets.outputs.cache-hit }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          SECRET_ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
+          SECRET_ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
+        run: |
+          set -o pipefail
+          {
+            set -e
+            # Every CI build gets a higher versionCode, so it installs over the last one.
+            sed -i "s/^VERSION_CODE=.*/VERSION_CODE=${RUN_NUMBER}/" husi.properties
+            if [ "$ASSETS_CACHED" != "true" ]; then make assets; fi
+            if [ "$LIBCORE_CACHED" != "true" ]; then make libcore_android; fi
+            (cd libcore && go mod download)
+            make aboutlibraries_go aboutlibraries_android
+            if [ "$HAS_SIGNING_KEY" == "true" ]; then
+              printf '%s' "$KEYSTORE_BASE64" | base64 -d > release.keystore
+              export KEYSTORE_PASS="$SECRET_KEYSTORE_PASS"
+              export ALIAS_NAME="$SECRET_ALIAS_NAME"
+              export ALIAS_PASS="$SECRET_ALIAS_PASS"
+              make apk
+            else
+              echo "No signing key in secrets: building a debug APK with a throwaway key."
+              rm -f release.keystore
+              make apk_debug
+            fi
+          } 2>&1 | tee build.log
+
+      - name: Push build log to ci-logs branch
+        if: always()
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          log_dir="$(mktemp -d)"
+          tail -c 3000000 build.log > "$log_dir/latest.log" || echo "no log" > "$log_dir/latest.log"
+          grep -n -E "^e: |error:|FAILED|What went wrong|Exception" build.log | head -200 > "$log_dir/errors.txt" || true
+          printf 'run=%s\nsha=%s\noutcome=%s\n' "${{ github.run_number }}" "${{ github.sha }}" "$OUTCOME" > "$log_dir/status.txt"
+          cd "$log_dir"
+          git init -q -b ci-logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build log for run ${{ github.run_number }} (${OUTCOME})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs
+
+      - name: Stop if the build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          find androidApp/build/outputs/apk -name '*.apk' \( -name '*arm64-v8a*' -o -name '*armeabi-v7a*' \) -exec cp {} dist/ \;
+          cd dist
+          for apk in *.apk; do
+            case "$apk" in
+              *arm64-v8a*) mv "$apk" "qanat-arm64-v8a.apk" ;;
+              *armeabi-v7a*) mv "$apk" "qanat-armeabi-v7a.apk" ;;
+            esac
+          done
+          ls -la
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qanat-android
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish qanat-dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete qanat-dev --cleanup-tag --yes --repo "${{ github.repository }}" || true
+          if [ "$HAS_SIGNING_KEY" == "true" ]; then
+            signing_note="Signed with the private Qanat release key."
+          else
+            signing_note="Debug build signed with a throwaway key: uninstall the previous build before installing."
+          fi
+          gh release create qanat-dev dist/*.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --prerelease \
+            --title "Qanat dev build ${{ github.run_number }}" \
+            --notes "Automatic build from ${{ github.sha }}. ${signing_note}
+
+          Most phones: qanat-arm64-v8a.apk. Very old phones: qanat-armeabi-v7a.apk."
