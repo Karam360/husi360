@@ -8,7 +8,7 @@
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="fr.husi.QuickToggleActivity"
-            android:targetPackage="fr.husi" />
+            android:targetPackage="io.github.karam360.qanat" />
     </shortcut>
     <shortcut
         android:icon="@drawable/ic_qu_camera_launcher"
@@ -18,7 +18,7 @@
         <intent
             android:action="android.intent.action.MAIN"
             android:targetClass="fr.husi.ui.configuration.ScannerActivity"
-            android:targetPackage="fr.husi">
+            android:targetPackage="io.github.karam360.qanat">
             <extra
                 android:name="from_shortcut"
                 android:value="true" />

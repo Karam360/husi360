@@ -376,7 +376,7 @@
     <string name="fake_dns" translatable="false">Fake DNS</string>
     <string name="blurred_address">Make the server address blurred</string>
     <string name="location_permission_title">Location permission</string>
-    <string name="location_permission_description">Your route rule contains Wi-Fi SSID or Wi-Fi BSSID routing rules. To make them work, husi uses the location permission in the background to get information about the connected Wi-Fi network. The information will be used for routing purposes only.</string>
+    <string name="location_permission_description">Your route rule contains Wi-Fi SSID or Wi-Fi BSSID routing rules. To make them work, Qanat uses the location permission in the background to get information about the connected Wi-Fi network. The information will be used for routing purposes only.</string>
     <string name="insecure_warn">Security Advisory</string>
     <string name="hysteria2_provider">Hysteria2 provider</string>
     <string name="authenticated_length">Authenticated length</string>

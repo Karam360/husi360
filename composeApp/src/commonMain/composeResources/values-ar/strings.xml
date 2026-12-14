@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">قناة</string>
     <string name="logcat">تصدير معلومات التصحيح</string>
     <string name="version_x">الإصدار (%1$s)</string>
     <string name="oss_licenses">تراخيص مفتوحة المصدر</string>
@@ -61,4 +62,10 @@
     <string name="translate_platform">منصة الترجمة</string>
     <string name="language">اللغة</string>
     <string name="language_system_default">الإعداد التلقائي للنظام</string>
+    <string name="qanat_source">الشيفرة المصدرية لقناة</string>
+    <string name="qanat_source_sum">برنامج حر بترخيص GPL-3.0</string>
+    <string name="based_on_husi">مبني على husi</string>
+    <string name="based_on_husi_sum">قناة نسخة معدّلة من husi من تطوير xchacha20-poly1305</string>
+    <string name="credit_nekobox">NekoBox for Android</string>
+    <string name="credit_nekobox_sum">تطور husi من NekoBox. محرك الاتصال هو sing-box.</string>
 </resources>

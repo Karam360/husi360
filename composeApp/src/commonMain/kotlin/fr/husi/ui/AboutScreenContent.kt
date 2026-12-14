@@ -63,10 +63,14 @@ import fr.husi.resources.back
 import fr.husi.resources.code
 import fr.husi.resources.copy_success
 import fr.husi.resources.data_usage
-import fr.husi.resources.document
 import fr.husi.resources.g_translate
 import fr.husi.resources.gavel
-import fr.husi.resources.github
+import fr.husi.resources.based_on_husi
+import fr.husi.resources.based_on_husi_sum
+import fr.husi.resources.credit_nekobox
+import fr.husi.resources.credit_nekobox_sum
+import fr.husi.resources.qanat_source
+import fr.husi.resources.qanat_source_sum
 import fr.husi.resources.husi_app_icon
 import fr.husi.resources.ignore_battery_optimizations
 import fr.husi.resources.ignore_battery_optimizations_sum
@@ -75,7 +79,6 @@ import fr.husi.resources.oss_licenses
 import fr.husi.resources.project
 import fr.husi.resources.shuowenxiaozhuan_husi
 import fr.husi.resources.sing_box_icon
-import fr.husi.resources.translate_platform
 import fr.husi.resources.version_x
 import fr.husi.utils.AppVersion
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
@@ -85,6 +88,10 @@ import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+
+private const val QANAT_SOURCE_URL = "https://github.com/Karam360/husi360"
+private const val HUSI_SOURCE_URL = "https://github.com/xchacha20-poly1305/husi"
+private const val NEKOBOX_SOURCE_URL = "https://github.com/MatsuriDayo/NekoBoxForAndroid"
 
 @Composable
 fun AboutScreenContent(
@@ -259,8 +266,9 @@ fun AboutScreenContent(
                             CardItem(
                                 modifier = Modifier.padding(horizontal = 16.dp),
                                 icon = { Icon(vectorResource(Res.drawable.code), null) },
-                                title = stringResource(Res.string.github),
-                                onClick = { uriHandler.openUri("https://github.com/xchacha20-poly1305/husi") },
+                                title = stringResource(Res.string.qanat_source),
+                                description = stringResource(Res.string.qanat_source_sum),
+                                onClick = { uriHandler.openUri(QANAT_SOURCE_URL) },
                             )
                             CardItem(
                                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -270,10 +278,9 @@ fun AboutScreenContent(
                                         null,
                                     )
                                 },
-                                title = stringResource(Res.string.document),
-                                onClick = {
-                                    uriHandler.openUri("https://github.com/xchacha20-poly1305/husi/wiki")
-                                },
+                                title = stringResource(Res.string.based_on_husi),
+                                description = stringResource(Res.string.based_on_husi_sum),
+                                onClick = { uriHandler.openUri(HUSI_SOURCE_URL) },
                             )
                             CardItem(
                                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -283,8 +290,9 @@ fun AboutScreenContent(
                                         null,
                                     )
                                 },
-                                title = stringResource(Res.string.translate_platform),
-                                onClick = { uriHandler.openUri("https://hosted.weblate.org/projects/husi/husi/") },
+                                title = stringResource(Res.string.credit_nekobox),
+                                description = stringResource(Res.string.credit_nekobox_sum),
+                                onClick = { uriHandler.openUri(NEKOBOX_SOURCE_URL) },
                             )
                             CardItem(
                                 modifier = Modifier.padding(horizontal = 16.dp),

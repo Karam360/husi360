@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Husi</string>
+    <string name="app_name">Qanat</string>
     <string name="project">Project</string>
     <string name="github">Source code</string>
     <string name="oss_licenses">Open source licenses</string>
@@ -335,4 +335,10 @@
     <string name="ikev2_transport">Transport</string>
     <string name="ikev2_local_address">Local address</string>
     <string name="ikev2_remote_address">Remote address</string>
+    <string name="qanat_source">Qanat source code</string>
+    <string name="qanat_source_sum">Free software under the GPL-3.0 licence</string>
+    <string name="based_on_husi">Based on husi</string>
+    <string name="based_on_husi_sum">Qanat is a modified version of husi by xchacha20-poly1305</string>
+    <string name="credit_nekobox">NekoBox for Android</string>
+    <string name="credit_nekobox_sum">husi grew out of NekoBox. The proxy engine is sing-box.</string>
 </resources>
