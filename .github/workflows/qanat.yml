@@ -10,6 +10,8 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+      - 'tools/**'
+      - '.github/workflows/upstream-sync.yml'
   workflow_dispatch:
 
 permissions:

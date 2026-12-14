@@ -1,5 +1,6 @@
-# Weekly check for new husi commits. A clean merge becomes a pull request into `qanat`; a merge
-# with conflicts becomes an issue listing the files. Nothing is merged into `qanat` by itself.
+# Weekly check for new husi commits. A clean merge becomes a pull request into `qanat`. A merge
+# with conflicts fails the run (GitHub emails the owner) and lists the files in the run summary,
+# plus an issue when the repository has issues on. Nothing is merged into `qanat` by itself.
 #
 # GitHub runs scheduled workflows from the default branch only, so the repository's default
 # branch must be `qanat` for the weekly run (Run workflow works from any branch).
@@ -63,20 +64,26 @@ jobs:
               gh pr edit "$SYNC_BRANCH" --repo "$REPO" --title "$title" --body "$body"
             elif ! gh pr create --repo "$REPO" --base "$TARGET_BRANCH" --head "$SYNC_BRANCH" --title "$title" --body "$body"; then
               # Creating pull requests needs "Allow GitHub Actions to create and approve pull
-              # requests" in Settings → Actions → General; fall back to an issue with the link.
-              gh issue create --repo "$REPO" --title "$title" \
-                --body "$(printf '%s\n\nOpen the pull request: https://github.com/%s/compare/%s...%s\n' "$body" "$REPO" "$TARGET_BRANCH" "$SYNC_BRANCH")"
+              # requests" in Settings → Actions → General.
+              echo "::error::Could not open a pull request. Open it by hand: https://github.com/$REPO/compare/$TARGET_BRANCH...$SYNC_BRANCH"
+              exit 1
             fi
             echo "Clean merge of $new_commits commits pushed to $SYNC_BRANCH." >> "$GITHUB_STEP_SUMMARY"
           else
             conflicts=$(git diff --name-only --diff-filter=U)
             git merge --abort
             body=$(printf 'husi `%s` (%s, %s new commits) does not merge cleanly into `%s`.\n\nFiles with conflicts:\n\n```\n%s\n```\n\nNew husi commits:\n\n```\n%s\n```\n' "$UPSTREAM_BRANCH" "$upstream_sha" "$new_commits" "$TARGET_BRANCH" "$conflicts" "$log")
-            existing=$(gh issue list --repo "$REPO" --state open --search "\"$CONFLICT_ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
-            if [ -n "$existing" ]; then
-              gh issue edit "$existing" --repo "$REPO" --body "$body"
-            else
-              gh issue create --repo "$REPO" --title "$CONFLICT_ISSUE_TITLE" --body "$body"
+            printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+            # Forks start with issues turned off. Then the failed run itself is the notice:
+            # GitHub emails the owner, and the run summary lists the conflicts.
+            if [ "$(gh api "repos/$REPO" --jq .has_issues)" = "true" ]; then
+              existing=$(gh issue list --repo "$REPO" --state open --search "\"$CONFLICT_ISSUE_TITLE\" in:title" --json number --jq '.[0].number // empty')
+              if [ -n "$existing" ]; then
+                gh issue edit "$existing" --repo "$REPO" --body "$body"
+              else
+                gh issue create --repo "$REPO" --title "$CONFLICT_ISSUE_TITLE" --body "$body"
+              fi
             fi
-            echo "Conflicts in: $conflicts" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::husi changes conflict with qanat in: $(echo $conflicts)"
+            exit 1
           fi
