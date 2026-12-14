@@ -18,6 +18,7 @@ import androidx.core.content.getSystemService
 import fr.husi.Action
 import fr.husi.bg.SagerConnection
 import fr.husi.bg.TAILSCALE_NOTIFICATION_CHANNEL_ID
+import fr.husi.bg.USAGE_ALERT_CHANNEL_ID
 import fr.husi.libcore.Service
 import fr.husi.libcore.createBoxService
 import fr.husi.resources.Res
@@ -29,6 +30,7 @@ import fr.husi.resources.service_tailscale
 import fr.husi.resources.service_vpn
 import fr.husi.resources.service_vpn_request
 import fr.husi.resources.taildrop_sending
+import fr.husi.resources.usage_alert_channel
 import fr.husi.tailscale.TaildropSendService
 import fr.husi.ui.MainActivity
 import io.github.vinceglb.filekit.PlatformFile
@@ -162,6 +164,11 @@ open class SagerRepository(
             NotificationChannel(
                 "service-subscription",
                 getString(Res.string.service_subscription),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+            NotificationChannel(
+                USAGE_ALERT_CHANNEL_ID,
+                getString(Res.string.usage_alert_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ),
             NotificationChannel(

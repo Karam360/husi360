@@ -68,4 +68,7 @@
     <string name="based_on_husi_sum">قناة نسخة معدّلة من husi من تطوير xchacha20-poly1305</string>
     <string name="credit_nekobox">NekoBox for Android</string>
     <string name="credit_nekobox_sum">تطور husi من NekoBox. محرك الاتصال هو sing-box.</string>
+    <string name="usage_alert_channel">تنبيهات استهلاك البيانات</string>
+    <string name="usage_alert_title">وصلت إلى حد البيانات الشهري</string>
+    <string name="usage_alert_text">استهلكت %1$s عبر قناة هذا الشهر.</string>
 </resources>

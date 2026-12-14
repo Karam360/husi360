@@ -264,9 +264,12 @@ fun Project.setupApp() {
         splits.abi {
             isEnable = true
             isUniversalApk = false
+            reset()
             if (targetAbi.isNotBlank()) {
-                reset()
                 include(targetAbi)
+            } else {
+                // Qanat ships for phones only: libcore is built for arm64 and arm.
+                include("arm64-v8a", "armeabi-v7a")
             }
         }
 

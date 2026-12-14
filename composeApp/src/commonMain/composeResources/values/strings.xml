@@ -341,4 +341,7 @@
     <string name="based_on_husi_sum">Qanat is a modified version of husi by xchacha20-poly1305</string>
     <string name="credit_nekobox">NekoBox for Android</string>
     <string name="credit_nekobox_sum">husi grew out of NekoBox. The proxy engine is sing-box.</string>
+    <string name="usage_alert_channel">Data usage alerts</string>
+    <string name="usage_alert_title">Monthly data limit reached</string>
+    <string name="usage_alert_text">You have used %1$s through Qanat this month.</string>
 </resources>

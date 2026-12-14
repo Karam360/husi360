@@ -315,12 +315,9 @@ class BaseService {
                 wakeLock = null
             }
 
-            if (DataStore.acquireWakeLock.get()) {
-                acquireWakeLock()
-                data.notification.onWakeLock(true)
-            } else {
-                data.notification.onWakeLock(false)
-            }
+            // Qanat never keeps the CPU awake: the VPN works with the phone asleep,
+            // and a held wake lock is one of the biggest battery drains there is.
+            data.notification.onWakeLock(false)
         }
 
         @SuppressLint("UnspecifiedRegisterReceiverFlag")

@@ -35,8 +35,6 @@ import fr.husi.ktx.findActivity
 import fr.husi.ktx.getColour
 import fr.husi.net.isHttpEngineSupported
 import fr.husi.resources.Res
-import fr.husi.resources.acquire_wake_lock
-import fr.husi.resources.acquire_wake_lock_summary
 import fr.husi.resources.app_registration
 import fr.husi.resources.append_http_proxy
 import fr.husi.resources.append_http_proxy_sum
@@ -46,7 +44,6 @@ import fr.husi.resources.auto_connect_summary
 import fr.husi.resources.bolt
 import fr.husi.resources.cancel
 import fr.husi.resources.data_usage
-import fr.husi.resources.developer_board
 import fr.husi.resources.disable_process_text
 import fr.husi.resources.domain
 import fr.husi.resources.enable_tasker
@@ -305,22 +302,7 @@ internal actual fun PlatformAppendHttpProxyPreferences(needReload: () -> Unit) {
 
 @Composable
 internal actual fun PlatformMiscOptions(needReload: () -> Unit) {
-    val value by DataStore.acquireWakeLock.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = {
-            DataStore.acquireWakeLock.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.acquire_wake_lock)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.developer_board,
-                color = IconMaskColors.IconLightGreen,
-            )
-        },
-        summary = { Text(stringResource(Res.string.acquire_wake_lock_summary)) },
-    )
+    // The wake lock option is gone in Qanat: it only ever cost battery.
 }
 
 @Composable

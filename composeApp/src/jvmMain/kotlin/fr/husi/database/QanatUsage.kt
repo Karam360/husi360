@@ -1,0 +1,137 @@
+package fr.husi.database
+
+import fr.husi.database.preference.int
+import fr.husi.database.preference.long
+import fr.husi.database.preference.string
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Upload and download bytes. */
+data class UsageBytes(val upload: Long = 0L, val download: Long = 0L) {
+    val total: Long get() = upload + download
+
+    operator fun plus(other: UsageBytes) = UsageBytes(upload + other.upload, download + other.download)
+}
+
+/** One day of proxied traffic. */
+data class DailyUsage(val date: LocalDate, val bytes: UsageBytes)
+
+/**
+ * Qanat's persistent data usage counter.
+ *
+ * The lifetime total survives reconnects and app restarts and is cleared only by
+ * [resetTotal]. The daily history feeds the monthly view and the monthly alert, and is
+ * kept for [HISTORY_DAYS] days whatever the user resets.
+ *
+ * Both processes use it: `:bg` adds traffic, the UI reads and resets. The configuration
+ * store is a multi-process DataStore, so every write is atomic across processes.
+ */
+object QanatUsage {
+
+    private const val KEY_TOTAL_UPLOAD = "qanatUsageTotalUpload"
+    private const val KEY_TOTAL_DOWNLOAD = "qanatUsageTotalDownload"
+    private const val KEY_TOTAL_SINCE = "qanatUsageTotalSince"
+    private const val KEY_DAILY = "qanatUsageDaily"
+    private const val KEY_ALERT_LIMIT_GB = "qanatUsageAlertLimitGb"
+    private const val KEY_ALERT_SENT_MONTH = "qanatUsageAlertSentMonth"
+
+    /** About 13 months, enough to compare a month with the same month last year. */
+    private const val HISTORY_DAYS = 400L
+    private const val BYTES_PER_GB = 1_000_000_000L
+
+    private const val DAY_SEPARATOR = ';'
+    private const val DATE_SEPARATOR = '='
+    private const val VALUE_SEPARATOR = ':'
+
+    private val store get() = DataStore.configurationStore
+
+    private val totalUpload = store.long(KEY_TOTAL_UPLOAD)
+    private val totalDownload = store.long(KEY_TOTAL_DOWNLOAD)
+
+    /** Epoch milliseconds of the last reset, 0 when never reset. */
+    val totalSince = store.long(KEY_TOTAL_SINCE)
+
+    private val daily = store.string(KEY_DAILY)
+
+    /** Monthly alert threshold in GB; 0 turns the alert off. */
+    val alertLimitGb = store.int(KEY_ALERT_LIMIT_GB)
+
+    /** The month (yyyy-MM) an alert was last shown for, so it fires once a month. */
+    private val alertSentMonth = store.string(KEY_ALERT_SENT_MONTH)
+
+    fun totalFlow(): Flow<UsageBytes> = combine(totalUpload.flow(), totalDownload.flow()) { upload, download ->
+        UsageBytes(upload, download)
+    }
+
+    fun dailyFlow(): Flow<List<DailyUsage>> = daily.flow().map(::parseDaily)
+
+    suspend fun total(): UsageBytes = UsageBytes(totalUpload.get(), totalDownload.get())
+
+    suspend fun history(): List<DailyUsage> = parseDaily(daily.get())
+
+    suspend fun month(month: YearMonth): UsageBytes = monthOf(history(), month)
+
+    /** Adds proxied traffic to the lifetime total and to today's entry. */
+    suspend fun add(bytes: UsageBytes, today: LocalDate = LocalDate.now()) {
+        if (bytes.total <= 0L) return
+        totalUpload.update { it + bytes.upload }
+        totalDownload.update { it + bytes.download }
+        daily.update { encoded ->
+            val days = parseDaily(encoded).associateTo(LinkedHashMap()) { it.date to it.bytes }
+            days[today] = (days[today] ?: UsageBytes()) + bytes
+            val oldest = today.minusDays(HISTORY_DAYS)
+            encodeDaily(days.filterKeys { it.isAfter(oldest) })
+        }
+    }
+
+    suspend fun resetTotal(now: Long = System.currentTimeMillis()) {
+        totalUpload.set(0L)
+        totalDownload.set(0L)
+        totalSince.set(now)
+    }
+
+    /**
+     * Returns this month's usage when it has just passed the alert limit and no alert
+     * was shown for this month yet, and marks the alert as shown. Otherwise null.
+     */
+    suspend fun takeMonthlyAlert(today: LocalDate = LocalDate.now()): UsageBytes? {
+        val limitGb = alertLimitGb.get()
+        if (limitGb <= 0) return null
+        val month = YearMonth.from(today)
+        val used = month(month)
+        if (used.total < limitGb * BYTES_PER_GB) return null
+        val monthKey = month.toString()
+        if (alertSentMonth.get() == monthKey) return null
+        alertSentMonth.set(monthKey)
+        return used
+    }
+
+    fun monthOf(history: List<DailyUsage>, month: YearMonth): UsageBytes = history
+        .filter { YearMonth.from(it.date) == month }
+        .fold(UsageBytes()) { sum, day -> sum + day.bytes }
+
+    internal fun parseDaily(encoded: String): List<DailyUsage> {
+        if (encoded.isBlank()) return emptyList()
+        return encoded.split(DAY_SEPARATOR).mapNotNull { entry ->
+            val date = entry.substringBefore(DATE_SEPARATOR, "")
+            val values = entry.substringAfter(DATE_SEPARATOR, "")
+            val upload = values.substringBefore(VALUE_SEPARATOR, "").toLongOrNull()
+            val download = values.substringAfter(VALUE_SEPARATOR, "").toLongOrNull()
+            val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
+            if (parsedDate == null || upload == null || download == null) {
+                null
+            } else {
+                DailyUsage(parsedDate, UsageBytes(upload, download))
+            }
+        }.sortedBy { it.date }
+    }
+
+    internal fun encodeDaily(days: Map<LocalDate, UsageBytes>): String = days.entries
+        .sortedBy { it.key }
+        .joinToString(DAY_SEPARATOR.toString()) { (key, value) ->
+            "$key$DATE_SEPARATOR${value.upload}$VALUE_SEPARATOR${value.download}"
+        }
+}

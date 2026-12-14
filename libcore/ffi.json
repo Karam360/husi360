@@ -10,14 +10,7 @@
   },
   "build": {
     "tags": [
-      "with_quic",
-      "with_wireguard",
-      "with_openconnect",
-      "with_openvpn",
-      "with_ikev2",
-      "with_tailscale",
       "with_utls",
-      "with_naive_outbound",
       "badlinkname",
       "tfogo_checklinkname0"
     ],
@@ -30,7 +23,7 @@
       "id": "android",
       "type": "android",
       "format": "aar",
-      "targets": ["arm64", "amd64", "arm", "386"],
+      "targets": ["arm64", "arm"],
       "min_sdk": 24,
       "java_package": "fr.husi.libcore",
       "lib_name": "core",
