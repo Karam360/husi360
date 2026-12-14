@@ -151,7 +151,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
             total = total,
             thisMonth = thisMonth,
             session = liveStatus?.let { UsageBytes(it.uplinkTotal, it.downlinkTotal) },
-            engineMemory = liveStatus?.memory?.toLong(),
+            engineMemory = liveStatus?.memory,
             onReset = { showResetDialog = true },
             onOpenMonthly = { showMonthly = true },
         )
