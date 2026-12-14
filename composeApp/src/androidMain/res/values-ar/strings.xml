@@ -3,8 +3,12 @@
     <string name="app_name">قناة</string>
     <string name="quick_toggle">تبديل</string>
     <string name="add_profile_methods_scan_qr_code">مسح رمز كيو آر</string>
-    <string name="subscription_import">اشتراك الاستيراد</string>
+    <string name="subscription_import">استيراد اشتراك</string>
     <string name="profile_import">استيراد ملف التعريف</string>
     <string name="select_profile">حدد ملف التعريف</string>
-    <string name="tile_title">الجلاد</string>
+    <string name="tile_title">قناة</string>
+    <string name="qanat_widget_description">اتصل أو افصل بلمسة واحدة</string>
+    <string name="qanat_widget_disconnected">اضغط للاتصال</string>
+    <string name="qanat_widget_connecting">جارٍ الاتصال…</string>
+    <string name="qanat_widget_connected">متصل · %1$s</string>
 </resources>

@@ -155,6 +155,7 @@ class BaseService {
             DataStore.serviceState = s
             BackendState.updateState(s, proxy?.displayProfileName)
             ServiceEventPublisher.publishState(s, proxy?.displayProfileName)
+            QanatWidgetProvider.refresh(service as Context, s, proxy?.displayProfileName)
         }
 
         fun resetNetwork() {
