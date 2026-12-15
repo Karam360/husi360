@@ -200,12 +200,6 @@ class DashboardViewModel(
                 }
         }
         viewModelScope.launch {
-            DefaultNetworkListener.start(this@DashboardViewModel) {
-                refreshNetworkInterfaces()
-            }
-            refreshNetworkInterfaces()
-        }
-        viewModelScope.launch {
             remoteControl?.session?.collect { session ->
                 uiState.update { it.copy(isRemote = session != null) }
             }
@@ -257,13 +251,40 @@ class DashboardViewModel(
     private var dashboardActive = false
     private var initialized = false
 
+    private var networkListenerJob: Job? = null
+
     fun setDashboardActive(active: Boolean) {
         if (dashboardActive == active) return
         dashboardActive = active
         if (active) {
+            startNetworkListener()
             if (initialized) autoDetectIP()
         } else {
+            stopNetworkListener()
             stopSubscriptions()
+        }
+    }
+
+    /**
+     * Follows network changes only while the dashboard is on screen, so the UI
+     * process isn't woken for them when the app is in the background.
+     */
+    private fun startNetworkListener() {
+        val previous = networkListenerJob
+        networkListenerJob = viewModelScope.launch {
+            previous?.cancelAndJoin()
+            DefaultNetworkListener.start(this@DashboardViewModel) {
+                refreshNetworkInterfaces()
+            }
+            refreshNetworkInterfaces()
+        }
+    }
+
+    private fun stopNetworkListener() {
+        val previous = networkListenerJob
+        networkListenerJob = viewModelScope.launch {
+            previous?.cancelAndJoin()
+            DefaultNetworkListener.stop(this@DashboardViewModel)
         }
     }
 
