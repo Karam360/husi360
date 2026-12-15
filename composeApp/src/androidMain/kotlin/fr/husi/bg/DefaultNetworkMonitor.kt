@@ -1,6 +1,7 @@
 package fr.husi.bg
 
 import android.annotation.SuppressLint
+import android.net.LinkProperties
 import android.net.Network
 import fr.husi.libcore.InterfaceUpdateListenerRef
 import fr.husi.repository.resolveAndroidRepository
@@ -30,6 +31,23 @@ object DefaultNetworkMonitor {
     @Volatile
     private var retryJob: Job? = null
     private var refCount = 0
+
+    /**
+     * What was last handed to the core through [lease]. Android reports a
+     * capabilities change for every bandwidth or signal-strength estimate, and
+     * each update makes the core re-enumerate every interface over JNI and
+     * recompute its network environment. Skipping updates that change nothing
+     * keeps the CPU asleep while the screen is off.
+     */
+    private data class DeliveredUpdate(
+        val lease: CloseableLease<InterfaceUpdateListenerRef>,
+        val network: Network?,
+        val linkProperties: LinkProperties?,
+        val interfaceIndex: Int,
+    )
+
+    @Volatile
+    private var lastDelivered: DeliveredUpdate? = null
 
     suspend fun start() {
         access.withLock {
@@ -137,11 +155,14 @@ object DefaultNetworkMonitor {
     ): Boolean {
         if (lease.isClosed) return true
         if (newNetwork == null) {
+            val update = DeliveredUpdate(lease, null, null, -1)
+            if (lastDelivered == update) return true
             lease.use {
                 val _ = runCatching {
                     it.updateDefaultInterface("", -1)
                 }
             }
+            lastDelivered = update
             return true
         }
         val repo = resolveAndroidRepository()
@@ -152,11 +173,16 @@ object DefaultNetworkMonitor {
         } catch (_: Exception) {
             return false
         }
+        // LinkProperties covers the interface name, addresses, routes and DNS
+        // servers, so any change the core cares about still gets through.
+        val update = DeliveredUpdate(lease, newNetwork, linkProperties, interfaceIndex)
+        if (lastDelivered == update) return true
         lease.use {
             val _ = runCatching {
                 it.updateDefaultInterface(interfaceName, interfaceIndex)
             }
         }
+        lastDelivered = update
         return true
     }
 }
