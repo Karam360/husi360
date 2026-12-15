@@ -1,6 +1,7 @@
 package fr.husi.bg
 
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -101,6 +102,9 @@ internal object AndroidDefaultNetworkListener {
 
     private fun rawNetworkEvents() = callbackFlow {
         val callback = object : ConnectivityManager.NetworkCallback() {
+            // Only touched on the main looper, where every callback is delivered.
+            private val lastCapabilities = HashMap<Network, CapabilityFingerprint>()
+
             override fun onAvailable(network: Network) {
                 trySend(CallbackEvent.Available(network))
             }
@@ -109,11 +113,22 @@ internal object AndroidDefaultNetworkListener {
                 network: Network,
                 networkCapabilities: NetworkCapabilities,
             ) {
-                // it's a good idea to refresh capabilities
+                // Android repeats this callback for every bandwidth and signal
+                // estimate, often several times a minute on mobile data. Pass on
+                // only the changes that matter, so the service isn't woken for
+                // nothing while the screen is off.
+                val fingerprint = CapabilityFingerprint.of(networkCapabilities)
+                if (lastCapabilities.put(network, fingerprint) == fingerprint) return
+                trySend(CallbackEvent.Update(network))
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                // Addresses, routes or DNS changed on the same network.
                 trySend(CallbackEvent.Update(network))
             }
 
             override fun onLost(network: Network) {
+                lastCapabilities.remove(network)
                 trySend(CallbackEvent.Lost(network))
             }
         }
@@ -164,6 +179,48 @@ internal object AndroidDefaultNetworkListener {
             listeners.remove(key)
         }
         job?.cancelAndJoin()
+    }
+
+    /**
+     * The parts of [NetworkCapabilities] that change how traffic should flow.
+     * Bandwidth estimates and signal strength are left out on purpose.
+     */
+    private data class CapabilityFingerprint(
+        val transports: Int,
+        val capabilities: Int,
+    ) {
+        companion object {
+            private val TRANSPORTS = intArrayOf(
+                NetworkCapabilities.TRANSPORT_CELLULAR,
+                NetworkCapabilities.TRANSPORT_WIFI,
+                NetworkCapabilities.TRANSPORT_BLUETOOTH,
+                NetworkCapabilities.TRANSPORT_ETHERNET,
+                NetworkCapabilities.TRANSPORT_VPN,
+            )
+
+            private val CAPABILITIES = intArrayOf(
+                NetworkCapabilities.NET_CAPABILITY_INTERNET,
+                NetworkCapabilities.NET_CAPABILITY_VALIDATED,
+                NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL,
+                NetworkCapabilities.NET_CAPABILITY_NOT_METERED,
+                NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED,
+                NetworkCapabilities.NET_CAPABILITY_NOT_VPN,
+                NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING,
+                NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED,
+            )
+
+            fun of(capabilities: NetworkCapabilities): CapabilityFingerprint {
+                var transportBits = 0
+                TRANSPORTS.forEachIndexed { bit, transport ->
+                    if (capabilities.hasTransport(transport)) transportBits = transportBits or (1 shl bit)
+                }
+                var capabilityBits = 0
+                CAPABILITIES.forEachIndexed { bit, capability ->
+                    if (capabilities.hasCapability(capability)) capabilityBits = capabilityBits or (1 shl bit)
+                }
+                return CapabilityFingerprint(transportBits, capabilityBits)
+            }
+        }
     }
 
     private val request = NetworkRequest.Builder().apply {
