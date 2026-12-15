@@ -36,13 +36,17 @@ func (s *Service) buildHost() (*coresvc.Host, error) {
 
 	application := NewApplicationService(s.platformInterface, servicePluginLauncher{service: s})
 	opts := coresvc.HostOptions{
-		Context:          ctx,
-		Version:          s.version,
-		LogMaxLines:      currentLogMaxLines(),
-		AppHandler:       s.appHandler,
-		Services:         []coresvc.ServiceRegistrar{application},
-		FileLogSink:      fileLogSink(),
-		OOMKillerEnabled: true,
+		Context:     ctx,
+		Version:     s.version,
+		LogMaxLines: currentLogMaxLines(),
+		AppHandler:  s.appHandler,
+		Services:    []coresvc.ServiceRegistrar{application},
+		FileLogSink: fileLogSink(),
+		// sing-box's OOM killer polls /proc every 10 s (every 100 ms near the
+		// limit) and never pauses for Doze, which keeps waking the phone. It
+		// is meant for iOS's hard memory cap; Android's own low-memory killer
+		// already handles this, so leave it off there to save battery.
+		OOMKillerEnabled: !C.IsAndroid,
 		OnStuck:          s.hostStuck,
 	}
 	return coresvc.NewHost(opts)
