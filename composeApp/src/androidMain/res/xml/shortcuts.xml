@@ -11,6 +11,17 @@
             android:targetPackage="io.github.karam360.qanat" />
     </shortcut>
     <shortcut
+        android:icon="@drawable/ic_qu_switch_launcher"
+        android:shortcutId="switch"
+        android:shortcutLongLabel="@string/switch_connection"
+        android:shortcutShortLabel="@string/switch_connection">
+        <!-- Opens the same connection picker as the notification's Switch action. -->
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetClass="fr.husi.ui.SwitchActivity"
+            android:targetPackage="io.github.karam360.qanat" />
+    </shortcut>
+    <shortcut
         android:icon="@drawable/ic_qu_camera_launcher"
         android:shortcutId="scan"
         android:shortcutLongLabel="@string/add_profile_methods_scan_qr_code"

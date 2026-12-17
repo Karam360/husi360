@@ -13,4 +13,5 @@
     <string name="qanat_widget_disconnected">Tap to connect</string>
     <string name="qanat_widget_connecting">Connecting…</string>
     <string name="qanat_widget_connected">Connected · %1$s</string>
+    <string name="switch_connection">Switch connection</string>
 </resources>
