@@ -54,19 +54,24 @@ private val BarColor = Color(0xFFE0B872)
 @Composable
 fun MonthlyUsageSheet(
     history: List<DailyUsage>,
+    /** Today's traffic that the service has not stored yet; shown on top of [history]. */
+    notYetStored: UsageBytes,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val today = remember { QanatUsage.currentDate() }
-    val thisMonth = remember(history) { QanatUsage.monthOf(history, today.yearMonth) }
+    val thisMonth = remember(history, notYetStored) {
+        QanatUsage.monthOf(history, today.yearMonth) + notYetStored
+    }
     val lastMonth = remember(history) {
         QanatUsage.monthOf(history, today.yearMonth.minusMonth())
     }
-    val lastDays = remember(history) {
+    val lastDays = remember(history, notYetStored) {
         val byDate = history.associate { it.date to it.bytes }
         (CHART_DAYS - 1 downTo 0).map { offset ->
             val date = today.minus(offset, DateTimeUnit.DAY)
-            DailyUsage(date, byDate[date] ?: UsageBytes())
+            val stored = byDate[date] ?: UsageBytes()
+            DailyUsage(date, if (date == today) stored + notYetStored else stored)
         }
     }
     var limitText by remember { mutableStateOf("") }

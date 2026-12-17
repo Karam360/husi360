@@ -46,6 +46,8 @@ object QanatUsage {
     private const val KEY_DAILY = "qanatUsageDaily"
     private const val KEY_ALERT_LIMIT_GB = "qanatUsageAlertLimitGb"
     private const val KEY_ALERT_SENT_MONTH = "qanatUsageAlertSentMonth"
+    private const val KEY_SESSION_STORED_UPLOAD = "qanatUsageSessionStoredUpload"
+    private const val KEY_SESSION_STORED_DOWNLOAD = "qanatUsageSessionStoredDownload"
 
     /** About 13 months, enough to compare a month with the same month last year. */
     private const val HISTORY_DAYS = 400
@@ -71,12 +73,46 @@ object QanatUsage {
     /** The month (yyyy-MM) an alert was last shown for, so it fires once a month. */
     private val alertSentMonth = store.string(KEY_ALERT_SENT_MONTH)
 
+    /**
+     * The core's session totals that `:bg` has already added to storage. The UI adds the
+     * rest of the running session on top, so the card counts live without `:bg` waking up.
+     */
+    private val sessionStoredUpload = store.long(KEY_SESSION_STORED_UPLOAD)
+    private val sessionStoredDownload = store.long(KEY_SESSION_STORED_DOWNLOAD)
+
     /** Today in the phone's time zone, the day that traffic is counted towards. */
     fun currentDate(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
     fun totalFlow(): Flow<UsageBytes> = combine(totalUpload.flow(), totalDownload.flow()) { upload, download ->
         UsageBytes(upload, download)
     }
+
+    fun sessionStoredFlow(): Flow<UsageBytes> = combine(
+        sessionStoredUpload.flow(),
+        sessionStoredDownload.flow(),
+    ) { upload, download ->
+        UsageBytes(upload, download)
+    }
+
+    /** Remembers how much of the core's current session is already in storage. */
+    suspend fun setSessionStored(bytes: UsageBytes) {
+        sessionStoredUpload.set(bytes.upload)
+        sessionStoredDownload.set(bytes.download)
+    }
+
+    /**
+     * The traffic of a running session that is not in storage yet.
+     *
+     * [sessionTotal] is the core's running total and [stored] the part of it already added.
+     * A total smaller than [stored] means the core restarted its counters, so all of it is new.
+     */
+    fun notYetStored(sessionTotal: UsageBytes, stored: UsageBytes): UsageBytes = UsageBytes(
+        upload = notYetStored(sessionTotal.upload, stored.upload),
+        download = notYetStored(sessionTotal.download, stored.download),
+    )
+
+    private fun notYetStored(sessionTotal: Long, stored: Long): Long =
+        if (sessionTotal >= stored) sessionTotal - stored else sessionTotal
 
     fun dailyFlow(): Flow<List<DailyUsage>> = daily.flow().map(::parseDaily)
 

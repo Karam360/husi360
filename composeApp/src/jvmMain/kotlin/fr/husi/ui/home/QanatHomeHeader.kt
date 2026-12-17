@@ -96,6 +96,11 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
     val thisMonth = remember(history) {
         QanatUsage.monthOf(history, QanatUsage.currentDate().yearMonth)
     }
+    val sessionStored by remember { QanatUsage.sessionStoredFlow() }
+        .collectAsStateWithLifecycle(UsageBytes())
+    val session = live?.let { UsageBytes(it.uplinkTotal, it.downlinkTotal) }
+    // The service stores traffic only every few minutes, so add what it has not stored yet.
+    val notYetStored = session?.let { QanatUsage.notYetStored(it, sessionStored) } ?: UsageBytes()
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showMonthly by remember { mutableStateOf(false) }
@@ -150,9 +155,9 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(12.dp))
         UsageCard(
-            total = total,
-            thisMonth = thisMonth,
-            session = liveStatus?.let { UsageBytes(it.uplinkTotal, it.downlinkTotal) },
+            total = total + notYetStored,
+            thisMonth = thisMonth + notYetStored,
+            session = session,
             engineMemory = liveStatus?.memory,
             onReset = { showResetDialog = true },
             onOpenMonthly = { showMonthly = true },
@@ -185,6 +190,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
     if (showMonthly) {
         MonthlyUsageSheet(
             history = history,
+            notYetStored = notYetStored,
             onDismiss = { showMonthly = false },
         )
     }
