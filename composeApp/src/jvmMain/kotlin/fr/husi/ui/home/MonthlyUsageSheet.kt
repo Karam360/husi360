@@ -40,11 +40,13 @@ import fr.husi.resources.usage_last_month
 import fr.husi.resources.usage_monthly_title
 import fr.husi.resources.usage_this_month
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
+import kotlinx.datetime.minusMonth
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
-import java.time.LocalDate
-import java.time.YearMonth
 
-private const val CHART_DAYS = 30L
+private const val CHART_DAYS = 30
 private val BarColor = Color(0xFFE0B872)
 
 /** This month, last month, a 30-day bar chart and the monthly alert limit. */
@@ -55,15 +57,15 @@ fun MonthlyUsageSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val today = remember { LocalDate.now() }
-    val thisMonth = remember(history) { QanatUsage.monthOf(history, YearMonth.from(today)) }
+    val today = remember { QanatUsage.currentDate() }
+    val thisMonth = remember(history) { QanatUsage.monthOf(history, today.yearMonth) }
     val lastMonth = remember(history) {
-        QanatUsage.monthOf(history, YearMonth.from(today).minusMonths(1))
+        QanatUsage.monthOf(history, today.yearMonth.minusMonth())
     }
     val lastDays = remember(history) {
         val byDate = history.associate { it.date to it.bytes }
-        (CHART_DAYS - 1 downTo 0L).map { offset ->
-            val date = today.minusDays(offset)
+        (CHART_DAYS - 1 downTo 0).map { offset ->
+            val date = today.minus(offset, DateTimeUnit.DAY)
             DailyUsage(date, byDate[date] ?: UsageBytes())
         }
     }
