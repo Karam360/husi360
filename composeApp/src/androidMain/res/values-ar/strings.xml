@@ -11,4 +11,5 @@
     <string name="qanat_widget_disconnected">اضغط للاتصال</string>
     <string name="qanat_widget_connecting">جارٍ الاتصال…</string>
     <string name="qanat_widget_connected">متصل · %1$s</string>
+    <string name="switch_connection">تغيير الاتصال</string>
 </resources>
