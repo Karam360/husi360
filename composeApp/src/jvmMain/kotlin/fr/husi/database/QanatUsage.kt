@@ -6,8 +6,14 @@ import fr.husi.database.preference.string
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
-import java.time.YearMonth
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
+import kotlinx.datetime.minus
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
+import kotlin.time.Clock
 
 /** Upload and download bytes. */
 data class UsageBytes(val upload: Long = 0L, val download: Long = 0L) {
@@ -26,6 +32,9 @@ data class DailyUsage(val date: LocalDate, val bytes: UsageBytes)
  * [resetTotal]. The daily history feeds the monthly view and the monthly alert, and is
  * kept for [HISTORY_DAYS] days whatever the user resets.
  *
+ * Dates use kotlinx-datetime, not java.time: java.time needs API 26 on Android, and only
+ * lint notices that in jvmMain (see the `lint` block in composeApp/build.gradle.kts).
+ *
  * Both processes use it: `:bg` adds traffic, the UI reads and resets. The configuration
  * store is a multi-process DataStore, so every write is atomic across processes.
  */
@@ -39,7 +48,7 @@ object QanatUsage {
     private const val KEY_ALERT_SENT_MONTH = "qanatUsageAlertSentMonth"
 
     /** About 13 months, enough to compare a month with the same month last year. */
-    private const val HISTORY_DAYS = 400L
+    private const val HISTORY_DAYS = 400
     private const val BYTES_PER_GB = 1_000_000_000L
 
     private const val DAY_SEPARATOR = ';'
@@ -62,6 +71,9 @@ object QanatUsage {
     /** The month (yyyy-MM) an alert was last shown for, so it fires once a month. */
     private val alertSentMonth = store.string(KEY_ALERT_SENT_MONTH)
 
+    /** Today in the phone's time zone, the day that traffic is counted towards. */
+    fun currentDate(): LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+
     fun totalFlow(): Flow<UsageBytes> = combine(totalUpload.flow(), totalDownload.flow()) { upload, download ->
         UsageBytes(upload, download)
     }
@@ -75,15 +87,15 @@ object QanatUsage {
     suspend fun month(month: YearMonth): UsageBytes = monthOf(history(), month)
 
     /** Adds proxied traffic to the lifetime total and to today's entry. */
-    suspend fun add(bytes: UsageBytes, today: LocalDate = LocalDate.now()) {
+    suspend fun add(bytes: UsageBytes, today: LocalDate = currentDate()) {
         if (bytes.total <= 0L) return
         totalUpload.update { it + bytes.upload }
         totalDownload.update { it + bytes.download }
         daily.update { encoded ->
             val days = parseDaily(encoded).associateTo(LinkedHashMap()) { it.date to it.bytes }
             days[today] = (days[today] ?: UsageBytes()) + bytes
-            val oldest = today.minusDays(HISTORY_DAYS)
-            encodeDaily(days.filterKeys { it.isAfter(oldest) })
+            val oldest = today.minus(HISTORY_DAYS, DateTimeUnit.DAY)
+            encodeDaily(days.filterKeys { it > oldest })
         }
     }
 
@@ -97,10 +109,10 @@ object QanatUsage {
      * Returns this month's usage when it has just passed the alert limit and no alert
      * was shown for this month yet, and marks the alert as shown. Otherwise null.
      */
-    suspend fun takeMonthlyAlert(today: LocalDate = LocalDate.now()): UsageBytes? {
+    suspend fun takeMonthlyAlert(today: LocalDate = currentDate()): UsageBytes? {
         val limitGb = alertLimitGb.get()
         if (limitGb <= 0) return null
-        val month = YearMonth.from(today)
+        val month = today.yearMonth
         val used = month(month)
         if (used.total < limitGb * BYTES_PER_GB) return null
         val monthKey = month.toString()
@@ -110,7 +122,7 @@ object QanatUsage {
     }
 
     fun monthOf(history: List<DailyUsage>, month: YearMonth): UsageBytes = history
-        .filter { YearMonth.from(it.date) == month }
+        .filter { it.date.yearMonth == month }
         .fold(UsageBytes()) { sum, day -> sum + day.bytes }
 
     internal fun parseDaily(encoded: String): List<DailyUsage> {
