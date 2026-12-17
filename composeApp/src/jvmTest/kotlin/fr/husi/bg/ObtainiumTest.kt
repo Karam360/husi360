@@ -31,12 +31,13 @@ class ObtainiumTest {
         val [app, _] = parseLink(obtainiumAddAppLink(PACKAGE_NAME, false))
 
         assertEquals("fr.husi", app.getValue("id").jsonPrimitive.content)
+        // Qanat's updates come from its own fork, not from upstream husi.
         assertEquals(
-            "https://github.com/xchacha20-poly1305/husi",
+            "https://github.com/Karam360/husi360",
             app.getValue("url").jsonPrimitive.content,
         )
-        assertEquals("xchacha20-poly1305", app.getValue("author").jsonPrimitive.content)
-        assertEquals("husi", app.getValue("name").jsonPrimitive.content)
+        assertEquals("Karam360", app.getValue("author").jsonPrimitive.content)
+        assertEquals("husi360", app.getValue("name").jsonPrimitive.content)
         assertEquals(0, app.getValue("preferredApkIndex").jsonPrimitive.int)
     }
 
