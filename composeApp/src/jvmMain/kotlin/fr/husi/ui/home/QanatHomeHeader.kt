@@ -62,10 +62,10 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.core.context.GlobalContext
-import java.time.YearMonth
 import kotlin.time.Duration.Companion.seconds
 
 /** Sand colour of the Qanat mark, used for the connected state. */
@@ -93,7 +93,9 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
 
     val total by remember { QanatUsage.totalFlow() }.collectAsStateWithLifecycle(UsageBytes())
     val history by remember { QanatUsage.dailyFlow() }.collectAsStateWithLifecycle(emptyList())
-    val thisMonth = remember(history) { QanatUsage.monthOf(history, YearMonth.now()) }
+    val thisMonth = remember(history) {
+        QanatUsage.monthOf(history, QanatUsage.currentDate().yearMonth)
+    }
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showMonthly by remember { mutableStateOf(false) }
