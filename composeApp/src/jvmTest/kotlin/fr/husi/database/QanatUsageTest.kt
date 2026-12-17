@@ -82,4 +82,22 @@ class QanatUsageTest : HusiKoinTest() {
         assertNotNull(QanatUsage.takeMonthlyAlert(today))
         assertNull(QanatUsage.takeMonthlyAlert(today))
     }
+
+    @Test
+    fun notYetStoredIsTheRestOfTheSession() {
+        val rest = QanatUsage.notYetStored(
+            sessionTotal = UsageBytes(upload = 100, download = 500),
+            stored = UsageBytes(upload = 40, download = 200),
+        )
+        assertEquals(UsageBytes(upload = 60, download = 300), rest)
+    }
+
+    @Test
+    fun notYetStoredCountsEverythingAfterCoreRestart() {
+        val rest = QanatUsage.notYetStored(
+            sessionTotal = UsageBytes(upload = 10, download = 20),
+            stored = UsageBytes(upload = 40, download = 200),
+        )
+        assertEquals(UsageBytes(upload = 10, download = 20), rest)
+    }
 }

@@ -66,6 +66,7 @@ class TrafficLooper(
 
     fun start() {
         job = scope.launch {
+            QanatUsage.setSessionStored(UsageBytes())
             screenOn.collectLatest { on ->
                 fold()
                 if (!on) return@collectLatest
@@ -96,21 +97,18 @@ class TrafficLooper(
         } ?: return@withLock
         if (!status.trafficAvailable) return@withLock
 
-        // A smaller total than last time means the core restarted its counters.
-        val upload = if (status.uplinkTotal >= foldedUpload) {
-            status.uplinkTotal - foldedUpload
-        } else {
-            status.uplinkTotal
-        }
-        val download = if (status.downlinkTotal >= foldedDownload) {
-            status.downlinkTotal - foldedDownload
-        } else {
-            status.downlinkTotal
-        }
-        foldedUpload = status.uplinkTotal
-        foldedDownload = status.downlinkTotal
+        val sessionTotal = UsageBytes(status.uplinkTotal, status.downlinkTotal)
+        val (upload, download) = QanatUsage.notYetStored(
+            sessionTotal,
+            UsageBytes(foldedUpload, foldedDownload),
+        )
+        foldedUpload = sessionTotal.upload
+        foldedDownload = sessionTotal.download
         if (upload <= 0L && download <= 0L) return@withLock
 
+        // Mark it stored first: if the UI reads in between, it briefly shows a little less,
+        // never the same bytes twice.
+        QanatUsage.setSessionStored(sessionTotal)
         QanatUsage.add(UsageBytes(upload, download))
         QanatUsage.takeMonthlyAlert()?.let { onMonthlyAlert?.invoke(it) }
         val profile = countedProfile
