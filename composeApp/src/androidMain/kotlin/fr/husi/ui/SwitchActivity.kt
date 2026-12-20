@@ -18,20 +18,22 @@ import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.shape.RoundedCornerShape
 import fr.husi.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import fr.husi.compose.theme.AppTheme
 import fr.husi.database.DataStore
-import fr.husi.database.preference.getBlocking
-import fr.husi.database.preference.setBlocking
 import fr.husi.permission.LocalPermissionPlatform
 import fr.husi.permission.rememberAndroidPermissionPlatform
 import fr.husi.repository.resolveRepository
 import fr.husi.ui.configuration.ProfilePickerContent
 import fr.husi.ui.configuration.rememberProfilePickerState
+import kotlinx.coroutines.launch
 
 class SwitchActivity : ComposeActivity() {
 
@@ -45,9 +47,12 @@ class SwitchActivity : ComposeActivity() {
             ) {
                 AppTheme {
                     val dismissInteractionSource = remember { MutableInteractionSource() }
-                    val pickerState = rememberProfilePickerState(
-                        preSelected = DataStore.selectedProxy.getBlocking(),
-                    )
+                    // Qanat: read the selection off the main thread; the old getBlocking() ran
+                    // runBlocking on the shared DataStore file on every recomposition.
+                    val preSelected by produceState<Long?>(null) {
+                        value = DataStore.selectedProxy.get()
+                    }
+                    val pickerState = rememberProfilePickerState(preSelected = preSelected)
                     val bottomPadding = WindowInsets.navigationBarsIgnoringVisibility
                         .asPaddingValues()
                         .calculateBottomPadding()
@@ -89,8 +94,12 @@ class SwitchActivity : ComposeActivity() {
     }
 
     private fun returnProfile(profileId: Long) {
-        DataStore.selectedProxy.setBlocking(profileId)
-        resolveRepository().reloadService()
-        finish()
+        // Qanat: write without blocking the main thread; the DataStore file is shared with the
+        // VPN process and the write can wait on its lock.
+        lifecycleScope.launch {
+            DataStore.selectedProxy.set(profileId)
+            resolveRepository().reloadService()
+            finish()
+        }
     }
 }
