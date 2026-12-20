@@ -47,6 +47,7 @@ object Key {
     const val NTP_SETTINGS = "ntpSettings"
 
     const val PERSIST_ACROSS_REBOOT = "isAutoConnect"
+    const val REJECT_QUIC = "qanatRejectQuic"
 
     const val REMEMBER_WINDOW_SIZE = "rememberWindowSize"
     const val WINDOW_WIDTH = "windowWidth"

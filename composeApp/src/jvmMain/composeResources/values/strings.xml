@@ -624,4 +624,6 @@
     <string name="ikev2_post_quantum">Post-quantum key exchange</string>
     <string name="ikev2_post_quantum_preferred">Preferred</string>
     <string name="ikev2_post_quantum_required">Required</string>
+    <string name="qanat_reject_quic">Reject QUIC</string>
+    <string name="qanat_reject_quic_sum">Apps use TCP instead of QUIC (HTTP/3). Usually faster through the tunnel and easier on the battery.</string>
 </resources>
