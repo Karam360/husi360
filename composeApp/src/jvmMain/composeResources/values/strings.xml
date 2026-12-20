@@ -624,4 +624,10 @@
     <string name="ikev2_post_quantum">Post-quantum key exchange</string>
     <string name="ikev2_post_quantum_preferred">Preferred</string>
     <string name="ikev2_post_quantum_required">Required</string>
+    <string name="qanat_plan">Plan</string>
+    <string name="qanat_plan_expired">Plan expired</string>
+    <plurals name="qanat_plan_days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
 </resources>

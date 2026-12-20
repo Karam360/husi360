@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -35,6 +36,7 @@ import fr.husi.compose.rememberVpnServiceLauncher
 import fr.husi.core.CoreClient
 import fr.husi.database.QanatUsage
 import fr.husi.database.UsageBytes
+import fr.husi.ktx.DisplayTime
 import fr.husi.ktx.formatBytes
 import fr.husi.ktx.formatMemoryBytes
 import fr.husi.proto.daemon.Status
@@ -46,9 +48,15 @@ import fr.husi.resources.qanat_connected_via
 import fr.husi.resources.qanat_connecting
 import fr.husi.resources.qanat_core_memory
 import fr.husi.resources.qanat_disconnected
+import fr.husi.resources.qanat_plan
+import fr.husi.resources.qanat_plan_days_left
+import fr.husi.resources.qanat_plan_expired
 import fr.husi.resources.qanat_speed
 import fr.husi.resources.qanat_tap_to_connect
 import fr.husi.resources.reset
+import fr.husi.resources.subscription_expire
+import fr.husi.resources.subscription_traffic
+import fr.husi.resources.subscription_used
 import fr.husi.resources.usage_reset_message
 import fr.husi.resources.usage_reset_title
 import fr.husi.resources.usage_session
@@ -63,10 +71,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.yearMonth
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.core.context.GlobalContext
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Sand colour of the Qanat mark, used for the connected state. */
 private val QanatAmber = Color(0xFFF5A524)
@@ -101,6 +112,8 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
     val session = live?.let { UsageBytes(it.uplinkTotal, it.downlinkTotal) }
     // The service stores traffic only every few minutes, so add what it has not stored yet.
     val notYetStored = session?.let { QanatUsage.notYetStored(it, sessionStored) } ?: UsageBytes()
+    // Plan data from the subscription server, shown only when it sends some.
+    val plan by remember { qanatPlanFlow() }.collectAsStateWithLifecycle(null)
 
     var showResetDialog by remember { mutableStateOf(false) }
     var showMonthly by remember { mutableStateOf(false) }
@@ -158,6 +171,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
             total = total + notYetStored,
             thisMonth = thisMonth + notYetStored,
             session = session,
+            plan = plan,
             engineMemory = liveStatus?.memory,
             onReset = { showResetDialog = true },
             onOpenMonthly = { showMonthly = true },
@@ -244,6 +258,7 @@ private fun UsageCard(
     total: UsageBytes,
     thisMonth: UsageBytes,
     session: UsageBytes?,
+    plan: QanatPlan?,
     engineMemory: Long?,
     onReset: () -> Unit,
     onOpenMonthly: () -> Unit,
@@ -266,6 +281,9 @@ private fun UsageCard(
             if (session != null) {
                 UsageRow(stringResource(Res.string.usage_session), session)
             }
+            if (plan != null) {
+                PlanRows(plan)
+            }
             if (engineMemory != null && engineMemory > 0L) {
                 Text(
                     text = stringResource(Res.string.qanat_core_memory, engineMemory.formatMemoryBytes()),
@@ -277,6 +295,59 @@ private fun UsageCard(
         }
     }
 }
+
+@Composable
+private fun PlanRows(plan: QanatPlan) {
+    val daysLeft = plan.daysLeft(Clock.System.now().epochSeconds)
+    val running = (plan.hasLimit && plan.usedFraction >= PLAN_WARN_FRACTION) ||
+        (daysLeft != null && daysLeft <= PLAN_WARN_DAYS)
+    val accent = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+
+    Text(
+        text = stringResource(Res.string.qanat_plan),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Text(
+        text = if (plan.hasLimit) {
+            stringResource(
+                Res.string.subscription_traffic,
+                plan.used.formatBytes(),
+                plan.remaining.formatBytes(),
+            )
+        } else {
+            stringResource(Res.string.subscription_used, plan.used.formatBytes())
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    if (plan.hasLimit) {
+        LinearProgressIndicator(
+            progress = { plan.usedFraction },
+            color = accent,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+        )
+    }
+    if (daysLeft != null) {
+        Text(
+            text = if (daysLeft == 0L) {
+                stringResource(Res.string.qanat_plan_expired)
+            } else {
+                stringResource(
+                    Res.string.subscription_expire,
+                    DisplayTime.date(Instant.fromEpochSeconds(plan.expiry)),
+                ) + " · " + pluralStringResource(Res.plurals.qanat_plan_days_left, daysLeft.toInt(), daysLeft.toInt())
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (running) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Warn in red from 90% of the data used, or 3 days before the plan ends. */
+private const val PLAN_WARN_FRACTION = 0.9f
+private const val PLAN_WARN_DAYS = 3L
 
 @Composable
 private fun UsageRow(label: String, bytes: UsageBytes) {
