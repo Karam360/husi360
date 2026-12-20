@@ -12,7 +12,17 @@ import fr.husi.resources.launcher_icon_restored
 
 class SecretCodeReceiver : BroadcastReceiver() {
 
+    private companion object {
+        val SECRET_CODE_ACTIONS = setOf(
+            "android.provider.Telephony.SECRET_CODE",
+            "android.telephony.action.SECRET_CODE",
+        )
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
+        // Qanat: check the action too, not only the code, so an explicit broadcast with any
+        // action can't bring the hidden icon back.
+        if (intent.action !in SECRET_CODE_ACTIONS) return
         if (intent.data?.host != LauncherIcon.SECRET_CODE) return
         if (!LauncherIcon.hidden) return
 

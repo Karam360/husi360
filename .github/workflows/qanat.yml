@@ -99,9 +99,10 @@ jobs:
               export ALIAS_PASS="$SECRET_ALIAS_PASS"
               make apk
             else
-              echo "No signing key in secrets: building a debug APK with a throwaway key."
-              rm -f release.keystore
-              make apk_debug
+              # A debug APK has another package name and a new key on every run, so friends
+              # would get a second app that never updates. Fail instead of publishing it.
+              echo "::error::Signing secrets are missing, so no release APK was built."
+              exit 1
             fi
           } 2>&1 | tee -a build.log
 
@@ -150,11 +151,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete qanat-dev --cleanup-tag --yes --repo "${{ github.repository }}" || true
-          if [ "$HAS_SIGNING_KEY" == "true" ]; then
-            signing_note="Signed with the private Qanat release key."
-          else
-            signing_note="Debug build signed with a throwaway key: uninstall the previous build before installing."
-          fi
+          signing_note="Signed with the private Qanat release key."
           gh release create qanat-dev dist/*.apk \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
