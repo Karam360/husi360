@@ -203,4 +203,14 @@
     <string name="quic">QUIC</string>
     <string name="qanat_reject_quic">رفض QUIC</string>
     <string name="qanat_reject_quic_sum">تستخدم التطبيقات TCP بدل QUIC (HTTP/3). غالبًا أسرع عبر النفق وأخف على البطارية.</string>
+    <string name="qanat_plan">الباقة</string>
+    <string name="qanat_plan_expired">انتهت الباقة</string>
+    <plurals name="qanat_plan_days_left">
+        <item quantity="zero">لا أيام متبقية</item>
+        <item quantity="one">يوم واحد متبقٍ</item>
+        <item quantity="two">يومان متبقيان</item>
+        <item quantity="few">%1$d أيام متبقية</item>
+        <item quantity="many">%1$d يومًا متبقيًا</item>
+        <item quantity="other">%1$d يوم متبقٍ</item>
+    </plurals>
 </resources>
