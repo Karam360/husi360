@@ -1,0 +1,415 @@
+cd libcore && go run ./cmd/internal/licencecollect -d ../composeApp/src/commonMain/aboutlibraries/libraries -clean
+[36mINFO[0m[0000] found github.com/coder/websocket with license: [ISC]
+[36mINFO[0m[0000] override licenses of github.com/exclavenetwork/sing-juicity: scanned [GPL-3.0], declared [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/exclavenetwork/sing-juicity with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/godbus/dbus/v5 with license: [BSD-2-Clause]
+[36mINFO[0m[0000] found github.com/google/licensecheck with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/miekg/dns with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/oschwald/geoip2-golang with license: [ISC]
+[36mINFO[0m[0000] found github.com/oschwald/maxminddb-golang with license: [ISC]
+[36mINFO[0m[0000] found github.com/sagernet/cors with license: [MIT]
+[36mINFO[0m[0000] found github.com/sagernet/quic-go with license: [MIT]
+[36mINFO[0m[0000] found github.com/sagernet/sing with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-anytls with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-box with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-mux with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-quic with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-snell with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-tun with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/sing-vmess with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/spf13/cobra with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/stretchr/testify with license: [MIT]
+[36mINFO[0m[0000] found github.com/tailscale/go-winio with license: [MIT]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/TLS-scribe with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/anchor with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/libping with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/protect-go with license: [MIT]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/sing-trusttunnel with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/xchacha20-poly1305/stunuri-go with license: [MIT]
+[36mINFO[0m[0000] found go4.org/netipx with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/exp/collection with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/mod with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/net with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/sys with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/text with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found google.golang.org/grpc with license: [Apache-2.0]
+[36mINFO[0m[0000] found google.golang.org/protobuf with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found howett.net/plist with license: [BSD-2-Clause-Views BSD-3-Clause]
+[36mINFO[0m[0000] found filippo.io/bigmod with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found filippo.io/edwards25519 with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/RyuaNerin/go-krypto with license: [MIT]
+[36mINFO[0m[0000] found github.com/ajg/form with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/akutz/memconn with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/alexbrainman/sspi with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/anchore/go-lzo with license: [MIT]
+[36mINFO[0m[0000] found github.com/andybalholm/brotli with license: [MIT]
+[36mINFO[0m[0000] found github.com/anmitsu/go-shlex with license: [MIT]
+[36mINFO[0m[0000] found github.com/caddyserver/certmagic with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/caddyserver/zerossl with license: [MIT]
+[33mWARN[0m[0000] skip /home/runner/go/pkg/mod/github.com/coreos/go-iptables@v0.8.0/NOTICE: only 0% matches known license text
+[36mINFO[0m[0000] found github.com/coreos/go-iptables with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/creack/pty with license: [MIT]
+[36mINFO[0m[0000] found github.com/database64128/netx-go with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/database64128/tfo-go/v2 with license: [MIT]
+[36mINFO[0m[0000] found github.com/dblohm7/wingoes with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/dgryski/go-camellia with license: [MIT]
+[36mINFO[0m[0000] found github.com/ebitengine/purego with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/florianl/go-nfqueue/v2 with license: [MIT]
+[36mINFO[0m[0000] found github.com/fsnotify/fsnotify with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/fxamacker/cbor/v2 with license: [MIT]
+[36mINFO[0m[0000] found github.com/gaissmai/bart with license: [MIT]
+[36mINFO[0m[0000] found github.com/go-chi/chi/v5 with license: [MIT]
+[36mINFO[0m[0000] found github.com/go-chi/render with license: [MIT]
+[36mINFO[0m[0000] found github.com/go-json-experiment/json with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/go-ole/go-ole with license: [MIT]
+[36mINFO[0m[0000] found github.com/gobwas/httphead with license: [MIT]
+[36mINFO[0m[0000] found github.com/gobwas/pool with license: [MIT]
+[36mINFO[0m[0000] found github.com/gofrs/uuid/v5 with license: [MIT]
+[36mINFO[0m[0000] found github.com/golang/groupcache with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/google/btree with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/google/certificate-transparency-go with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/google/go-cmp with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/google/gopacket with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/google/nftables with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/hashicorp/yamux with license: [MPL-2.0]
+[36mINFO[0m[0000] found github.com/hdevalence/ed25519consensus with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/huin/goupnp with license: [BSD-2-Clause]
+[36mINFO[0m[0000] found github.com/inconshreveable/mousetrap with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/jackpal/go-nat-pmp with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/jsimonetti/rtnetlink with license: [MIT]
+[36mINFO[0m[0000] found github.com/klauspost/compress with license: [Apache-2.0 BSD-3-Clause MIT]
+[36mINFO[0m[0000] found github.com/klauspost/cpuid/v2 with license: [MIT]
+[36mINFO[0m[0000] found github.com/koron/go-ssdp with license: [MIT]
+[36mINFO[0m[0000] found github.com/kr/fs with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/libdns/acmedns with license: [MIT]
+[36mINFO[0m[0000] found github.com/libdns/alidns with license: [MIT]
+[36mINFO[0m[0000] found github.com/libdns/cloudflare with license: [MIT]
+[36mINFO[0m[0000] found github.com/libdns/libdns with license: [MIT]
+[36mINFO[0m[0000] found github.com/libp2p/go-nat with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/libp2p/go-netroute with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/logrusorgru/aurora with license: [Unlicense]
+[36mINFO[0m[0000] found github.com/mdlayher/netlink with license: [MIT]
+[36mINFO[0m[0000] found github.com/mdlayher/socket with license: [MIT]
+[36mINFO[0m[0000] found github.com/metacubex/utls with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/mholt/acmez/v3 with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/mitchellh/go-ps with license: [MIT]
+[36mINFO[0m[0000] found github.com/pierrec/lz4/v4 with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/pion/dtls/v3 with license: [MIT]
+[36mINFO[0m[0000] found github.com/pion/logging with license: [MIT]
+[36mINFO[0m[0000] found github.com/pion/transport/v5 with license: [MIT]
+[36mINFO[0m[0000] found github.com/pires/go-proxyproto with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/pkg/sftp with license: [BSD-2-Clause]
+[36mINFO[0m[0000] found github.com/quic-go/qpack with license: [MIT]
+[36mINFO[0m[0000] found github.com/safchain/ethtool with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/sagernet/bbolt with license: [MIT]
+[36mINFO[0m[0000] found github.com/sagernet/cronet-go with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/fswatch with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/gliderssh with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/sagernet/gvisor with license: [Apache-2.0 BSD-3-Clause MIT]
+[36mINFO[0m[0000] found github.com/sagernet/netlink with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/sagernet/nftables with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/sagernet/sing-ffi with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-ikev2 with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-openconnect with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-openvpn with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-shadowsocks with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-shadowsocks2 with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-shadowtls with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/sing-usbip with license: [GPL-3.0-or-later]
+[36mINFO[0m[0000] found github.com/sagernet/smux with license: [MIT]
+[36mINFO[0m[0000] found github.com/sagernet/tailscale with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/sagernet/wireguard-go with license: [MIT]
+[36mINFO[0m[0000] found github.com/sagernet/ws with license: [MIT]
+[36mINFO[0m[0000] found github.com/smallstep/pkcs7 with license: [MIT]
+[36mINFO[0m[0000] found github.com/spf13/pflag with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/tailscale/certstore with license: [MIT]
+[36mINFO[0m[0000] found github.com/tailscale/hujson with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/tailscale/netlink with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/tailscale/peercred with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/tailscale/web-client-prebuilt with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found github.com/tjfoc/gmsm with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/vishvananda/netns with license: [Apache-2.0]
+[36mINFO[0m[0000] found github.com/x448/float16 with license: [MIT]
+[36mINFO[0m[0000] found github.com/youmark/pkcs8 with license: [MIT]
+[36mINFO[0m[0000] found github.com/zeebo/blake3 with license: [CC0-1.0]
+[36mINFO[0m[0000] found go.uber.org/multierr with license: [MIT]
+[36mINFO[0m[0000] found go.uber.org/zap with license: [MIT]
+[36mINFO[0m[0000] found go.uber.org/zap/exp with license: [MIT]
+[36mINFO[0m[0000] found go.yaml.in/yaml/v3 with license: [Apache-2.0 MIT]
+[36mINFO[0m[0000] found go4.org/mem with license: [Apache-2.0]
+[36mINFO[0m[0000] found golang.org/x/crypto with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/exp with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/oauth2 with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/sync with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/term with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/time with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.org/x/tools with license: [BSD-3-Clause]
+[36mINFO[0m[0000] found golang.zx2c4.com/wintun with license: [MIT]
+[36mINFO[0m[0000] found golang.zx2c4.com/wireguard/windows with license: [MIT]
+[36mINFO[0m[0000] found google.golang.org/genproto/googleapis/rpc with license: [Apache-2.0]
+[36mINFO[0m[0000] found google.golang.org/grpc/cmd/protoc-gen-go-grpc with license: [Apache-2.0]
+[36mINFO[0m[0000] found lukechampine.com/blake3 with license: [MIT]
+./gradlew :composeApp:exportLibraryDefinitions
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%............90%.............100%
+
+Welcome to Gradle 9.9.4!
+
+Here are the highlights of this release:
+ - Performance improvements for Kotlin DSL compilation
+ - Test filtering for non-method JUnit Platform tests
+ - Wrapper settings preserved on upgrade
+ - Predefined groups in the Problems API
+
+For more details see https://docs.gradle.org/9.9.4/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: :composeApp:exportLibraryDefinitions
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders FROM-CACHE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins FROM-CACHE
+> Task :build-logic:compilePluginsBlocks FROM-CACHE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors FROM-CACHE
+> Task :build-logic:generateScriptPluginAdapters FROM-CACHE
+> Task :build-logic:compileKotlin FROM-CACHE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors
+> Task :build-logic:processResources
+> Task :build-logic:classes
+> Task :build-logic:jar
+
+> Configure project :composeApp
+WARNING: The 'commonTest' source directory exists, but android host tests are not enabled. To enable android host tests, add `withHostTest {}` to your android target configuration in the Gradle build file.
+Add android.sync.suppressAgpWarnings=GENERIC to the gradle.properties file to suppress this warning.
+w: ⚠️ Experimental Feature Notice
+Wasm compilation mode selecting is an experimental feature and subject to change in any future releases.
+Solution: It may not function as you expect and you may encounter bugs. Use it at your own risk.
+Thank you for your understanding. We would appreciate your feedback on this feature in YouTrack https://kotl.in/wasm-compilation-modes.
+
+
+> Task :composeApp:exportLibraryDefinitions FROM-CACHE
+
+[Incubating] Problems report is available at: file:///home/runner/work/husi360/husi360/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 51s
+11 actionable tasks: 4 executed, 7 from cache
+Configuration cache entry stored.
+BUILD_PLUGIN=none ./gradlew androidApp:assembleFossRelease
+Calculating task graph as no cached configuration is available for tasks: androidApp:assembleFossRelease
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava NO-SOURCE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+
+> Configure project :composeApp
+WARNING: The 'commonTest' source directory exists, but android host tests are not enabled. To enable android host tests, add `withHostTest {}` to your android target configuration in the Gradle build file.
+Add android.sync.suppressAgpWarnings=GENERIC to the gradle.properties file to suppress this warning.
+w: ⚠️ Experimental Feature Notice
+Wasm compilation mode selecting is an experimental feature and subject to change in any future releases.
+Solution: It may not function as you expect and you may encounter bugs. Use it at your own risk.
+Thank you for your understanding. We would appreciate your feedback on this feature in YouTrack https://kotl.in/wasm-compilation-modes.
+
+
+> Task :library:ComposePreference:androidPreBuild UP-TO-DATE
+> Task :androidApp:preBuild UP-TO-DATE
+> Task :library:ComposePreference:preAndroidMainBuild UP-TO-DATE
+> Task :androidApp:preFossReleaseBuild UP-TO-DATE
+> Task :proto:androidPreBuild UP-TO-DATE
+> Task :proto:preAndroidMainBuild UP-TO-DATE
+> Task :composeApp:androidPreBuild UP-TO-DATE
+> Task :composeApp:preAndroidMainBuild UP-TO-DATE
+> Task :library:ComposePreference:mergeAndroidMainJniLibFolders
+> Task :composeApp:mergeAndroidMainJniLibFolders
+> Task :proto:mergeAndroidMainJniLibFolders
+> Task :androidApp:mergeFossReleaseJniLibFolders
+> Task :library:DragDropSwipeLazyColumn:androidPreBuild UP-TO-DATE
+> Task :library:DragDropSwipeLazyColumn:preAndroidMainBuild UP-TO-DATE
+> Task :proto:mergeAndroidMainNativeLibs NO-SOURCE
+> Task :composeApp:mergeAndroidMainNativeLibs NO-SOURCE
+> Task :library:ComposePreference:mergeAndroidMainNativeLibs NO-SOURCE
+> Task :proto:copyAndroidMainJniLibsProjectOnly
+> Task :library:ComposePreference:copyAndroidMainJniLibsProjectOnly
+> Task :library:DragDropSwipeLazyColumn:mergeAndroidMainJniLibFolders
+> Task :composeApp:copyAndroidMainJniLibsProjectOnly
+> Task :library:DragDropSwipeLazyColumn:mergeAndroidMainNativeLibs NO-SOURCE
+> Task :proto:prepareAndroidMainArtProfile
+> Task :library:DragDropSwipeLazyColumn:copyAndroidMainJniLibsProjectOnly
+> Task :composeApp:prepareAndroidMainArtProfile
+> Task :library:ComposePreference:prepareAndroidMainArtProfile
+> Task :composeApp:checkLibcoreAar
+> Task :library:DragDropSwipeLazyColumn:prepareAndroidMainArtProfile
+> Task :composeApp:kmpPartiallyResolvedDependenciesChecker
+> Task :composeApp:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :composeApp:convertXmlValueResourcesForAndroidMain
+> Task :composeApp:convertXmlValueResourcesForCommonMain
+> Task :composeApp:copyNonXmlValueResourcesForAndroidMain
+> Task :composeApp:prepareComposeResourcesTaskForAndroidMain
+> Task :composeApp:copyNonXmlValueResourcesForCommonMain
+> Task :composeApp:prepareComposeResourcesTaskForCommonMain
+> Task :composeApp:generateResourceAccessorsForAndroidMain
+> Task :composeApp:convertXmlValueResourcesForJvmMain
+> Task :composeApp:copyNonXmlValueResourcesForJvmMain NO-SOURCE
+> Task :composeApp:prepareComposeResourcesTaskForJvmMain
+> Task :composeApp:generateResourceAccessorsForCommonMain
+> Task :composeApp:generateAndroidMainEmptyResourceFiles
+> Task :composeApp:generateResourceAccessorsForJvmMain
+> Task :composeApp:generateActualResourceCollectorsForAndroidMain
+> Task :composeApp:prepareLibraryDefinitionsAndroidMain FROM-CACHE
+> Task :composeApp:copyAndroidMainComposeResourcesToAndroidAssets
+> Task :composeApp:packageAndroidMainResources FROM-CACHE
+> Task :composeApp:generateBuildKonfig
+> Task :composeApp:generateComposeResClass
+> Task :composeApp:generateExpectResourceCollectorsForCommonMain
+> Task :proto:kmpPartiallyResolvedDependenciesChecker
+> Task :proto:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :proto:generateCommonMainProtos FROM-CACHE
+> Task :composeApp:parseAndroidMainLocalResources FROM-CACHE
+> Task :composeApp:generateAndroidMainRFile FROM-CACHE
+> Task :library:ComposePreference:kmpPartiallyResolvedDependenciesChecker
+> Task :library:ComposePreference:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :library:ComposePreference:convertXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :library:ComposePreference:copyNonXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :library:ComposePreference:prepareComposeResourcesTaskForAndroidMain NO-SOURCE
+> Task :library:ComposePreference:generateResourceAccessorsForAndroidMain NO-SOURCE
+> Task :library:ComposePreference:convertXmlValueResourcesForCommonMain
+> Task :library:ComposePreference:copyNonXmlValueResourcesForCommonMain NO-SOURCE
+> Task :library:ComposePreference:prepareComposeResourcesTaskForCommonMain
+> Task :library:ComposePreference:generateResourceAccessorsForCommonMain
+> Task :library:ComposePreference:generateActualResourceCollectorsForAndroidMain
+> Task :library:ComposePreference:generateAndroidMainEmptyResourceFiles
+> Task :library:ComposePreference:copyAndroidMainComposeResourcesToAndroidAssets
+> Task :library:ComposePreference:packageAndroidMainResources FROM-CACHE
+> Task :library:ComposePreference:parseAndroidMainLocalResources FROM-CACHE
+> Task :library:ComposePreference:generateAndroidMainRFile FROM-CACHE
+> Task :library:ComposePreference:generateComposeResClass
+> Task :library:ComposePreference:generateExpectResourceCollectorsForCommonMain
+> Task :library:ComposePreference:compileAndroidMain FROM-CACHE
+> Task :proto:compileAndroidMain FROM-CACHE
+> Task :library:ComposePreference:bundleAndroidMainClassesToCompileJar
+> Task :library:DragDropSwipeLazyColumn:kmpPartiallyResolvedDependenciesChecker
+> Task :library:DragDropSwipeLazyColumn:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :library:DragDropSwipeLazyColumn:convertXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :library:DragDropSwipeLazyColumn:copyNonXmlValueResourcesForAndroidMain NO-SOURCE
+> Task :library:DragDropSwipeLazyColumn:prepareComposeResourcesTaskForAndroidMain NO-SOURCE
+> Task :library:DragDropSwipeLazyColumn:generateResourceAccessorsForAndroidMain NO-SOURCE
+> Task :library:DragDropSwipeLazyColumn:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :library:DragDropSwipeLazyColumn:copyNonXmlValueResourcesForCommonMain
+> Task :library:DragDropSwipeLazyColumn:prepareComposeResourcesTaskForCommonMain
+> Task :library:DragDropSwipeLazyColumn:generateResourceAccessorsForCommonMain
+> Task :library:DragDropSwipeLazyColumn:generateActualResourceCollectorsForAndroidMain
+> Task :library:DragDropSwipeLazyColumn:generateAndroidMainEmptyResourceFiles
+> Task :library:DragDropSwipeLazyColumn:copyAndroidMainComposeResourcesToAndroidAssets
+> Task :library:DragDropSwipeLazyColumn:packageAndroidMainResources FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:parseAndroidMainLocalResources FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:generateAndroidMainRFile FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:generateComposeResClass
+> Task :library:DragDropSwipeLazyColumn:generateExpectResourceCollectorsForCommonMain
+> Task :library:DragDropSwipeLazyColumn:compileAndroidMain FROM-CACHE
+> Task :proto:bundleAndroidMainClassesToCompileJar
+
+> Task :composeApp:warnMissingBundledAssets
+Missing bundled route assets in '/home/runner/work/husi360/husi360/composeApp/src/jvmMain/composeResources/files/sing-box': geoip.tgz, geosite.tgz. The app will ship without geoip/geosite rule sets; run 'make assets' to download them.
+
+> Task :proto:mergeAndroidMainGeneratedProguardFiles
+> Task :proto:exportAndroidMainConsumerProguardFiles
+> Task :library:DragDropSwipeLazyColumn:bundleAndroidMainClassesToCompileJar
+> Task :androidApp:mergeFossReleaseArtProfile
+> Task :library:ComposePreference:mergeAndroidMainGeneratedProguardFiles
+> Task :library:ComposePreference:exportAndroidMainConsumerProguardFiles
+> Task :library:DragDropSwipeLazyColumn:mergeAndroidMainGeneratedProguardFiles
+> Task :library:DragDropSwipeLazyColumn:exportAndroidMainConsumerProguardFiles
+> Task :androidApp:mergeFossReleaseNativeLibs
+> Task :androidApp:expandFossReleaseL8ArtProfileWildcards FROM-CACHE
+> Task :androidApp:generateFossReleaseResources FROM-CACHE
+> Task :androidApp:packageFossReleaseResources FROM-CACHE
+> Task :proto:generateAndroidMainEmptyResourceFiles
+> Task :androidApp:processFossReleaseNavigationResources FROM-CACHE
+> Task :androidApp:parseFossReleaseLocalResources FROM-CACHE
+> Task :androidApp:generateFossReleaseRFile FROM-CACHE
+> Task :androidApp:javaPreCompileFossRelease FROM-CACHE
+> Task :composeApp:writeAndroidMainAarMetadata
+> Task :proto:writeAndroidMainAarMetadata
+> Task :library:ComposePreference:writeAndroidMainAarMetadata
+> Task :library:DragDropSwipeLazyColumn:writeAndroidMainAarMetadata
+> Task :androidApp:checkFossReleaseDuplicateClasses
+> Task :androidApp:mapFossReleaseSourceSetPaths
+> Task :androidApp:compileFossReleaseNavigationResources FROM-CACHE
+> Task :androidApp:stripFossReleaseDebugSymbols
+> Task :androidApp:mergeFossReleaseResources FROM-CACHE
+> Task :androidApp:createFossReleaseCompatibleScreenManifests
+> Task :androidApp:extractDeepLinksFossRelease FROM-CACHE
+> Task :composeApp:processAndroidMainManifest FROM-CACHE
+> Task :androidApp:extractFossReleaseNativeSymbolTables FROM-CACHE
+> Task :proto:processAndroidMainManifest FROM-CACHE
+> Task :library:ComposePreference:processAndroidMainManifest FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:processAndroidMainManifest FROM-CACHE
+> Task :androidApp:checkFossReleaseAarMetadata
+> Task :composeApp:mapAndroidMainSourceSetPaths
+> Task :composeApp:compileAndroidMainLibraryResources FROM-CACHE
+> Task :library:ComposePreference:mapAndroidMainSourceSetPaths
+> Task :library:ComposePreference:compileAndroidMainLibraryResources FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:mapAndroidMainSourceSetPaths
+> Task :library:DragDropSwipeLazyColumn:compileAndroidMainLibraryResources FROM-CACHE
+> Task :proto:bundleAndroidMainClassesToRuntimeJar
+> Task :library:ComposePreference:bundleAndroidMainClassesToRuntimeJar
+> Task :library:DragDropSwipeLazyColumn:bundleAndroidMainClassesToRuntimeJar
+> Task :androidApp:extractProguardFiles
+> Task :proto:compressAndroidMainJavaRes FROM-CACHE
+> Task :library:ComposePreference:compressAndroidMainJavaRes FROM-CACHE
+> Task :library:DragDropSwipeLazyColumn:compressAndroidMainJavaRes FROM-CACHE
+> Task :androidApp:mergeFossReleaseStartupProfile
+> Task :androidApp:generateFossReleaseAssets UP-TO-DATE
+> Task :composeApp:generateAndroidMainAssets UP-TO-DATE
+> Task :androidApp:processFossReleaseMainManifest
+> Task :androidApp:processFossReleaseManifest
+> Task :androidApp:processFossReleaseManifestForPackage
+> Task :composeApp:mergeAndroidMainAssets
+> Task :library:ComposePreference:generateAndroidMainAssets UP-TO-DATE
+> Task :library:ComposePreference:mergeAndroidMainAssets
+> Task :library:DragDropSwipeLazyColumn:generateAndroidMainAssets UP-TO-DATE
+> Task :library:DragDropSwipeLazyColumn:mergeAndroidMainAssets
+> Task :androidApp:mergeFossReleaseAssets
+> Task :androidApp:compressFossReleaseAssets
+> Task :androidApp:validateSigningFossRelease
+> Task :androidApp:writeFossReleaseAppMetadata
+> Task :androidApp:writeFossReleaseSigningConfigVersions
+> Task :androidApp:mergeFossReleaseNativeDebugMetadata
+> Task :androidApp:processFossReleaseResources
+> Task :composeApp:kspAndroidMain
+> Task :composeApp:compileAndroidMain
+> Task :composeApp:mergeAndroidMainGeneratedProguardFiles
+> Task :composeApp:compressAndroidMainJavaRes FROM-CACHE
+> Task :composeApp:exportAndroidMainConsumerProguardFiles
+> Task :composeApp:bundleAndroidMainClassesToRuntimeJar
+> Task :composeApp:bundleAndroidMainClassesToCompileJar
+> Task :androidApp:compileFossReleaseKotlin NO-SOURCE
+> Task :androidApp:compileFossReleaseJavaWithJavac NO-SOURCE
+> Task :androidApp:compressFossReleaseJavaRes NO-SOURCE
+> Task :androidApp:mergeFossReleaseGeneratedProguardFiles
+> Task :androidApp:mergeFossReleaseJavaResource
+> Task :androidApp:expandFossReleaseArtProfileWildcards
+> Task :androidApp:minifyFossReleaseWithR8
+> Task :androidApp:convertShrunkResourcesToBinaryFossRelease
+> Task :androidApp:optimizeFossReleaseResources
+> Task :androidApp:l8DexDesugarLibFossRelease
+> Task :androidApp:compileFossReleaseArtProfile
+> Task :androidApp:packageFossRelease
+> Task :androidApp:assembleFossRelease
+> Task :androidApp:createFossReleaseApkListingFileRedirect
+
+[Incubating] Problems report is available at: file:///home/runner/work/husi360/husi360/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 5m 13s
+156 actionable tasks: 111 executed, 36 from cache, 9 up-to-date
+Configuration cache entry stored.
