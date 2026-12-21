@@ -336,6 +336,10 @@ class CoreHostControllerTest : HusiKoinTest() {
             assertEquals(listOf(LOCALHOST4 to 2080), backend.enableCalls)
             assertTrue(DataStore.systemProxy.get())
             assertEquals(ServiceState.Connected, DataStore.serviceState)
+            // Qanat's TrafficLooper folds usage every few minutes while connected, so a test that
+            // connects must stop again, or runTest keeps advancing virtual time forever.
+            systemProxyController.stop()
+            advanceUntilIdle()
         }
 
     @Test
@@ -475,6 +479,9 @@ class CoreHostControllerTest : HusiKoinTest() {
             listOf(LOCALHOST4 to 2080, LOCALHOST4 to 3456),
             backend.enableCalls,
         )
+        // Stop the connection so Qanat's periodic usage fold doesn't keep runTest busy.
+        systemProxyController.stop()
+        advanceUntilIdle()
     }
 
     @Test
