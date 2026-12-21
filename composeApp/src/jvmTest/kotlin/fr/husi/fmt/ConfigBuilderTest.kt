@@ -105,6 +105,43 @@ class ConfigBuilderTest : HusiKoinTest() {
         )
     }
 
+    private suspend fun rejectQuicProxy(): ProxyEntity {
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        return createSocksProxy(
+            groupId = group.id,
+            order = 1,
+            name = "quic",
+            host = "server.example.com",
+            port = 1080,
+        )
+    }
+
+    private fun isQuicReject(rule: JsonObject) =
+        rule["action"]?.jsonPrimitive?.content == SingBoxOptions.ACTION_REJECT &&
+            rule["protocol"]?.jsonArray?.map { it.jsonPrimitive.content } == listOf(SingBoxOptions.SNIFF_QUIC)
+
+    @Test
+    fun `buildConfig rejects sniffed QUIC by default`() = runBlocking {
+        val rules = parseRouteRules(buildConfig(rejectQuicProxy()))
+
+        val rejectIndex = rules.indexOfFirst(::isQuicReject)
+        assertTrue(rejectIndex > 0)
+        val sniff = rules[rejectIndex - 1]
+        assertEquals(SingBoxOptions.ACTION_SNIFF, sniff["action"]?.jsonPrimitive?.content)
+        assertEquals(listOf(SingBoxOptions.SNIFF_QUIC), sniff["sniffer"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf(443), sniff["port"]!!.jsonArray.map { it.jsonPrimitive.int })
+    }
+
+    @Test
+    fun `buildConfig keeps QUIC when reject QUIC is off or for URL test`() = runBlocking {
+        val proxy = rejectQuicProxy()
+        assertTrue(parseRouteRules(buildConfig(proxy, forTest = true)).none(::isQuicReject))
+
+        DataStore.rejectQuic.set(false)
+        assertTrue(parseRouteRules(buildConfig(proxy)).none(::isQuicReject))
+    }
+
     @Test
     fun `buildConfig should keep server domain for chained outbound`() = runBlocking {
         DataStore.domainStrategyForServer.set("auto")

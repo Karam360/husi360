@@ -21,6 +21,7 @@ import fr.husi.database.preference.setBlocking
 import fr.husi.ktx.contentOrUnset
 import fr.husi.resources.Res
 import fr.husi.resources.auto
+import fr.husi.resources.block
 import fr.husi.resources.construction
 import fr.husi.resources.custom_rule_provider
 import fr.husi.resources.disable_tcp_keep_alive
@@ -39,6 +40,8 @@ import fr.husi.resources.not_set
 import fr.husi.resources.prefer_ipv4
 import fr.husi.resources.prefer_ipv6
 import fr.husi.resources.public_icon
+import fr.husi.resources.qanat_reject_quic
+import fr.husi.resources.qanat_reject_quic_sum
 import fr.husi.resources.route_rules_official
 import fr.husi.resources.route_rules_provider
 import fr.husi.resources.router
@@ -92,6 +95,20 @@ internal fun RouteSettingsGroup(
         summary = { Text(stringResource(networkStrategyTextRes(networkStrategyValue))) },
         type = ListPreferenceType.DROPDOWN_MENU,
         valueToText = { AnnotatedString(stringResource(networkStrategyTextRes(it))) },
+    )
+
+    val rejectQuicValue by DataStore.rejectQuic.collectAsStateWithLifecycle()
+    SwitchPreference(
+        value = rejectQuicValue,
+        onValueChange = {
+            DataStore.rejectQuic.setBlocking(it)
+            needReload()
+        },
+        title = { Text(stringResource(Res.string.qanat_reject_quic)) },
+        icon = {
+            MaskedIcon(Res.drawable.block, color = IconMaskColors.IconLightOrange)
+        },
+        summary = { Text(stringResource(Res.string.qanat_reject_quic_sum)) },
     )
 
     fun networkInterfaceStrategyTextRes(selection: Int): StringResource = when (selection) {

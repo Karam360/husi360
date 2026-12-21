@@ -212,6 +212,10 @@ object DataStore : ApplicationPreferences(
     // And the application may not refresh their DNS cache in time.
     // So fake DNS is the best resolution. (With long-term practice by Clash and Surge.)
     val enableFakeDns = configurationStore.boolean(Key.ENABLE_FAKE_DNS) { true }
+
+    // Qanat: on by default. Apps fall back from QUIC (HTTP/3) to TLS over TCP, which works
+    // better inside the tunnel and lets the phone's radio rest sooner.
+    val rejectQuic = configurationStore.boolean(Key.REJECT_QUIC) { true }
     val fakeDNSForAll = configurationStore.boolean(Key.FAKE_DNS_FOR_ALL) { false }
 
     // https://developer.chrome.com/blog/local-network-access

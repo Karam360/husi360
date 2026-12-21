@@ -1650,6 +1650,28 @@ suspend fun buildConfig(
             )
             dns!!.rules = mutableListOf()
         } else {
+            // Qanat: reject QUIC so apps fall back to TLS over TCP. QUIC carried inside the
+            // tunnel is slower than plain TCP and keeps UDP sessions (and the radio) busy.
+            // These come before the user's rules, so they work even if the sniff rule is gone;
+            // reject answers UDP with "port unreachable", so apps switch over at once.
+            if (DataStore.rejectQuic.get()) {
+                route!!.rules!!.addAll(
+                    0,
+                    listOf(
+                        Rule_Default().apply {
+                            network = mutableListOf(SingBoxOptions.NetworkUDP)
+                            port = mutableListOf(443)
+                            action = SingBoxOptions.ACTION_SNIFF
+                            sniffer = mutableListOf(SingBoxOptions.SNIFF_QUIC)
+                        }.asKxsMap(),
+                        Rule_Default().apply {
+                            protocol = mutableListOf(SingBoxOptions.SNIFF_QUIC)
+                            action = SingBoxOptions.ACTION_REJECT
+                        }.asKxsMap(),
+                    ),
+                )
+            }
+
             // built-in DNS rules
             // TUN hijack mode handles port 53 automatically;
             // only the local DNS inbound needs an explicit hijack rule.
