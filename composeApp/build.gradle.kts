@@ -3,6 +3,7 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.gradle.jvm.tasks.Jar
+import java.time.Duration
 import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 
@@ -792,6 +793,15 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    // Qanat: a stuck test once held CI for GitHub's full 6 hours with no hint which one.
+    // Fail any single test after a few minutes, naming it, and the whole run after 30.
+    systemProperty("junit.jupiter.execution.timeout.default", "3 m")
+    systemProperty("junit.jupiter.execution.timeout.thread.mode.default", "SEPARATE_THREAD")
+    timeout.set(Duration.ofMinutes(30))
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }
 
 // Webpack emits index.html with Wasm preloads and the inlined startup indicator.
