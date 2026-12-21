@@ -2,6 +2,7 @@ package fr.husi.tailscale
 
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -32,7 +33,7 @@ class TaildropShareActivity : ComposeActivity() {
         super.onCreate(savedInstanceState)
         serviceConnection.connect(applicationContext)
 
-        val shared = sharedItems(intent)
+        val shared = sharedItems(intent, packageName, packageManager)
         val remoteControl: RemoteControlManager = GlobalContext.get().get()
         val statusRepository: TailscaleStatusRepository = GlobalContext.get().get()
         val sendManager: TaildropSendManager = GlobalContext.get().get()
@@ -132,7 +133,11 @@ private sealed interface SharedItem {
     }
 }
 
-private fun sharedItems(intent: Intent): List<SharedItem> {
+private fun sharedItems(
+    intent: Intent,
+    ownPackage: String,
+    packageManager: PackageManager,
+): List<SharedItem> {
     val uris = when (intent.action) {
         Intent.ACTION_SEND -> listOfNotNull(
             IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java),
@@ -146,10 +151,34 @@ private fun sharedItems(intent: Intent): List<SharedItem> {
 
         else -> emptyList()
     }
-    if (uris.isNotEmpty()) return uris.map { uri -> SharedItem.Content(uri) }
+    if (uris.isNotEmpty()) {
+        // Qanat: this activity is exported, so another app can hand it a stream that points at
+        // our own private files (file:// or one of our providers), which we would then open with
+        // our permissions and send to a peer. Accept only content from other apps' providers.
+        return uris
+            .filter { uri -> isForeignContent(uri, ownPackage, packageManager) }
+            .map { uri -> SharedItem.Content(uri) }
+    }
     val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
     if (text.isNullOrEmpty()) return emptyList()
     return listOf(SharedItem.Text(intent.getStringExtra(Intent.EXTRA_SUBJECT), text))
+}
+
+private val USER_ID_PREFIX = Regex("""^\d+@""")
+
+private fun isForeignContent(uri: Uri, ownPackage: String, packageManager: PackageManager): Boolean {
+    if (uri.scheme != ContentResolver.SCHEME_CONTENT) {
+        Logs.w("taildrop share: ignoring non-content uri ${uri.scheme}")
+        return false
+    }
+    val authority = uri.authority?.replace(USER_ID_PREFIX, "") ?: return false
+    @Suppress("DEPRECATION")
+    val owner = packageManager.resolveContentProvider(authority, 0)?.packageName
+    if (owner == ownPackage) {
+        Logs.w("taildrop share: ignoring uri from our own provider $authority")
+        return false
+    }
+    return true
 }
 
 private val FILE_NAME_FORBIDDEN_CHARACTERS = Regex("""[\\/:*?"<>|\p{Cntrl}]""")

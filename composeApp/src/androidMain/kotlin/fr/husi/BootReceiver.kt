@@ -12,6 +12,11 @@ import fr.husi.repository.resolveRepository
 
 class BootReceiver : BroadcastReceiver() {
     companion object {
+        private val SYSTEM_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_LOCKED_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        )
         private val componentName by lazy { ComponentName(resolveAndroidRepository().context, BootReceiver::class.java) }
         var enabled: Boolean
             get() = resolveAndroidRepository().packageManager.getComponentEnabledSetting(componentName) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
@@ -24,6 +29,9 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Qanat: the receiver is exported, so any app could send it an explicit broadcast with
+        // any action and start the VPN. Only the system can send these protected broadcasts.
+        if (intent.action !in SYSTEM_ACTIONS) return
         if (!DataStore.persistAcrossReboot.getBlocking()) {   // sanity check
             enabled = false
             return
