@@ -18,19 +18,17 @@ import kotlinx.coroutines.flow.mapLatest
  * (3x-ui does this when a client has a traffic limit or an expiry date).
  *
  * @property used bytes used, upload plus download.
- * @property remaining bytes left, or 0 when the plan has no limit.
+ * @property remaining bytes left, 0 when all are used up, or null when the plan has no limit.
  * @property expiry expiry time in epoch seconds, or 0 when the plan never expires.
  */
 data class QanatPlan(
     val used: Long,
-    val remaining: Long,
+    val remaining: Long?,
     val expiry: Long,
 ) {
-    val hasLimit: Boolean get() = remaining > 0L
-
-    /** Share of the plan used, from 0 to 1; only meaningful when [hasLimit]. */
+    /** Share of the plan used, from 0 to 1; 0 when the plan has no limit. */
     val usedFraction: Float
-        get() = if (hasLimit) (used.toDouble() / (used + remaining).toDouble()).toFloat() else 0f
+        get() = if (remaining == null) 0f else (used.toDouble() / (used + remaining).toDouble()).toFloat()
 
     /** Whole days left before [expiry], counting a started day as left; null without an expiry. */
     fun daysLeft(nowEpochSeconds: Long): Long? {
@@ -48,9 +46,10 @@ data class QanatPlan(
 /** Returns null when the server reported nothing, so the card shows no plan row. */
 internal fun SubscriptionBean.toQanatPlan(): QanatPlan? {
     val used = bytesUsed.coerceAtLeast(0L)
-    val remaining = bytesRemaining.coerceAtLeast(0L)
+    // Negative means unknown or no limit, and 0 of 0 is a subscription that was never updated.
+    val remaining = bytesRemaining.takeIf { it >= 0L && used + it > 0L }
     val expiry = expiryDate.coerceAtLeast(0L)
-    if (used == 0L && remaining == 0L && expiry == 0L) return null
+    if (used == 0L && remaining == null && expiry == 0L) return null
     return QanatPlan(used = used, remaining = remaining, expiry = expiry)
 }
 

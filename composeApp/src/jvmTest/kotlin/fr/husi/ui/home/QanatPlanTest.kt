@@ -3,9 +3,7 @@ package fr.husi.ui.home
 import fr.husi.database.SubscriptionBean
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class QanatPlanTest {
 
@@ -27,17 +25,28 @@ class QanatPlanTest {
     fun `limited plan reports the used share`() {
         val plan = bean(used = 30L, remaining = 70L).toQanatPlan()!!
 
-        assertTrue(plan.hasLimit)
+        assertEquals(70L, plan.remaining)
         assertEquals(0.3f, plan.usedFraction, 0.0001f)
         assertNull(plan.daysLeft(nowEpochSeconds = 0L))
     }
 
     @Test
     fun `unlimited plan with only usage has no limit`() {
-        val plan = bean(used = 5L).toQanatPlan()!!
+        // -1 is what an update stores; earlier versions stored the negative usage.
+        for (remaining in listOf(-1L, -5L)) {
+            val plan = bean(used = 5L, remaining = remaining).toQanatPlan()!!
 
-        assertFalse(plan.hasLimit)
-        assertEquals(0f, plan.usedFraction)
+            assertNull(plan.remaining)
+            assertEquals(0f, plan.usedFraction)
+        }
+    }
+
+    @Test
+    fun `used up plan is full instead of unlimited`() {
+        val plan = bean(used = 100L, remaining = 0L).toQanatPlan()!!
+
+        assertEquals(0L, plan.remaining)
+        assertEquals(1f, plan.usedFraction)
     }
 
     @Test

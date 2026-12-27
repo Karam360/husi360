@@ -168,7 +168,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(12.dp))
         UsageCard(
-            total = total + notYetStored,
+            total = (total + notYetStored).coerceAtLeastZero(),
             thisMonth = thisMonth + notYetStored,
             session = session,
             plan = plan,
@@ -189,7 +189,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
                 TextButton(
                     onClick = {
                         showResetDialog = false
-                        scope.launch { QanatUsage.resetTotal() }
+                        scope.launch { QanatUsage.resetTotal(notYetStored) }
                     },
                 ) { Text(stringResource(Res.string.reset)) }
             },
@@ -299,7 +299,8 @@ private fun UsageCard(
 @Composable
 private fun PlanRows(plan: QanatPlan) {
     val daysLeft = plan.daysLeft(Clock.System.now().epochSeconds)
-    val running = (plan.hasLimit && plan.usedFraction >= PLAN_WARN_FRACTION) ||
+    val remaining = plan.remaining
+    val running = plan.usedFraction >= PLAN_WARN_FRACTION ||
         (daysLeft != null && daysLeft <= PLAN_WARN_DAYS)
     val accent = if (running) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
 
@@ -309,18 +310,18 @@ private fun PlanRows(plan: QanatPlan) {
         modifier = Modifier.padding(top = 8.dp),
     )
     Text(
-        text = if (plan.hasLimit) {
+        text = if (remaining != null) {
             stringResource(
                 Res.string.subscription_traffic,
                 plan.used.formatBytes(),
-                plan.remaining.formatBytes(),
+                remaining.formatBytes(),
             )
         } else {
             stringResource(Res.string.subscription_used, plan.used.formatBytes())
         },
         style = MaterialTheme.typography.bodyMedium,
     )
-    if (plan.hasLimit) {
+    if (remaining != null) {
         LinearProgressIndicator(
             progress = { plan.usedFraction },
             color = accent,
