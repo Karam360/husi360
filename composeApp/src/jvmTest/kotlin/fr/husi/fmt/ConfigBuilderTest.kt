@@ -127,6 +127,8 @@ class ConfigBuilderTest : HusiKoinTest() {
 
         val rejectIndex = rules.indexOfFirst(::isQuicReject)
         assertTrue(rejectIndex > 0)
+        // Without no_drop the core stops answering once a busy page has opened many connections.
+        assertEquals(true, rules[rejectIndex]["no_drop"]?.jsonPrimitive?.boolean)
         val sniff = rules[rejectIndex - 1]
         assertEquals(SingBoxOptions.ACTION_SNIFF, sniff["action"]?.jsonPrimitive?.content)
         assertEquals(listOf(SingBoxOptions.SNIFF_QUIC), sniff["sniffer"]!!.jsonArray.map { it.jsonPrimitive.content })
