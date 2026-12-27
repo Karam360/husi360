@@ -31,7 +31,7 @@ class TailcatBean : AbstractBean() {
 
     var derpRegion: Int = 0
 
-    /** One DERP host per line. Conflicts with [derpMapURL] and [derpRegion]. */
+    /** One DERP host or compact server JSON object per line. Conflicts with [derpMapURL] and [derpRegion]. */
     var derpServers: String = ""
 
     override fun serialize(output: BinaryOutput) {
@@ -47,7 +47,7 @@ class TailcatBean : AbstractBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
         privateKey = input.readString()
         serverPublicKey = input.readString()

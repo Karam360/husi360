@@ -4,6 +4,7 @@ import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.ValidateResult
+import fr.husi.fmt.migrateLegacyTlsFragment
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.resources.Res
@@ -35,6 +36,7 @@ class MASQUEBean : AbstractBean() {
     var headers: String = ""
     var httpVersion: Int = HttpVersion.HTTP_3
     var disableVersionFallback: Boolean = false
+    var connectionRotationInterval: String = ""
     var enableTLS: Boolean = true
     var serverName: String = ""
     var alpn: String = ""
@@ -43,9 +45,8 @@ class MASQUEBean : AbstractBean() {
     var utlsFingerprint: String = ""
     var allowInsecure: Boolean = false
     var disableSNI: Boolean = false
-    var tlsFragment: Boolean = false
+    var tlsFragment: String = ""
     var tlsFragmentFallbackDelay: String = "500ms"
-    var tlsRecordFragment: Boolean = false
     var ech: Boolean = false
     var echConfig: String = ""
     var echQueryServerName: String = ""
@@ -81,7 +82,7 @@ class MASQUEBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(1)
+        output.writeInt(3)
 
         // version 0
         super.serialize(output)
@@ -99,9 +100,8 @@ class MASQUEBean : AbstractBean() {
         output.writeString(utlsFingerprint)
         output.writeBoolean(allowInsecure)
         output.writeBoolean(disableSNI)
-        output.writeBoolean(tlsFragment)
+        output.writeString(tlsFragment)
         output.writeString(tlsFragmentFallbackDelay)
-        output.writeBoolean(tlsRecordFragment)
         output.writeBoolean(ech)
         output.writeString(echConfig)
         output.writeString(echQueryServerName)
@@ -114,6 +114,9 @@ class MASQUEBean : AbstractBean() {
         // version 1
         output.writeString(localAddress)
         output.writeBoolean(warp)
+
+        // version 3
+        output.writeString(connectionRotationInterval)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -133,9 +136,15 @@ class MASQUEBean : AbstractBean() {
         utlsFingerprint = input.readString()
         allowInsecure = input.readBoolean()
         disableSNI = input.readBoolean()
-        tlsFragment = input.readBoolean()
-        tlsFragmentFallbackDelay = input.readString()
-        tlsRecordFragment = input.readBoolean()
+        if (version >= 2) {
+            tlsFragment = input.readString()
+            tlsFragmentFallbackDelay = input.readString()
+        } else {
+            val legacyFragment = input.readBoolean()
+            tlsFragmentFallbackDelay = input.readString()
+            val legacyRecordFragment = input.readBoolean()
+            tlsFragment = migrateLegacyTlsFragment(legacyFragment, legacyRecordFragment)
+        }
         ech = input.readBoolean()
         echConfig = input.readString()
         echQueryServerName = input.readString()
@@ -149,6 +158,9 @@ class MASQUEBean : AbstractBean() {
             localAddress = input.readString()
             warp = input.readBoolean()
         }
+        if (version >= 3) {
+            connectionRotationInterval = input.readString()
+        }
     }
 
     override fun clone(): MASQUEBean {
@@ -160,6 +172,7 @@ class MASQUEBean : AbstractBean() {
         other.enableTLS = enableTLS
         other.httpVersion = httpVersion
         other.disableVersionFallback = disableVersionFallback
+        other.connectionRotationInterval = connectionRotationInterval
         other.warp = warp
         other.mtu = mtu
         other.allowInsecure = allowInsecure
@@ -169,7 +182,6 @@ class MASQUEBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
-        other.tlsRecordFragment = tlsRecordFragment
     }
 
     override val defaultPort get() = 443

@@ -7,7 +7,8 @@ import androidx.lifecycle.viewModelScope
 import fr.husi.database.ProfileManager
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.runOnIoDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,12 +44,12 @@ data class RouteSettingsUiState(
 
     val overrideAddress: String = "",
     val overridePort: Int = 0,
-    val tlsFragment: Boolean = false,
-    val tlsRecordFragment: Boolean = false,
+    val tlsFragment: String = "",
     val tlsFragmentFallbackDelay: String = "",
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
 
+    val resolveRouteOnly: Boolean = false,
     val resolveStrategy: String = "",
     val resolveDisableCache: Boolean = false,
     val resolveRewriteTTL: Int = 0,
@@ -58,6 +59,7 @@ data class RouteSettingsUiState(
     val sniffers: Set<String> = emptySet(),
 
     val outbound: Long = RuleEntity.OUTBOUND_PROXY,
+    val outboundParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
     val packages: Set<String> = emptySet(),
     val packageNameRegex: String = "",
 
@@ -87,7 +89,7 @@ data class RouteSettingsUiState(
 
     fun needsRules(): Boolean =
         isEmpty()
-                && (action == "" || action == SingBoxOptions.ACTION_ROUTE)
+                && (action == "" || action == SingBoxConstants.ACTION_ROUTE)
                 && (outbound != RuleEntity.OUTBOUND_PROXY)
 }
 
@@ -163,17 +165,18 @@ internal class RouteSettingsViewModel(
                 dnsOnly = entity.dnsOnly,
 
                 outbound = entity.outbound,
+                outboundParameters = OutboundRefParameters.parse(entity.outboundParameters),
                 packages = entity.packages,
                 packageNameRegex = entity.packageNameRegex,
 
                 overrideAddress = entity.overrideAddress,
                 overridePort = entity.overridePort,
                 tlsFragment = entity.tlsFragment,
-                tlsRecordFragment = entity.tlsRecordFragment,
                 tlsFragmentFallbackDelay = entity.tlsFragmentFallbackDelay,
                 tlsSpoof = entity.tlsSpoof,
                 tlsSpoofMethod = entity.tlsSpoofMethod,
 
+                resolveRouteOnly = entity.resolveRouteOnly,
                 resolveStrategy = entity.resolveStrategy,
                 resolveDisableCache = entity.resolveDisableCache,
                 resolveRewriteTTL = entity.resolveRewriteTTL,
@@ -213,17 +216,18 @@ internal class RouteSettingsViewModel(
         dnsOnly = state.dnsOnly
 
         outbound = state.outbound
+        outboundParameters = state.outboundParameters.toJsonString()
         packages = state.packages
         packageNameRegex = state.packageNameRegex
 
         overrideAddress = state.overrideAddress
         overridePort = state.overridePort
         tlsFragment = state.tlsFragment
-        tlsRecordFragment = state.tlsRecordFragment
         tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
 
+        resolveRouteOnly = state.resolveRouteOnly
         resolveStrategy = state.resolveStrategy
         resolveDisableCache = state.resolveDisableCache
         resolveRewriteTTL = state.resolveRewriteTTL
@@ -236,92 +240,128 @@ internal class RouteSettingsViewModel(
         customDnsConfig = state.customDnsConfig
     }
 
-    fun save() = runOnIoDispatcher {
-        if (isNew) {
-            ProfileManager.createRule(
-                RuleEntity().apply {
-                    enabled = true
-                    loadFromUiState(uiState.value)
-                },
-            )
-        } else {
-            val entity = SagerDatabase.rulesDao.getById(editingId) ?: return@runOnIoDispatcher
-            ProfileManager.updateRule(
-                entity.apply {
-                    loadFromUiState(uiState.value)
-                },
-            )
+    fun save() {
+        runOnIoDispatcher {
+            if (isNew) {
+                ProfileManager.createRule(
+                    RuleEntity().apply {
+                        enabled = true
+                        loadFromUiState(uiState.value)
+                    },
+                )
+            } else {
+                val entity = SagerDatabase.rulesDao.getById(editingId) ?: return@runOnIoDispatcher
+                ProfileManager.updateRule(
+                    entity.apply {
+                        loadFromUiState(uiState.value)
+                    },
+                )
+            }
         }
     }
 
-    fun deleteRule() = runOnIoDispatcher {
-        if (!isNew) {
-            ProfileManager.deleteRule(editingId)
+    fun deleteRule() {
+        runOnIoDispatcher {
+            if (!isNew) {
+                ProfileManager.deleteRule(editingId)
+            }
         }
     }
 
-    fun setName(name: String) = viewModelScope.launch {
-        uiState.update { it.copy(name = name) }
+    fun setName(name: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(name = name) }
+        }
     }
 
-    fun setInvert(invert: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(invert = invert) }
+    fun setInvert(invert: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(invert = invert) }
+        }
     }
 
-    fun setAction(action: String) = viewModelScope.launch {
-        uiState.update { it.copy(action = action) }
+    fun setAction(action: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(action = action) }
+        }
     }
 
-    fun setDomains(domains: String) = viewModelScope.launch {
-        uiState.update { it.copy(domains = domains) }
+    fun setDomains(domains: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(domains = domains) }
+        }
     }
 
-    fun setIp(ip: String) = viewModelScope.launch {
-        uiState.update { it.copy(ip = ip) }
+    fun setIp(ip: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(ip = ip) }
+        }
     }
 
-    fun setPort(port: String) = viewModelScope.launch {
-        uiState.update { it.copy(port = port) }
+    fun setPort(port: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(port = port) }
+        }
     }
 
-    fun setSourcePort(sourcePort: String) = viewModelScope.launch {
-        uiState.update { it.copy(sourcePort = sourcePort) }
+    fun setSourcePort(sourcePort: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(sourcePort = sourcePort) }
+        }
     }
 
-    fun setNetwork(network: Set<String>) = viewModelScope.launch {
-        uiState.update { it.copy(network = network) }
+    fun setNetwork(network: Set<String>) {
+        viewModelScope.launch {
+            uiState.update { it.copy(network = network) }
+        }
     }
 
-    fun setSource(source: String) = viewModelScope.launch {
-        uiState.update { it.copy(source = source) }
+    fun setSource(source: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(source = source) }
+        }
     }
 
-    fun setProtocol(protocol: Set<String>) = viewModelScope.launch {
-        uiState.update { it.copy(protocol = protocol) }
+    fun setProtocol(protocol: Set<String>) {
+        viewModelScope.launch {
+            uiState.update { it.copy(protocol = protocol) }
+        }
     }
 
-    fun setSsid(ssid: String) = viewModelScope.launch {
-        uiState.update { it.copy(ssid = ssid) }
+    fun setSsid(ssid: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(ssid = ssid) }
+        }
     }
 
-    fun setBssid(bssid: String) = viewModelScope.launch {
-        uiState.update { it.copy(bssid = bssid) }
+    fun setBssid(bssid: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(bssid = bssid) }
+        }
     }
 
-    fun setClient(client: String) = viewModelScope.launch {
-        uiState.update { it.copy(client = client) }
+    fun setClient(client: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(client = client) }
+        }
     }
 
-    fun setClashMode(clashMode: String) = viewModelScope.launch {
-        uiState.update { it.copy(clashMode = clashMode) }
+    fun setClashMode(clashMode: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(clashMode = clashMode) }
+        }
     }
 
-    fun setNetworkType(networkType: Set<String>) = viewModelScope.launch {
-        uiState.update { it.copy(networkType = networkType) }
+    fun setNetworkType(networkType: Set<String>) {
+        viewModelScope.launch {
+            uiState.update { it.copy(networkType = networkType) }
+        }
     }
 
-    fun setNetworkIsExpensive(networkIsExpensive: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(networkIsExpensive = networkIsExpensive) }
+    fun setNetworkIsExpensive(networkIsExpensive: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(networkIsExpensive = networkIsExpensive) }
+        }
     }
 
     fun setNetworkInterfaceAddress(networkInterfaceAddress: LinkedHashMap<String, String>) {
@@ -330,79 +370,132 @@ internal class RouteSettingsViewModel(
         }
     }
 
-    fun setDnsOnly(dnsOnly: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(dnsOnly = dnsOnly) }
+    fun setDnsOnly(dnsOnly: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(dnsOnly = dnsOnly) }
+        }
     }
 
-    fun setOverrideAddress(overrideAddress: String) = viewModelScope.launch {
-        uiState.update { it.copy(overrideAddress = overrideAddress) }
+    fun setOverrideAddress(overrideAddress: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(overrideAddress = overrideAddress) }
+        }
     }
 
-    fun setOverridePort(overridePort: Int) = viewModelScope.launch {
-        uiState.update { it.copy(overridePort = overridePort) }
+    fun setOverridePort(overridePort: Int) {
+        viewModelScope.launch {
+            uiState.update { it.copy(overridePort = overridePort) }
+        }
     }
 
-    fun setTlsFragment(tlsFragment: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(tlsFragment = tlsFragment) }
+    fun setTlsFragment(tlsFragment: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(tlsFragment = tlsFragment) }
+        }
     }
 
-    fun setTlsRecordFragment(tlsRecordFragment: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(tlsRecordFragment = tlsRecordFragment) }
+    fun setTlsFragmentFallbackDelay(tlsFragmentFallbackDelay: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(tlsFragmentFallbackDelay = tlsFragmentFallbackDelay) }
+        }
     }
 
-    fun setTlsFragmentFallbackDelay(tlsFragmentFallbackDelay: String) = viewModelScope.launch {
-        uiState.update { it.copy(tlsFragmentFallbackDelay = tlsFragmentFallbackDelay) }
+    fun setTlsSpoof(tlsSpoof: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(tlsSpoof = tlsSpoof) }
+        }
     }
 
-    fun setTlsSpoof(tlsSpoof: String) = viewModelScope.launch {
-        uiState.update { it.copy(tlsSpoof = tlsSpoof) }
+    fun setTlsSpoofMethod(tlsSpoofMethod: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(tlsSpoofMethod = tlsSpoofMethod) }
+        }
     }
 
-    fun setTlsSpoofMethod(tlsSpoofMethod: String) = viewModelScope.launch {
-        uiState.update { it.copy(tlsSpoofMethod = tlsSpoofMethod) }
+    fun setResolveRouteOnly(resolveRouteOnly: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveRouteOnly = resolveRouteOnly) }
+        }
     }
 
-    fun setResolveStrategy(resolveStrategy: String) = viewModelScope.launch {
-        uiState.update { it.copy(resolveStrategy = resolveStrategy) }
+    fun setResolveStrategy(resolveStrategy: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveStrategy = resolveStrategy) }
+        }
     }
 
-    fun setResolveDisableCache(resolveDisableCache: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(resolveDisableCache = resolveDisableCache) }
+    fun setResolveDisableCache(resolveDisableCache: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveDisableCache = resolveDisableCache) }
+        }
     }
 
-    fun setResolveRewriteTTL(resolveRewriteTTL: Int) = viewModelScope.launch {
-        uiState.update { it.copy(resolveRewriteTTL = resolveRewriteTTL) }
+    fun setResolveRewriteTTL(resolveRewriteTTL: Int) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveRewriteTTL = resolveRewriteTTL) }
+        }
     }
 
-    fun setResolveClientSubnet(resolveClientSubnet: String) = viewModelScope.launch {
-        uiState.update { it.copy(resolveClientSubnet = resolveClientSubnet) }
+    fun setResolveClientSubnet(resolveClientSubnet: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveClientSubnet = resolveClientSubnet) }
+        }
     }
 
-    fun setSniffTimeout(sniffTimeout: String) = viewModelScope.launch {
-        uiState.update { it.copy(sniffTimeout = sniffTimeout) }
+    fun setSniffTimeout(sniffTimeout: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(sniffTimeout = sniffTimeout) }
+        }
     }
 
-    fun setSniffers(sniffers: Set<String>) = viewModelScope.launch {
-        uiState.update { it.copy(sniffers = sniffers) }
+    fun setSniffers(sniffers: Set<String>) {
+        viewModelScope.launch {
+            uiState.update { it.copy(sniffers = sniffers) }
+        }
     }
 
-    fun setOutbound(outbound: Long) = viewModelScope.launch {
-        uiState.update { it.copy(outbound = outbound) }
+    fun setOutbound(outbound: Long) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                if (state.outbound == outbound) {
+                    state
+                } else {
+                    state.copy(
+                        outbound = outbound,
+                        outboundParameters = OutboundRefParameters.EMPTY,
+                    )
+                }
+            }
+        }
     }
 
-    fun setPackages(packages: Set<String>) = viewModelScope.launch {
-        uiState.update { it.copy(packages = packages) }
+    fun setOutboundParameters(parameters: OutboundRefParameters) {
+        viewModelScope.launch {
+            uiState.update { it.copy(outboundParameters = parameters) }
+        }
     }
 
-    fun setPackageNameRegex(packageNameRegex: String) = viewModelScope.launch {
-        uiState.update { it.copy(packageNameRegex = packageNameRegex) }
+    fun setPackages(packages: Set<String>) {
+        viewModelScope.launch {
+            uiState.update { it.copy(packages = packages) }
+        }
     }
 
-    fun setCustomConfig(config: String) = viewModelScope.launch {
-        uiState.update { it.copy(customConfig = config) }
+    fun setPackageNameRegex(packageNameRegex: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(packageNameRegex = packageNameRegex) }
+        }
     }
 
-    fun setCustomDnsConfig(dnsConfig: String) = viewModelScope.launch {
-        uiState.update { it.copy(customDnsConfig = dnsConfig) }
+    fun setCustomConfig(config: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(customConfig = config) }
+        }
+    }
+
+    fun setCustomDnsConfig(dnsConfig: String) {
+        viewModelScope.launch {
+            uiState.update { it.copy(customDnsConfig = dnsConfig) }
+        }
     }
 }

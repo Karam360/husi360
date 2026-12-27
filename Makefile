@@ -1,9 +1,6 @@
 GOROOT = $(shell go env GOROOT)
 GO_PATCH_1230 = "https://github.com/golang/go/commit/76a8409eb81eda553363783dcdd9d6224368ae0e.patch"
 GO_PATCH_1234 = "https://github.com/golang/go/commit/59b7d40774b29bd1da1aa624f13233111aff4ad2.patch"
-CLIP = sh -c 'if [ -n "$$WAYLAND_DISPLAY" ]; then exec wl-copy; \
-              elif [ -n "$$DISPLAY" ]; then exec xclip -selection clipboard; \
-              else echo "No display detected (WAYLAND_DISPLAY/DISPLAY missing)"; exit 1; fi'
 # androidx sqlite-bundled ships no libsqliteJni for every platform, and without it
 # Room cannot open the database. darwin/amd64 (osx_x64) is dropped for good; windows/arm64
 # is only commented out, waiting for https://issuetracker.google.com/issues/426464784.
@@ -26,7 +23,7 @@ LAUNCHER_ZIG_TARGET_ARG = $(if $(LAUNCHER_ZIG_TARGET),-Dtarget=$(LAUNCHER_ZIG_TA
 # never gets to split it — commas have to become spaces here instead.
 COMMA = ,
 
-.PHONY: libcore_android core_desktop core_desktop_common apk apk_debug assets icon desktop desktop_release desktop_package desktop_package_linux desktop_package_linux_all desktop_package_macos desktop_package_windows desktop_package_windows_jbr desktop_package_windows_all desktop_uberjar launcher lint_go lint_android proto proto_install test_go test_zig plugin generate_option lint_go_linux lint_go_android lint_go_windows lint_go_install fmt_go fmt_go_install
+.PHONY: libcore_android core_desktop core_desktop_common apk apk_debug assets icon desktop desktop_release desktop_package desktop_package_linux desktop_package_linux_all desktop_package_macos desktop_package_windows desktop_package_windows_jbr desktop_package_windows_all desktop_uberjar launcher lint lint_go lint_go_fmt lint_kotlin lint_android proto proto_install test_go test_zig plugin generate_options lint_go_linux lint_go_android lint_go_windows lint_go_darwin lint_go_install fmt_go fmt_go_install
 
 build: libcore_android assets apk
 
@@ -157,41 +154,53 @@ proto_install:
 	@echo "protoc: install via your package manager (e.g. pacman -S protobuf)."
 	@echo "Go plugins are built from libcore/go.mod pins automatically."
 
-lint_go: lint_go_linux lint_go_android lint_go_windows lint_go_darwin
+lint: lint_go lint_kotlin
+
+libcore/build/custom-gcl: libcore/.custom-gcl.yml libcore/tools/husilint/go.mod $(wildcard libcore/tools/husilint/*.go)
+	cd libcore/ && golangci-lint custom
+
+lint_go: lint_go_linux lint_go_android lint_go_windows lint_go_darwin lint_go_fmt
 
 # husi-core ships without cgo on Linux and Windows, so lint that configuration.
-lint_go_linux:
-	cd libcore/ && GOOS=linux CGO_ENABLED=0 golangci-lint run ./...
+lint_go_linux: libcore/build/custom-gcl
+	cd libcore/ && GOOS=linux CGO_ENABLED=0 ./build/custom-gcl run ./...
 
-lint_go_android:
-	cd libcore/ && GOOS=android GOARCH=arm64 golangci-lint run ./...
+lint_go_android: libcore/build/custom-gcl
+	cd libcore/ && GOOS=android GOARCH=arm64 ./build/custom-gcl run ./...
 
-lint_go_windows:
-	cd libcore/ && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 golangci-lint run ./...
+lint_go_windows: libcore/build/custom-gcl
+	cd libcore/ && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 ./build/custom-gcl run ./...
 
-lint_go_darwin:
-	cd libcore/ && GOOS=darwin GOARCH=arm64 golangci-lint run ./...
+lint_go_darwin: libcore/build/custom-gcl
+	cd libcore/ && GOOS=darwin GOARCH=arm64 ./build/custom-gcl run ./...
+
+lint_go_fmt: libcore/build/custom-gcl
+	cd libcore/ && ./build/custom-gcl fmt --diff ./...
 
 lint_go_install:
-	go install -v github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+	go install -v github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
 fmt_go:
 	cd libcore/ && golangci-lint fmt ./...
 
 fmt_go_install: lint_go_install
 
+lint_kotlin:
+	BUILD_PLUGIN=none ./gradlew :lint-rules:test :composeApp:detektMainDesktop :composeApp:detektWasmJsMainSourceSet :composeApp:checkDuplicateStrings
+
 test: test_gradle test_web test_go test_zig
 
 test_gradle:
 	./gradlew :composeApp:desktopTest
 
-# Android lint, NewApi only: jvmMain compiles against the desktop JDK, so a JDK API
-# missing below minSdk passes compilation and crashes old Android at runtime.
+# Android lint (NewApi + Android Detekt): jvmMain compiles against the desktop JDK,
+# so a JDK API missing below minSdk passes compilation and crashes old Android at runtime.
 lint_android:
-	BUILD_PLUGIN=none ./gradlew :composeApp:lintAndroidMain
+	BUILD_PLUGIN=none ./gradlew :composeApp:lintAndroidMain :composeApp:detektMainAndroid
 
 test_go:
 	cd libcore/ && go test -v -count=1 -tags with_quic,badlinkname -ldflags=-checklinkname=0 ./...
+	cd libcore/tools/husilint && go test -v -count=1 ./...
 
 test_zig:
 	cd launcher && zig build test
@@ -199,8 +208,8 @@ test_zig:
 plugin:
 	BUILD_PLUGIN=$(PLUGIN) ./gradlew :plugin:$(PLUGIN):assembleFossRelease
 
-generate_option:
-	cd ./libcore/cmd/internal/boxoption && go run . | $(CLIP)
+generate_options:
+	cd ./libcore/cmd/internal/boxoption && go run . -o ../../../../composeApp/src/jvmMain/kotlin/fr/husi/fmt/singbox/SingBoxOptions.kt
 
 patch_go1230:
 	curl $(GO_PATCH_1230) | sudo patch --verbose -p 1 -d $(GOROOT)
@@ -208,7 +217,7 @@ patch_go1230:
 patch_go1234:
 	curl $(GO_PATCH_1234) | sudo patch --verbose -p 1 -d $(GOROOT)
 
-.PHONY: web web_run web_zip test_web
+.PHONY: web web_run web_zip test_web npm_lock
 
 web:
 	BUILD_PLUGIN=none ./gradlew :composeApp:wasmJsBrowserDistribution
@@ -222,3 +231,9 @@ web_zip:
 # commonTest plus wasmJsTest, in headless Chrome.
 test_web:
 	BUILD_PLUGIN=none ./gradlew :composeApp:wasmJsBrowserTest
+
+# Clear cached root package manifests so version-only KMP/Wasm dependency bumps
+# regenerate build/wasm/package.json instead of being skipped as UP-TO-DATE.
+npm_lock:
+	rm -f build/wasm/package.json build/wasm/package-lock.json
+	BUILD_PLUGIN=none ./gradlew :kotlinWasmUpgradePackageLock

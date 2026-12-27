@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,6 +55,7 @@ import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
 import fr.husi.compose.fadingEdge
+import fr.husi.compose.material3.DropdownMenuGroup
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
@@ -88,6 +89,7 @@ import fr.husi.ui.OpenProfilePicker
 import fr.husi.ui.stringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -107,6 +109,7 @@ fun ProfileEditorScreen(
     onOpenProfileSelect: OpenProfilePicker,
     onOpenConfigEditor: (NavRoutes.ConfigEditor) -> Unit,
     onOpenSIP003Editor: (NavRoutes.SIP003Editor) -> Unit,
+    onOpenWireGuardPeerEditor: (NavRoutes.WireGuardPeerEditor) -> Unit,
     onResult: (updated: Boolean) -> Unit,
 ) {
     when (type) {
@@ -223,6 +226,7 @@ fun ProfileEditorScreen(
             isSubscription = isSubscription,
             onResult = onResult,
             onOpenConfigEditor = onOpenConfigEditor,
+            onOpenWireGuardPeerEditor = onOpenWireGuardPeerEditor,
         )
 
         ProxyEntity.TYPE_OPENCONNECT -> OpenConnectSettingsScreen(
@@ -240,6 +244,13 @@ fun ProfileEditorScreen(
         )
 
         ProxyEntity.TYPE_IKEV2 -> IKEv2SettingsScreen(
+            profileId = profileId,
+            isSubscription = isSubscription,
+            onResult = onResult,
+            onOpenConfigEditor = onOpenConfigEditor,
+        )
+
+        ProxyEntity.TYPE_SSTP -> SSTPSettingsScreen(
             profileId = profileId,
             isSubscription = isSubscription,
             onResult = onResult,
@@ -332,6 +343,20 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
     ) -> Unit,
 ) {
     val isDirty by viewModel.isDirty.collectAsState()
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    fun trySave() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                if (viewModel.trySave()) onResult(true)
+            } finally {
+                saving = false
+            }
+        }
+    }
+
     var showBackAlert by remember { mutableStateOf(false) }
     var showGenericAlert by remember { mutableStateOf<ProfileEditorUiEvent.Alert?>(null) }
     var showMoveDialog by remember { mutableStateOf(false) }
@@ -399,10 +424,7 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
                         SimpleIconButton(
                             imageVector = vectorResource(Res.drawable.done),
                             contentDescription = stringResource(Res.string.apply),
-                            onClick = {
-                                viewModel.save()
-                                onResult(true)
-                            },
+                            onClick = ::trySave,
                         )
                     }
 
@@ -504,8 +526,8 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
         onDismissRequest = { showBackAlert = false },
         confirmButton = {
             TextButton(stringResource(Res.string.ok)) {
-                viewModel.save()
-                onResult(true)
+                showBackAlert = false
+                trySave()
             }
         },
         dismissButton = {

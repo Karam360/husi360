@@ -3,6 +3,7 @@ package fr.husi.bg
 import android.annotation.SuppressLint
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
 import fr.husi.libcore.InterfaceUpdateListenerRef
 import fr.husi.repository.resolveAndroidRepository
 import kotlinx.coroutines.CoroutineScope
@@ -52,11 +53,15 @@ object DefaultNetworkMonitor {
     suspend fun start() {
         access.withLock {
             if (refCount++ > 0) return
+            val connectivity = resolveAndroidRepository().connectivity
+            defaultNetwork = connectivity.activeNetwork?.takeIf { network ->
+                val capabilities = connectivity.getNetworkCapabilities(network) ?: return@takeIf false
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+            }
             AndroidDefaultNetworkListener.start(this) {
                 defaultNetwork = it
                 checkDefaultInterfaceUpdate(it)
             }
-            defaultNetwork = resolveAndroidRepository().connectivity.activeNetwork
         }
     }
 
@@ -157,7 +162,7 @@ object DefaultNetworkMonitor {
         if (newNetwork == null) {
             val update = DeliveredUpdate(lease, null, null, -1)
             if (lastDelivered == update) return true
-            lease.use {
+            val _ = lease.use {
                 val _ = runCatching {
                     it.updateDefaultInterface("", -1)
                 }
@@ -177,7 +182,7 @@ object DefaultNetworkMonitor {
         // servers, so any change the core cares about still gets through.
         val update = DeliveredUpdate(lease, newNetwork, linkProperties, interfaceIndex)
         if (lastDelivered == update) return true
-        lease.use {
+        val _ = lease.use {
             val _ = runCatching {
                 it.updateDefaultInterface(interfaceName, interfaceIndex)
             }

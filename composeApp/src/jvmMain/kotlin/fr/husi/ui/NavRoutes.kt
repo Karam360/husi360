@@ -2,6 +2,7 @@ package fr.husi.ui
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import fr.husi.fmt.wireguard.WireGuardPeer
 import fr.husi.ui.jsoneditor.ConfigSchema
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -39,6 +40,7 @@ sealed class NavRoutes : NavKey {
                         subclass(AppList::class, AppList.serializer())
                         subclass(ConfigEditor::class, ConfigEditor.serializer())
                         subclass(SIP003Editor::class, SIP003Editor.serializer())
+                        subclass(WireGuardPeerEditor::class, WireGuardPeerEditor.serializer())
                         subclass(AssetEdit::class, AssetEdit.serializer())
                         subclass(GroupSettings::class, GroupSettings.serializer())
                         subclass(RouteSettings::class, RouteSettings.serializer())
@@ -48,6 +50,7 @@ sealed class NavRoutes : NavKey {
                         subclass(Tailscale.Peer::class, Tailscale.Peer.serializer())
                         subclass(Tailscale.ExitNodePicker::class, Tailscale.ExitNodePicker.serializer())
                         subclass(Tailscale.TaildropInbox::class, Tailscale.TaildropInbox.serializer())
+                        subclass(VpnEndpoint::class, VpnEndpoint.serializer())
                     }
                 }
             }
@@ -159,6 +162,12 @@ sealed class NavRoutes : NavKey {
     ) : NavRoutes()
 
     @Serializable
+    data class WireGuardPeerEditor(
+        val initialPeer: WireGuardPeer = WireGuardPeer(),
+        val resultKey: String,
+    ) : NavRoutes()
+
+    @Serializable
     data class AssetEdit(
         val assetName: String = "",
         val resultKey: String = assetName,
@@ -201,5 +210,8 @@ sealed class NavRoutes : NavKey {
         @Serializable
         data class TaildropInbox(val endpointTag: String) : Tailscale()
     }
+
+    @Serializable
+    data class VpnEndpoint(val endpointTag: String) : NavRoutes()
 
 }

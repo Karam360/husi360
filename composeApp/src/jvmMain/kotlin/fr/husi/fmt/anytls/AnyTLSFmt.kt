@@ -1,8 +1,11 @@
 package fr.husi.fmt.anytls
 
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
@@ -38,7 +41,7 @@ fun AnyTLSBean.toUri(): String = buildUrl("anytls") {
 
 fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_AnyTLSOptions {
     return SingBoxOptions.Outbound_AnyTLSOptions().apply {
-        type = SingBoxOptions.TYPE_ANYTLS
+        type = SingBoxConstants.TYPE_ANYTLS
         server = bean.serverAddress
         server_port = bean.serverPort
         password = bean.password
@@ -55,25 +58,24 @@ fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_An
             server_name = bean.serverName.blankAsNull()
             if (bean.allowInsecure) insecure = true
             if (bean.disableSNI) disable_sni = true
-            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
-            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
-            client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
+            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+            certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
+            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toListable()
+            client_key = bean.clientKey.blankAsNull()?.lines()?.toListable()
             certificate_sha256 =
-                bean.certificateSha256.blankAsNull()?.lines()?.toMutableList()
+                bean.certificateSha256.blankAsNull()?.lines()?.toListable()
             certificate_public_key_sha256 =
-                bean.certPublicKeySha256.blankAsNull()?.lines()?.toMutableList()
+                bean.certPublicKeySha256.blankAsNull()?.lines()?.toListable()
             bean.utlsFingerprint.blankAsNull()?.let {
                 utls = SingBoxOptions.OutboundUTLSOptions().apply {
                     enabled = true
                     fingerprint = it
                 }
             }
-            if (bean.tlsFragment) {
-                fragment = true
+            fragment = bean.tlsFragment.blankAsNull()?.let(::TLSFragment)
+            if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
-            if (bean.tlsRecordFragment) record_fragment = true
             bean.tlsSpoof.blankAsNull()?.let {
                 spoof = it
                 spoof_method = bean.tlsSpoofMethod.blankAsNull()
@@ -81,7 +83,7 @@ fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_An
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
             }
@@ -119,9 +121,8 @@ fun parseAnyTLSOutbound(json: JSONMap): AnyTLSBean = AnyTLSBean().apply {
                 certPublicKeySha256 =
                     tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
-                tlsFragment = tls.fragment == true
+                tlsFragment = tls.fragment?.method.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsRecordFragment = tls.record_fragment == true
                 tlsSpoof = tls.spoof.orEmpty()
                 tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.ech?.let {

@@ -1,23 +1,26 @@
 package fr.husi.fmt.ssh
 
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.listByLineOrComma
 
 fun buildSingBoxOutboundSSHBean(bean: SSHBean): SingBoxOptions.Outbound_SSHOptions {
     return SingBoxOptions.Outbound_SSHOptions().apply {
-        type = SingBoxOptions.TYPE_SSH
+        type = SingBoxConstants.TYPE_SSH
         server = bean.serverAddress
         server_port = bean.serverPort
         user = bean.username
         if (bean.publicKey.isNotBlank()) {
-            host_key = bean.publicKey.listByLineOrComma().toMutableList()
+            host_key = bean.publicKey.listByLineOrComma().toListable()
         }
         when (bean.authType) {
             SSHBean.AUTH_TYPE_PRIVATE_KEY -> {
-                private_key = mutableListOf(bean.privateKey)
+                private_key = listableOf(bean.privateKey)
                 private_key_passphrase = bean.privateKeyPassphrase
             }
 

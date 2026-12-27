@@ -23,6 +23,7 @@ internal data class MASQUEUiState(
     val headers: String = "",
     val httpVersion: Int = HttpVersion.HTTP_3,
     val disableVersionFallback: Boolean = false,
+    val connectionRotationInterval: String = "",
     val warp: Boolean = false,
     val enableTLS: Boolean = true,
     val localAddress: String = "",
@@ -34,9 +35,8 @@ internal data class MASQUEUiState(
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
     val disableSNI: Boolean = false,
-    val tlsFragment: Boolean = false,
+    val tlsFragment: String = "",
     val tlsFragmentFallbackDelay: String = "",
-    val tlsRecordFragment: Boolean = false,
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
     val ech: Boolean = false,
@@ -78,6 +78,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 headers = headers,
                 httpVersion = httpVersion,
                 disableVersionFallback = disableVersionFallback,
+                connectionRotationInterval = connectionRotationInterval,
                 warp = warp,
                 enableTLS = enableTLS,
                 localAddress = localAddress,
@@ -91,7 +92,6 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 disableSNI = disableSNI,
                 tlsFragment = tlsFragment,
                 tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsRecordFragment = tlsRecordFragment,
                 tlsSpoof = tlsSpoof,
                 tlsSpoofMethod = tlsSpoofMethod,
                 ech = ech,
@@ -116,6 +116,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         headers = state.headers
         httpVersion = state.httpVersion
         disableVersionFallback = state.disableVersionFallback
+        connectionRotationInterval = state.connectionRotationInterval
         warp = state.warp
         enableTLS = state.enableTLS
         localAddress = state.localAddress
@@ -129,7 +130,6 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         disableSNI = state.disableSNI
         tlsFragment = state.tlsFragment
         tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsRecordFragment = state.tlsRecordFragment
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
         ech = state.ech
@@ -183,6 +183,10 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         uiState.update { it.copy(disableVersionFallback = disable).withTLSConstraints() }
     }
 
+    fun setConnectionRotationInterval(interval: String) {
+        uiState.update { it.copy(connectionRotationInterval = interval) }
+    }
+
     fun setWarp(warp: Boolean) {
         uiState.update { it.copy(warp = warp).withTLSConstraints() }
     }
@@ -227,16 +231,12 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    fun setTlsFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsFragment = enabled) }
+    fun setTlsFragment(method: String) {
+        uiState.update { it.copy(tlsFragment = method) }
     }
 
     fun setTlsFragmentFallbackDelay(delay: String) {
         uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsRecordFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsRecordFragment = enabled) }
     }
 
     fun setTlsSpoof(value: String) {

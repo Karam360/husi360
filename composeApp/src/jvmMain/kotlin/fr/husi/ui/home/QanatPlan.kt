@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.home
 
 import fr.husi.database.DataStore
@@ -60,7 +62,7 @@ internal fun SubscriptionBean.toQanatPlan(): QanatPlan? {
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun qanatPlanFlow(): Flow<QanatPlan?> = DataStore.selectedProxy.flow()
-    .mapLatest { id -> if (id > 0L) ProfileManager.getProfile(id)?.groupId else null }
+    .mapLatest { id -> ifOrNull(id > 0L) { ProfileManager.getProfile(id)?.groupId } }
     .distinctUntilChanged()
     .flatMapLatest { groupId ->
         if (groupId == null) {

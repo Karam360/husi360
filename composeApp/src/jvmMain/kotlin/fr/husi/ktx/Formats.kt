@@ -8,6 +8,7 @@ import fr.husi.fmt.hysteria.parseHysteria1
 import fr.husi.fmt.hysteria.parseHysteria2
 import fr.husi.fmt.juicity.parseJuicity
 import fr.husi.fmt.mieru.parseMieru
+import fr.husi.fmt.mieru.parseMieruStandard
 import fr.husi.fmt.naive.parseNaive
 import fr.husi.fmt.parseUniversal
 import fr.husi.fmt.shadowquic.parseShadowQUIC
@@ -220,6 +221,15 @@ suspend fun parseProxies(text: String, allowHusiLinks: Boolean = true): List<Abs
                 }
             }
 
+            "mieru" -> {
+                Logs.d("Try parse Mieru standard link: $this")
+                runCatching {
+                    entities.addAll(parseMieruStandard(this))
+                }.onFailure {
+                    Logs.w(it)
+                }
+            }
+
             "mierus" -> {
                 Logs.d("Try parse Mieru link: $this")
                 runCatching {
@@ -269,6 +279,7 @@ suspend fun parseProxies(text: String, allowHusiLinks: Boolean = true): List<Abs
     return if (entities.size > entitiesByLine.size) entities else entitiesByLine
 }
 
+@IgnorableReturnValue
 fun <T : Serializable> T.applyDefaultValues(): T {
     initializeDefaultValues()
     return this

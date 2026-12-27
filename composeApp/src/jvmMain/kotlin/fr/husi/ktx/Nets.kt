@@ -1,10 +1,12 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ktx
 
 import fr.husi.DOMAIN_STRATEGY_AUTO
 import fr.husi.database.DataStore
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.LOCALHOST_NAME
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.buildUrl
 import java.net.Inet4Address
@@ -38,9 +40,7 @@ suspend fun localProxyURL(scheme: String): Url {
     }
 }
 
-suspend fun currentSocks5(): Url? = if (!DataStore.serviceState.connected) {
-    null
-} else {
+suspend fun currentSocks5(): Url? = ifOrNull(DataStore.serviceState.connected) {
     localProxyURL("socks5")
 }
 
@@ -61,17 +61,17 @@ suspend fun serverAddressDomainStrategy(): String? {
 
 fun List<InetAddress>.selectByNetworkStrategy(networkStrategy: String): InetAddress? {
     val candidates = when (networkStrategy) {
-        SingBoxOptions.STRATEGY_IPV4_ONLY -> filterIsInstance<Inet4Address>()
-        SingBoxOptions.STRATEGY_IPV6_ONLY -> filterIsInstance<Inet6Address>()
+        SingBoxConstants.STRATEGY_IPV4_ONLY -> filterIsInstance<Inet4Address>()
+        SingBoxConstants.STRATEGY_IPV6_ONLY -> filterIsInstance<Inet6Address>()
         else -> this
     }
 
     return when (networkStrategy) {
-        SingBoxOptions.STRATEGY_PREFER_IPV4 -> {
+        SingBoxConstants.STRATEGY_PREFER_IPV4 -> {
             candidates.firstOrNull { it is Inet4Address } ?: candidates.firstOrNull()
         }
 
-        SingBoxOptions.STRATEGY_PREFER_IPV6 -> {
+        SingBoxConstants.STRATEGY_PREFER_IPV6 -> {
             candidates.firstOrNull { it is Inet6Address } ?: candidates.firstOrNull()
         }
 

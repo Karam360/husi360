@@ -25,6 +25,7 @@ import fr.husi.ui.jsoneditor.ConfigEditScreen
 import fr.husi.ui.profile.ProfileEditorResult
 import fr.husi.ui.profile.ProfileEditorScreen
 import fr.husi.ui.profile.SIP003EditorScreen
+import fr.husi.ui.profile.WireGuardPeerEditorScreen
 import fr.husi.ui.remote.RemoteControlScreen
 import fr.husi.ui.remote.RemoteServerEditScreen
 import fr.husi.ui.settings.SettingsPageScreen
@@ -40,6 +41,7 @@ import fr.husi.ui.tools.NetworkQualityScreen
 import fr.husi.ui.tools.NetworkScreen
 import fr.husi.ui.tools.RuleSetMatchScreen
 import fr.husi.ui.tools.StunScreen
+import fr.husi.ui.vpn.VpnEndpointScreen
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.dsl.scopedOf
 import org.koin.dsl.module
@@ -146,8 +148,7 @@ internal val commonNavigationModule = module {
         navigation<NavRoutes.Dashboard> { _ ->
             val navigator = LocalNavigator.current
             DashboardScreen(
-                openConnectController = get(),
-                openVPNController = get(),
+                vpnController = get(),
                 openRouteSettings = { initialState ->
                     navigator.navigateTo(
                         NavRoutes.RouteSettings(
@@ -161,6 +162,17 @@ internal val commonNavigationModule = module {
                 onOpenTailscaleEndpoint = { tag ->
                     navigator.navigateTo(NavRoutes.Tailscale.Endpoint(tag))
                 },
+                onOpenVpnEndpoint = { tag ->
+                    navigator.navigateTo(NavRoutes.VpnEndpoint(tag))
+                },
+            )
+        }
+
+        navigation<NavRoutes.VpnEndpoint> { route ->
+            val navigator = LocalNavigator.current
+            VpnEndpointScreen(
+                endpointTag = route.endpointTag,
+                onBackPress = navigator::popBackStack,
             )
         }
 
@@ -217,6 +229,7 @@ internal val commonNavigationModule = module {
                 onOpenProfileSelect = profilePickerController::open,
                 onOpenConfigEditor = navigator::navigateTo,
                 onOpenSIP003Editor = navigator::navigateTo,
+                onOpenWireGuardPeerEditor = navigator::navigateTo,
                 onResult = { updated ->
                     resultBus.sendResult(result = ProfileEditorResult(profileId = route.id, updated = updated))
                     navigator.popBackStack()
@@ -262,6 +275,15 @@ internal val commonNavigationModule = module {
             SIP003EditorScreen(
                 pluginName = route.pluginName,
                 initialOpts = route.initialOpts,
+                resultKey = route.resultKey,
+                onBack = { navigator.popBackStack() },
+            )
+        }
+
+        navigation<NavRoutes.WireGuardPeerEditor> { route ->
+            val navigator = LocalNavigator.current
+            WireGuardPeerEditorScreen(
+                initialPeer = route.initialPeer,
                 resultKey = route.resultKey,
                 onBack = { navigator.popBackStack() },
             )

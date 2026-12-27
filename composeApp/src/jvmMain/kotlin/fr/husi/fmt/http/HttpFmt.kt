@@ -49,6 +49,7 @@ fun parseHttpOutbound(json: JSONMap): HttpBean = HttpBean().apply {
                 ?.let { httpVersion = it }
 
             "disable_version_fallback" -> disableVersionFallback = value.toString().toBoolean()
+            "connection_rotation_interval" -> connectionRotationInterval = value.toString()
             "headers" -> (value as? Map<*, *>)?.let {
                 val parsedHeaders = parseHeader(it).toMutableMap()
                 parsedHeaders.removeHostHeader()?.let { hostHeader -> host = hostHeader }
@@ -76,6 +77,10 @@ fun parseHttpOutbound(json: JSONMap): HttpBean = HttpBean().apply {
                     tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
                 clientCert = tls.client_certificate?.joinToString("\n").orEmpty()
                 clientKey = tls.client_key?.joinToString("\n").orEmpty()
+                fragment = tls.fragment?.method.orEmpty()
+                fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
+                tlsSpoof = tls.spoof.orEmpty()
+                tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.reality?.let {
                     realityPublicKey = it.public_key.orEmpty()
                     realityShortID = it.short_id.orEmpty()

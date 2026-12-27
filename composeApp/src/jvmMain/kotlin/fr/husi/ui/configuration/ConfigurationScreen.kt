@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalStdlibApi::class)
 
 package fr.husi.ui.configuration
 
@@ -19,18 +19,15 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExpandedFullScreenSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSearchBarState
@@ -88,12 +85,13 @@ import fr.husi.compose.TextButton
 import fr.husi.compose.colorForUrlTestDelay
 import fr.husi.compose.decodeQRCode
 import fr.husi.compose.getFirstContent
+import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.PrimaryScrollableTabRow
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Tab
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
-import fr.husi.database.ProxyEntity
 import fr.husi.database.displayType
 import fr.husi.keyevent.isTypeControlPressed
 import fr.husi.ktx.runOnIoDispatcher
@@ -101,9 +99,7 @@ import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.action_import
 import fr.husi.resources.action_import_file
-import fr.husi.resources.action_vless
 import fr.husi.resources.add_profile
-import fr.husi.resources.add_profile_methods_manual_settings
 import fr.husi.resources.apply
 import fr.husi.resources.cancel
 import fr.husi.resources.clear_traffic_statistics
@@ -121,9 +117,11 @@ import fr.husi.resources.connection_test_tcp_ping_unavailable
 import fr.husi.resources.connection_test_timeout
 import fr.husi.resources.connection_test_unreachable
 import fr.husi.resources.connection_test_url_test
+import fr.husi.resources.content_paste
 import fr.husi.resources.copy_success
 import fr.husi.resources.delete_profiles_confirm_prompt
 import fr.husi.resources.ecg
+import fr.husi.resources.file_upload
 import fr.husi.resources.group_order_by_delay
 import fr.husi.resources.group_order_by_name
 import fr.husi.resources.group_order_origin
@@ -229,8 +227,7 @@ fun ConfigurationScreen(
         },
     )
 
-    var showAddMenu by remember { mutableStateOf(false) }
-    var showAddManualMenu by remember { mutableStateOf(false) }
+    var showAddSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showConnectionTestMenu by remember { mutableStateOf(false) }
     var showOrderMenu by remember { mutableStateOf(false) }
@@ -245,7 +242,7 @@ fun ConfigurationScreen(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -256,8 +253,6 @@ fun ConfigurationScreen(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }
@@ -278,15 +273,7 @@ fun ConfigurationScreen(
         vm.scrollToProxy(DataStore.selectedProxy.get())
     }
 
-    // Qanat connects to VLESS servers only; links of other types can still be imported.
-    val manualProfileEntries = remember {
-        listOf(
-            Res.string.action_vless to ProxyEntity.TYPE_VLESS,
-        )
-    }
-
     fun openProfileEditor(type: Int, id: Long = -1L, isSubscription: Boolean = false) {
-        showAddManualMenu = false
         onOpenProfileEditor?.invoke(
             NavRoutes.ProfileEditor(
                 type = type,
@@ -392,60 +379,11 @@ fun ConfigurationScreen(
                             )
                         }
                         CapsuleActionButton {
-                            Box {
-                                SimpleIconButton(
-                                    imageVector = vectorResource(Res.drawable.note_add),
-                                    contentDescription = stringResource(Res.string.add_profile),
-                                    onClick = { showAddMenu = true },
-                                )
-                                DropdownMenu(
-                                    expanded = showAddMenu,
-                                    onDismissRequest = { showAddMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
-                                ) {
-                                    DropdownMenuActions(
-                                        listOfNotNull(
-                                            scannerMenuAction(
-                                                onDismissMenu = { showAddMenu = false },
-                                            ),
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.action_import),
-                                            ) {
-                                                showAddMenu = false
-                                                importFromClipboard()
-                                            },
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.action_import_file),
-                                            ) {
-                                                showAddMenu = false
-                                                importFile.launch()
-                                            },
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.add_profile_methods_manual_settings),
-                                                opensSubmenu = true,
-                                            ) {
-                                                showAddMenu = false
-                                                showAddManualMenu = true
-                                            },
-                                        ),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showAddManualMenu,
-                                    onDismissRequest = { showAddManualMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
-                                ) {
-                                    DropdownMenuActions(
-                                        manualProfileEntries.map { [title, type] ->
-                                            DropdownMenuAction(text = stringResource(title)) {
-                                                openProfileEditor(type)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                            SimpleIconButton(
+                                imageVector = vectorResource(Res.drawable.note_add),
+                                contentDescription = stringResource(Res.string.add_profile),
+                                onClick = { showAddSheet = true },
+                            )
                         }
 
                         CapsuleActionButton {
@@ -458,8 +396,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showOverflowMenu,
                                     onDismissRequest = { showOverflowMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         listOf(
@@ -495,8 +431,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showConnectionTestMenu,
                                     onDismissRequest = { showConnectionTestMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         listOf(
@@ -551,8 +485,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showOrderMenu,
                                     onDismissRequest = { showOrderMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     val orders = listOf(
                                         stringResource(Res.string.group_order_origin),
@@ -643,6 +575,26 @@ fun ConfigurationScreen(
         uiState = uiState,
     )
 
+    if (showAddSheet) {
+        AddProfileSheet(
+            importActions = listOfNotNull(
+                scannerImportAction(),
+                AddProfileImportAction(
+                    text = stringResource(Res.string.action_import),
+                    icon = Res.drawable.content_paste,
+                    onClick = ::importFromClipboard,
+                ),
+                AddProfileImportAction(
+                    text = stringResource(Res.string.action_import_file),
+                    icon = Res.drawable.file_upload,
+                    onClick = { importFile.launch() },
+                ),
+            ),
+            onDismiss = { showAddSheet = false },
+            onSelectType = { type -> openProfileEditor(type) },
+        )
+    }
+
     ExpandedFullScreenSearchBar(
         state = searchBarState,
         inputField = searchInputField,
@@ -696,7 +648,7 @@ fun ConfigurationScreen(
 fun ConfigurationContent(
     modifier: Modifier = Modifier,
     vm: ConfigurationScreenViewModel,
-    pagerState: androidx.compose.foundation.pager.PagerState,
+    pagerState: PagerState,
     preSelected: Long?,
     showActions: Boolean,
     onProfileSelect: (Long) -> Unit,

@@ -1,28 +1,32 @@
 package fr.husi.fmt
 
 import fr.husi.database.AssetEntity
-import fr.husi.fmt.SingBoxOptions.DNSRule_Default
-import fr.husi.fmt.SingBoxOptions.DomainResolveOptions
-import fr.husi.fmt.SingBoxOptions.MyOptions
-import fr.husi.fmt.SingBoxOptions.MyRouteOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_LocalDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_RemoteDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_RemoteHTTPSDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_RemoteTLSDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.OutboundTLSOptions
-import fr.husi.fmt.SingBoxOptions.RuleSet_Local
-import fr.husi.fmt.SingBoxOptions.RuleSet_Remote
-import fr.husi.fmt.SingBoxOptions.Rule_Default
+import fr.husi.fmt.singbox.MyOptions
+import fr.husi.fmt.singbox.MyRouteOptions
+import fr.husi.fmt.singbox.OutboundReference
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions.DNSRule_Default
+import fr.husi.fmt.singbox.SingBoxOptions.DomainResolveOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_LocalDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_RemoteDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_RemoteHTTPSDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_RemoteTLSDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundTLSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet_Local
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet_Remote
+import fr.husi.fmt.singbox.SingBoxOptions.Rule_Default
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.blankAsNull
 import io.github.xchacha20_poly1305.kpuri.Url
 
 fun DNSRule_Default.makeCommonRule(list: List<RuleItem>) {
-    domain = mutableListOf()
-    domain_suffix = mutableListOf()
-    domain_regex = mutableListOf()
-    domain_keyword = mutableListOf()
-    rule_set = mutableListOf()
+    domain = listableOf()
+    domain_suffix = listableOf()
+    domain_regex = listableOf()
+    domain_keyword = listableOf()
+    rule_set = listableOf()
 
     for (rule in list) {
         when (rule.content) {
@@ -62,8 +66,8 @@ fun DNSRule_Default.makeCommonRule(list: List<RuleItem>) {
 }
 
 fun DNSRule_Default.makeResponseRule(list: List<RuleItem>) {
-    ip_cidr = mutableListOf()
-    if (rule_set == null) rule_set = mutableListOf()
+    ip_cidr = listableOf()
+    if (rule_set == null) rule_set = listableOf()
 
     for (rule in list) {
         when (rule.content) {
@@ -121,14 +125,14 @@ fun DNSRule_Default.checkEmpty(): Boolean {
 
 fun Rule_Default.makeCommonRule(list: List<RuleItem>, isIP: Boolean) {
     if (isIP) {
-        ip_cidr = mutableListOf()
+        ip_cidr = listableOf()
     } else {
-        domain = mutableListOf()
-        domain_suffix = mutableListOf()
-        domain_regex = mutableListOf()
-        domain_keyword = mutableListOf()
+        domain = listableOf()
+        domain_suffix = listableOf()
+        domain_regex = listableOf()
+        domain_keyword = listableOf()
     }
-    if (rule_set == null) rule_set = mutableListOf()
+    if (rule_set == null) rule_set = listableOf()
 
     for (rule in list) {
         if (isIP) {
@@ -198,8 +202,7 @@ fun Rule_Default.checkEmpty(): Boolean {
 
     if (override_address?.isNotEmpty() == true) return false
     if (override_port != null && override_port!! > 0) return false
-    if (tls_fragment == true) return false
-    if (tls_record_fragment == true) return false
+    if (!tls_fragment?.method.isNullOrBlank()) return false
 
     if (strategy != null) return false
     if (disable_cache == true) return false
@@ -255,11 +258,11 @@ fun parseRuleProcessRules(
 }
 
 fun Rule_Default.makeProcessRule(list: List<RuleItem>) {
-    process_name = mutableListOf()
-    process_path = mutableListOf()
-    process_path_regex = mutableListOf()
-    user = mutableListOf()
-    user_id = mutableListOf()
+    process_name = listableOf()
+    process_path = listableOf()
+    process_path_regex = listableOf()
+    user = listableOf()
+    user_id = listableOf()
 
     for (rule in list) {
         when (rule.type) {
@@ -284,11 +287,11 @@ fun Rule_Default.makeProcessRule(list: List<RuleItem>) {
 }
 
 fun DNSRule_Default.makeProcessRule(list: List<RuleItem>) {
-    process_name = mutableListOf()
-    process_path = mutableListOf()
-    process_path_regex = mutableListOf()
-    user = mutableListOf()
-    user_id = mutableListOf()
+    process_name = listableOf()
+    process_path = listableOf()
+    process_path_regex = listableOf()
+    user = listableOf()
+    user_id = listableOf()
 
     for (rule in list) {
         when (rule.type) {
@@ -330,7 +333,7 @@ sealed interface RuleSetSource {
 private const val GEOIP_TAG_PREFIX = "geoip-"
 
 private const val RULE_SET_PLACEHOLDER_FILE =
-    SingBoxOptions.RULE_SET_TAG_PLACEHOLDER + SingBoxOptions.RULE_SET_FILE_SUFFIX
+    SingBoxConstants.RULE_SET_TAG_PLACEHOLDER + SingBoxConstants.RULE_SET_FILE_SUFFIX
 
 /**
  * Builds all rule-set.
@@ -361,9 +364,9 @@ fun MyOptions.buildRuleSets(source: RuleSetSource) {
 
 private fun List<AssetEntity>.customAssetsByTag(): Map<String, AssetEntity> {
     return filter {
-        it.name.endsWith(SingBoxOptions.RULE_SET_FILE_SUFFIX)
+        it.name.endsWith(SingBoxConstants.RULE_SET_FILE_SUFFIX)
     }.associateBy {
-        it.name.removeSuffix(SingBoxOptions.RULE_SET_FILE_SUFFIX)
+        it.name.removeSuffix(SingBoxConstants.RULE_SET_FILE_SUFFIX)
     }
 }
 
@@ -382,9 +385,9 @@ private fun RuleSetSource.Local.buildLocalRuleSets(sorted: List<String>): List<R
 }
 
 private fun buildLocalRuleSet(tags: List<String>, dir: String) = RuleSet_Local().apply {
-    tag = tags.toMutableList()
-    type = SingBoxOptions.RULE_SET_TYPE_LOCAL
-    format = SingBoxOptions.RULE_SET_FORMAT_BINARY
+    tag = tags.toListable()
+    type = SingBoxConstants.RULE_SET_TYPE_LOCAL
+    format = SingBoxConstants.RULE_SET_FORMAT_BINARY
     path = "$dir/$RULE_SET_PLACEHOLDER_FILE"
 }
 
@@ -431,9 +434,9 @@ private fun RuleSetSource.Remote.buildRemoteRuleSets(sorted: List<String>): List
 }
 
 private fun remoteRuleSet(tags: List<String>, url: String) = RuleSet_Remote().apply {
-    tag = tags.toMutableList()
-    type = SingBoxOptions.RULE_SET_TYPE_REMOTE
-    format = SingBoxOptions.RULE_SET_FORMAT_BINARY
+    tag = tags.toListable()
+    type = SingBoxConstants.RULE_SET_TYPE_REMOTE
+    format = SingBoxConstants.RULE_SET_FORMAT_BINARY
     this.url = url
 }
 
@@ -461,56 +464,55 @@ private fun collectSet(set: MutableSet<String>, rules: List<*>?) {
             continue
         }
 
-        val ruleSet = rule["rule_set"] as? List<*>
-        if (ruleSet.isNullOrEmpty()) continue
-
-        for (name in ruleSet) {
-            val tag = (name as? String)?.takeIf { it.isNotBlank() } ?: continue
-            set.add(tag)
+        for (tag in listable<String>(rule["rule_set"]).orEmpty()) {
+            if (tag.isNotBlank()) set.add(tag)
         }
     }
 }
 
 fun isEndpoint(type: String): Boolean = when (type) {
-    SingBoxOptions.TYPE_WIREGUARD -> true
-    SingBoxOptions.TYPE_OPENCONNECT -> true
-    SingBoxOptions.TYPE_OPENVPN_CLIENT -> true
-    SingBoxOptions.TYPE_IKEV2_CLIENT -> true
-    SingBoxOptions.TYPE_MASQUE_CLIENT -> true
-    SingBoxOptions.TYPE_TAILSCALE -> true
+    SingBoxConstants.TYPE_WIREGUARD -> true
+    SingBoxConstants.TYPE_OPENCONNECT -> true
+    SingBoxConstants.TYPE_OPENVPN_CLIENT -> true
+    SingBoxConstants.TYPE_IKEV2_CLIENT -> true
+    SingBoxConstants.TYPE_SSTP_CLIENT -> true
+    SingBoxConstants.TYPE_MASQUE_CLIENT -> true
+    SingBoxConstants.TYPE_TAILSCALE -> true
     else -> false
 }
 
 fun proxyDisplayName(type: String): String = when (type) {
-    SingBoxOptions.TYPE_SELECTOR -> "Selector"
-    SingBoxOptions.TYPE_URLTEST -> "URLTest"
-    SingBoxOptions.TYPE_BALANCER -> "Balancer"
-    SingBoxOptions.TYPE_DIRECT -> "Direct"
-    SingBoxOptions.TYPE_BLOCK -> "Block"
-    SingBoxOptions.TYPE_BRIDGE -> "Bridge"
-    SingBoxOptions.TYPE_SOCKS -> "SOCKS"
-    SingBoxOptions.TYPE_HTTP -> "HTTP"
-    SingBoxOptions.TYPE_SHADOWSOCKS -> "Shadowsocks"
-    SingBoxOptions.TYPE_SNELL -> "Snell"
-    SingBoxOptions.TYPE_VMESS -> "VMess"
-    SingBoxOptions.TYPE_VLESS -> "VLESS"
-    SingBoxOptions.TYPE_TROJAN -> "Trojan"
-    SingBoxOptions.TYPE_NAIVE -> "Naive"
-    SingBoxOptions.TYPE_HYSTERIA -> "Hysteria"
-    SingBoxOptions.TYPE_HYSTERIA2 -> "Hysteria2"
-    SingBoxOptions.TYPE_TUIC -> "TUIC"
-    SingBoxOptions.TYPE_JUICITY -> "Juicity"
-    SingBoxOptions.TYPE_SSH -> "SSH"
-    SingBoxOptions.TYPE_SHADOWTLS -> "ShadowTLS"
-    SingBoxOptions.TYPE_ANYTLS -> "AnyTLS"
-    SingBoxOptions.TYPE_TRUST_TUNNEL -> "TrustTunnel"
-    SingBoxOptions.TYPE_WIREGUARD -> "WireGuard"
-    SingBoxOptions.TYPE_OPENCONNECT -> "OpenConnect"
-    SingBoxOptions.TYPE_OPENVPN_CLIENT -> "OpenVPN"
-    SingBoxOptions.TYPE_IKEV2_CLIENT -> "IKEv2"
-    SingBoxOptions.TYPE_MASQUE_CLIENT -> "MASQUE"
-    SingBoxOptions.TYPE_TAILSCALE -> "Tailscale"
-    SingBoxOptions.TYPE_TAILCAT -> "Tailcat"
+    SingBoxConstants.TYPE_SELECTOR -> "Selector"
+    SingBoxConstants.TYPE_URLTEST -> "URLTest"
+    SingBoxConstants.TYPE_BALANCER -> "Balancer"
+    SingBoxConstants.TYPE_DIRECT -> "Direct"
+    SingBoxConstants.TYPE_BLOCK -> "Block"
+    SingBoxConstants.TYPE_BRIDGE -> "Bridge"
+    SingBoxConstants.TYPE_SOCKS -> "SOCKS"
+    SingBoxConstants.TYPE_HTTP -> "HTTP"
+    SingBoxConstants.TYPE_SHADOWSOCKS -> "Shadowsocks"
+    SingBoxConstants.TYPE_SNELL -> "Snell"
+    SingBoxConstants.TYPE_VMESS -> "VMess"
+    SingBoxConstants.TYPE_VLESS -> "VLESS"
+    SingBoxConstants.TYPE_TROJAN -> "Trojan"
+    SingBoxConstants.TYPE_NAIVE -> "Naive"
+    SingBoxConstants.TYPE_HYSTERIA -> "Hysteria"
+    SingBoxConstants.TYPE_HYSTERIA2 -> "Hysteria2"
+    SingBoxConstants.TYPE_TUIC -> "TUIC"
+    SingBoxConstants.TYPE_JUICITY -> "Juicity"
+    SingBoxConstants.TYPE_MIERU -> "Mieru"
+    SingBoxConstants.TYPE_SSH -> "SSH"
+    SingBoxConstants.TYPE_SHADOWTLS -> "ShadowTLS"
+    SingBoxConstants.TYPE_ANYTLS -> "AnyTLS"
+    SingBoxConstants.TYPE_TRUST_TUNNEL -> "TrustTunnel"
+    SingBoxConstants.TYPE_WIREGUARD -> "WireGuard"
+    SingBoxConstants.TYPE_OPENCONNECT -> "OpenConnect"
+    SingBoxConstants.TYPE_OPENVPN_CLIENT -> "OpenVPN"
+    SingBoxConstants.TYPE_IKEV2_CLIENT -> "IKEv2"
+    SingBoxConstants.TYPE_SSTP_CLIENT -> "SSTP"
+    SingBoxConstants.TYPE_MASQUE_CLIENT -> "MASQUE"
+    SingBoxConstants.TYPE_TAILSCALE -> "Tailscale"
+    SingBoxConstants.TYPE_TAILCAT -> "Tailcat"
     else -> type
 }
 
@@ -519,24 +521,25 @@ fun proxyDisplayName(type: String): String = when (type) {
  */
 fun buildDNSServer(
     link: String,
-    out: String?,
+    out: OutboundReference?,
     tag: String,
     domainResolver: DomainResolveOptions,
 ): NewDNSServerOptions {
     if (link == "local") return NewDNSServerOptions_LocalDNSServerOptions().also {
-        it.type = SingBoxOptions.DNS_TYPE_LOCAL
+        it.type = SingBoxConstants.DNS_TYPE_LOCAL
         it.tag = tag
     }
 
     val url = if (!link.contains("://")) {
-        Url.parse("${SingBoxOptions.DNS_TYPE_UDP}://$link")
+        Url.parse("${SingBoxConstants.DNS_TYPE_UDP}://$link")
     } else {
         Url.parse(link)
     }
-    val resolver = domainResolver.takeIf { out.isNullOrBlank() }
+    val detourRef = out?.takeIf { it.tag.isNotBlank() }
+    val resolver = domainResolver.takeIf { detourRef == null }
 
     return when (val scheme = url.scheme.orEmpty()) {
-        SingBoxOptions.DNS_TYPE_TLS -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
+        SingBoxConstants.DNS_TYPE_TLS -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
             type = scheme
             server = url.host.orEmpty()
             server_port = url.port?.toIntOrNull()
@@ -544,10 +547,10 @@ fun buildDNSServer(
             tls = OutboundTLSOptions().apply {
                 enabled = true
             }
-            detour = out
+            detour = detourRef
         }
 
-        SingBoxOptions.DNS_TYPE_QUIC -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
+        SingBoxConstants.DNS_TYPE_QUIC -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
             type = scheme
             server = url.host.orEmpty()
             server_port = url.port?.toIntOrNull()
@@ -555,12 +558,12 @@ fun buildDNSServer(
             tls = OutboundTLSOptions().apply {
                 enabled = true
             }
-            detour = out
+            detour = detourRef
         }
 
-        "http3", SingBoxOptions.DNS_TYPE_HTTPS, SingBoxOptions.DNS_TYPE_H3 -> NewDNSServerOptions_RemoteHTTPSDNSServerOptions().apply {
+        "http3", SingBoxConstants.DNS_TYPE_HTTPS, SingBoxConstants.DNS_TYPE_H3 -> NewDNSServerOptions_RemoteHTTPSDNSServerOptions().apply {
             type = if (scheme == "http3") {
-                SingBoxOptions.DNS_TYPE_H3
+                SingBoxConstants.DNS_TYPE_H3
             } else {
                 scheme
             }
@@ -571,27 +574,27 @@ fun buildDNSServer(
                 enabled = true
             }
             path = url.path
-            detour = out
+            detour = detourRef
         }
 
-        SingBoxOptions.DNS_TYPE_TCP -> NewDNSServerOptions_RemoteDNSServerOptions()
+        SingBoxConstants.DNS_TYPE_TCP -> NewDNSServerOptions_RemoteDNSServerOptions()
             .apply {
-                type = SingBoxOptions.DNS_TYPE_TCP
+                type = SingBoxConstants.DNS_TYPE_TCP
                 server = url.host.orEmpty()
                 server_port = url.port?.toIntOrNull()
                 domain_resolver = resolver
-                detour = out
+                detour = detourRef
             }
 
-        // "", SingBoxOptions.DNS_TYPE_UDP ->
+        // "", SingBoxConstants.DNS_TYPE_UDP ->
         else -> NewDNSServerOptions_RemoteDNSServerOptions().apply {
             type = scheme.ifBlank {
-                SingBoxOptions.DNS_TYPE_UDP
+                SingBoxConstants.DNS_TYPE_UDP
             }
             server = url.host.orEmpty()
             server_port = url.port?.toIntOrNull()
             domain_resolver = resolver
-            detour = out
+            detour = detourRef
         }
 
     }.also {

@@ -1,13 +1,14 @@
 package fr.husi.fmt.snell
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 
 fun buildSingBoxOutboundSnellBean(bean: SnellBean): SingBoxOptions.Outbound_SnellOptions {
     return SingBoxOptions.Outbound_SnellOptions().apply {
-        type = SingBoxOptions.TYPE_SNELL
+        type = SingBoxConstants.TYPE_SNELL
         server = bean.serverAddress
         server_port = bean.serverPort
         version = bean.version

@@ -34,9 +34,8 @@ internal data class HttpUiState(
     override val certPublicKeySha256: String = "",
     override val allowInsecure: Boolean = false,
     override val disableSNI: Boolean = false,
-    override val tlsFragment: Boolean = false,
+    override val tlsFragment: String = "",
     override val tlsFragmentFallbackDelay: String = "",
-    override val tlsRecordFragment: Boolean = false,
     override val tlsSpoof: String = "",
     override val tlsSpoofMethod: String = "",
     override val utlsFingerprint: String = "",
@@ -62,6 +61,7 @@ internal data class HttpUiState(
     val password: String = "",
     val httpVersion: Int = HttpVersion.HTTP_1,
     val disableVersionFallback: Boolean = false,
+    val connectionRotationInterval: String = "",
 ) : StandardV2RayUiState {
 
     val isTLS get() = security == "tls"
@@ -108,7 +108,6 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
                 disableSNI = disableSNI,
                 tlsFragment = fragment,
                 tlsFragmentFallbackDelay = fragmentFallbackDelay,
-                tlsRecordFragment = recordFragment,
                 tlsSpoof = tlsSpoof,
                 tlsSpoofMethod = tlsSpoofMethod,
                 utlsFingerprint = utlsFingerprint,
@@ -134,6 +133,7 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
                 password = password,
                 httpVersion = httpVersion,
                 disableVersionFallback = disableVersionFallback,
+                connectionRotationInterval = connectionRotationInterval,
             ).withTLSConstraints()
         }
     }
@@ -163,7 +163,6 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
         disableSNI = state.disableSNI
         fragment = state.tlsFragment
         fragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        recordFragment = state.tlsRecordFragment
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
         utlsFingerprint = state.utlsFingerprint
@@ -189,6 +188,7 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
         password = state.password
         httpVersion = state.httpVersion
         disableVersionFallback = state.disableVersionFallback
+        connectionRotationInterval = state.connectionRotationInterval
     }
 
     override fun setCustomConfig(config: String) {
@@ -271,16 +271,12 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    override fun setTlsFragment(enable: Boolean) {
-        uiState.update { it.copy(tlsFragment = enable) }
+    override fun setTlsFragment(method: String) {
+        uiState.update { it.copy(tlsFragment = method) }
     }
 
     override fun setTlsFragmentFallbackDelay(delay: String) {
         uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    override fun setTlsRecordFragment(enable: Boolean) {
-        uiState.update { it.copy(tlsRecordFragment = enable) }
     }
 
     override fun setTlsSpoof(value: String) {
@@ -361,5 +357,9 @@ internal class HttpSettingsViewModel : StandardV2RaySettingsViewModel<HttpBean>(
 
     fun setDisableVersionFallback(disable: Boolean) {
         uiState.update { it.copy(disableVersionFallback = disable).withTLSConstraints() }
+    }
+
+    fun setConnectionRotationInterval(interval: String) {
+        uiState.update { it.copy(connectionRotationInterval = interval) }
     }
 }

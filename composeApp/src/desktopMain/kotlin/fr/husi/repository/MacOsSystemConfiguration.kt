@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.repository
 
 import com.sun.jna.Library
@@ -87,7 +89,7 @@ internal object MacOsSystemConfiguration : MacOsProxyReader {
             return buildMap {
                 fun addService(id: String, service: Pointer, inCurrentSet: Boolean) {
                     val protocol = configuration.SCNetworkServiceCopyProtocol(service, proxyType) ?: return
-                    own(protocol)
+                    val _ = own(protocol)
                     val name = configuration.SCNetworkServiceGetName(service)?.let(::readString)
                     val device = configuration.SCNetworkServiceGetInterface(service)
                         ?.let(configuration::SCNetworkInterfaceGetBSDName)
@@ -171,10 +173,8 @@ internal object MacOsSystemConfiguration : MacOsProxyReader {
 
     private fun readInt(value: Pointer): Int? {
         val result = IntByReference()
-        return if (cf.CFNumberGetValue(value, signedInt32, result) != 0.toByte()) {
+        return ifOrNull(cf.CFNumberGetValue(value, signedInt32, result) != 0.toByte()) {
             result.value
-        } else {
-            null
         }
     }
 
