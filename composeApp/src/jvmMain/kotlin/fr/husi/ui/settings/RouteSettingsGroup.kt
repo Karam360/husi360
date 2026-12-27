@@ -98,19 +98,21 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         )
     }
 
-    val rejectQuicValue by DataStore.rejectQuic.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = rejectQuicValue,
-        onValueChange = {
-            DataStore.rejectQuic.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.qanat_reject_quic)) },
-        icon = {
-            MaskedIcon(Res.drawable.block, color = IconMaskColors.IconLightOrange)
-        },
-        summary = { Text(stringResource(Res.string.qanat_reject_quic_sum)) },
-    )
+    item(DataStore.rejectQuic.key, PreferenceType.SWITCH) {
+        val rejectQuicValue by DataStore.rejectQuic.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = rejectQuicValue,
+            onValueChange = {
+                DataStore.rejectQuic.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.qanat_reject_quic)) },
+            icon = {
+                MaskedIcon(Res.drawable.block, color = IconMaskColors.IconLightOrange)
+            },
+            summary = { Text(stringResource(Res.string.qanat_reject_quic_sum)) },
+        )
+    }
 
     fun networkInterfaceStrategyTextRes(selection: Int): StringResource = when (selection) {
         NetworkInterfaceStrategy.DEFAULT -> Res.string.keep_default
