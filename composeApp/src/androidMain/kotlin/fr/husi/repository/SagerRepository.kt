@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
+import android.net.VpnService
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
@@ -16,10 +17,14 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import fr.husi.Action
+import fr.husi.Key
 import fr.husi.bg.SagerConnection
 import fr.husi.bg.TAILSCALE_NOTIFICATION_CHANNEL_ID
 import fr.husi.bg.USAGE_ALERT_CHANNEL_ID
 import fr.husi.bg.VpnAuthWatcher
+import fr.husi.bg.VpnRequestNotification
+import fr.husi.database.DataStore
+import fr.husi.database.preference.getBlocking
 import fr.husi.libcore.Service
 import fr.husi.libcore.createBoxService
 import fr.husi.resources.Res
@@ -118,6 +123,13 @@ open class SagerRepository(
         get() = uiMode.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
 
     override fun startService() {
+        // Qanat: without VPN consent (another VPN app was used last) the service could only stop
+        // again before showing its notification, and Android crashes the app for that. This
+        // happened when connecting from the widget, a shortcut or at boot.
+        if (DataStore.serviceMode.getBlocking() == Key.MODE_VPN && VpnService.prepare(serviceContext) != null) {
+            VpnRequestNotification.request(serviceContext)
+            return
+        }
         ContextCompat.startForegroundService(
             serviceContext,
             Intent(context, SagerConnection.serviceClass),

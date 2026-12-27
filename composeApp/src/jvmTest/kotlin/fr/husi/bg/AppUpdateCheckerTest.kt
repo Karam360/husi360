@@ -28,9 +28,11 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
         ),
         digest: String? = "sha256:$ASSET_SHA256",
         draft: Boolean = false,
+        name: String = "",
     ): GithubRelease {
         return GithubRelease(
             tagName = tag,
+            name = name,
             body = "release notes",
             draft = draft,
             htmlUrl = "https://example.invalid/$tag",
@@ -47,10 +49,12 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
 
     private fun checker(
         currentVersion: String = "1.0.0",
+        currentBuild: Int = 14,
         abis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
     ) = AppUpdateChecker(
         gitHubApi = fakeGitHub,
         currentVersion = currentVersion,
+        currentBuild = currentBuild,
         abis = abis,
         repository = TEST_REPOSITORY,
     )
@@ -310,6 +314,34 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
         fakeGitHub.nextReleases = listOf(draft, release("2.0.0"))
 
         assertEquals("2.0.0", checker().check()?.version)
+    }
+
+    @Test
+    fun `check offers a newer rolling build`() = runTest {
+        fakeGitHub.nextReleases = listOf(
+            release("qanat-dev", assets = listOf("qanat-arm64-v8a.apk"), name = "Qanat dev build 15"),
+        )
+
+        val info = assertNotNull(checker(currentBuild = 14).check())
+
+        assertEquals(RecordedGitHubCall.Kind.RELEASES, fakeGitHub.lastCall?.kind)
+        assertEquals("1.0.0 (15)", info.version)
+        assertEquals("qanat-arm64-v8a.apk", info.assetName)
+    }
+
+    @Test
+    fun `check ignores the rolling build that is already installed`() = runTest {
+        fakeGitHub.nextReleases = listOf(release("qanat-dev", name = "Qanat dev build 14"))
+
+        assertNull(checker(currentBuild = 14).check())
+        assertNull(checker(currentBuild = 15).check())
+    }
+
+    @Test
+    fun `check ignores a rolling release without a build number`() = runTest {
+        fakeGitHub.nextReleases = listOf(release("qanat-dev", name = "Qanat"))
+
+        assertNull(checker().check())
     }
 
     // endregion

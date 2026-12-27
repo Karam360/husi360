@@ -114,6 +114,7 @@ internal fun selectApkAsset(
 class AppUpdateChecker internal constructor(
     private val gitHubApi: GitHubApi = resolveGitHubApi(),
     private val currentVersion: String = BuildConfig.VERSION_NAME,
+    private val currentBuild: Int = BuildConfig.VERSION_CODE,
     private val abis: List<String> = PlatformAbis.supported,
     private val repository: String = HUSI_REPOSITORY,
 ) {
@@ -122,13 +123,11 @@ class AppUpdateChecker internal constructor(
     suspend fun check(): AppUpdateInfo? {
         val acceptPreRelease = DataStore.appUpdatePreRelease.get()
         val release = fetchRelease(acceptPreRelease) ?: return null
-        val latestVersion = AppVersion.parse(release.tagName) ?: return null
-        val installedVersion = AppVersion.parse(currentVersion) ?: return null
-        if (latestVersion <= installedVersion) return null
+        val newerVersion = newerVersionOf(release) ?: return null
 
         val asset = selectApkAsset(release.assets, abis)
         return AppUpdateInfo(
-            version = release.tagName,
+            version = newerVersion,
             releaseNotes = release.body,
             releaseUrl = release.htmlUrl.ifEmpty { githubReleasesPageUrl(repository) },
             downloadUrl = asset?.browserDownloadUrl,
@@ -136,6 +135,18 @@ class AppUpdateChecker internal constructor(
             sizeBytes = asset?.size ?: 0L,
             sha256 = asset?.sha256Hex(),
         )
+    }
+
+    /** The name to show for [release] when it is newer than the installed app, or null. */
+    private fun newerVersionOf(release: GithubRelease): String? {
+        if (release.tagName == ROLLING_RELEASE_TAG) {
+            // Qanat: the tag never changes, so only the build number tells builds apart.
+            val latestBuild = release.rollingBuildNumber() ?: return null
+            return "$currentVersion ($latestBuild)".takeIf { latestBuild > currentBuild }
+        }
+        val latestVersion = AppVersion.parse(release.tagName) ?: return null
+        val installedVersion = AppVersion.parse(currentVersion) ?: return null
+        return release.tagName.takeIf { latestVersion > installedVersion }
     }
 
     private suspend fun fetchRelease(acceptPreRelease: Boolean): GithubRelease? {

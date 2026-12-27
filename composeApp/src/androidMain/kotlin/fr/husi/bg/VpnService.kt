@@ -20,13 +20,11 @@ import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineIgnoringComments
-import fr.husi.ktx.runOnMainDispatcher
 import fr.husi.repository.resolveAndroidRepository
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.app_name
 import fr.husi.resources.reboot_required
-import fr.husi.ui.VpnRequestActivity
 import fr.husi.utils.Subnet
 import kotlinx.coroutines.runBlocking
 import java.util.regex.PatternSyntaxException
@@ -96,23 +94,11 @@ class VpnService : BaseVpnService(),
         }
         if (DataStore.serviceMode.getBlocking() == Key.MODE_VPN) {
             if (prepare(this) != null) {
-                requestVpnPermission()
+                VpnRequestNotification.request(this)
             } else return super<BaseService.Interface>.onStartCommand(intent, flags, startId)
         }
         stopRunner()
         return START_NOT_STICKY
-    }
-
-    /**
-     * Hands the VPN consent dialog to the user. The direct launch only lands when the caller
-     * happens to be exempt from the background activity limits, so a notification backs it up.
-     */
-    private fun requestVpnPermission() {
-        startActivity(
-            Intent(this, VpnRequestActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-        runOnMainDispatcher { VpnRequestNotification.show(applicationContext) }
     }
 
     inner class NullConnectionException : NullPointerException() {

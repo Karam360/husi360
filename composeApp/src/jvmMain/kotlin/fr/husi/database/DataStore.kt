@@ -1,6 +1,5 @@
 package fr.husi.database
 
-import fr.husi.BuildConfig
 import fr.husi.CONNECTION_TEST_URL
 import fr.husi.CertProvider
 import fr.husi.DEFAULT_HTTP_BYPASS
@@ -29,7 +28,6 @@ import fr.husi.database.preference.stringSet
 import fr.husi.platform.defaultNetworkManagerTun
 import fr.husi.platform.PlatformInfo
 import fr.husi.repository.resolveRepository
-import fr.husi.utils.AppVersion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -312,9 +310,9 @@ object DataStore : ApplicationPreferences(
     // app update
 
     val appUpdateAutoCheck = configurationStore.boolean(Key.APP_UPDATE_AUTO_CHECK)
-    val appUpdatePreRelease = configurationStore.boolean(Key.APP_UPDATE_PRE_RELEASE) {
-        AppVersion.parse(BuildConfig.VERSION_NAME)?.isPreRelease == true
-    }
+
+    // Qanat: on by default, because every Qanat build is published as a pre-release.
+    val appUpdatePreRelease = configurationStore.boolean(Key.APP_UPDATE_PRE_RELEASE) { true }
     val appUpdateOnlyWhenConnected = configurationStore.boolean(Key.APP_UPDATE_ONLY_WHEN_CONNECTED)
     val appUpdateToken = configurationStore.string(Key.APP_UPDATE_TOKEN)
     val appUpdateUseShizuku = configurationStore.boolean(Key.APP_UPDATE_USE_SHIZUKU)

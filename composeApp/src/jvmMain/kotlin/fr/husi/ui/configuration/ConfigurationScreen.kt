@@ -5,6 +5,7 @@ package fr.husi.ui.configuration
 import androidx.compose.foundation.layout.padding
 import fr.husi.ui.home.QanatHomeHeader
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -21,6 +23,8 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExpandedFullScreenSearchBar
@@ -153,6 +157,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.reflect.KClass
+
+/** Room for about two connections under the home header. */
+private val ConnectionListMinHeight = 144.dp
 
 @Composable
 fun ConfigurationScreen(
@@ -542,31 +549,42 @@ fun ConfigurationScreen(
             }
         },
     ) { innerPadding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .paddingHorizontal(innerPadding)
                 .hazeSource(hazeState),
         ) {
-            // Qanat: connect button and usage above the list of connections.
-            QanatHomeHeader(
-                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-            )
-            ConfigurationContent(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                vm = vm,
-                pagerState = pagerState,
-                preSelected = null,
-                showActions = true,
-                onProfileSelect = vm::onProfileSelect,
-                contentPadding = PaddingValues(
-                    bottom = innerPadding.calculateBottomPadding(),
-                ),
-                canHoldFocus = searchBarState.currentValue != SearchBarValue.Expanded,
-                onOpenProfileEditor = onOpenProfileEditor,
-            )
+            val topPadding = innerPadding.calculateTopPadding()
+            val bottomPadding = innerPadding.calculateBottomPadding()
+            // Qanat: on a small phone, with large text or in landscape the header alone is taller
+            // than the screen. Let it scroll then, so the connections stay in reach.
+            val freeHeight = maxHeight - topPadding - bottomPadding
+            val headerMaxHeight = maxOf(freeHeight - ConnectionListMinHeight, freeHeight / 2)
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Qanat: connect button and usage above the list of connections.
+                QanatHomeHeader(
+                    modifier = Modifier
+                        .padding(top = topPadding)
+                        .heightIn(max = headerMaxHeight.coerceAtLeast(0.dp))
+                        .verticalScroll(rememberScrollState()),
+                )
+                ConfigurationContent(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    vm = vm,
+                    pagerState = pagerState,
+                    preSelected = null,
+                    showActions = true,
+                    onProfileSelect = vm::onProfileSelect,
+                    contentPadding = PaddingValues(
+                        bottom = bottomPadding,
+                    ),
+                    canHoldFocus = searchBarState.currentValue != SearchBarValue.Expanded,
+                    onOpenProfileEditor = onOpenProfileEditor,
+                )
+            }
         }
     }
 

@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import fr.husi.ktx.hasPermission
+import fr.husi.ktx.runOnMainDispatcher
 import fr.husi.lib.R
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
@@ -27,7 +28,19 @@ object VpnRequestNotification {
     private const val NOTIFICATION_ID = 5
     private const val CHANNEL_ID = "service-vpn-request"
 
-    suspend fun show(context: Context) {
+    /**
+     * Hands the VPN consent dialog to the user. The direct launch only lands when the caller
+     * happens to be exempt from the background activity limits, so a notification backs it up.
+     */
+    fun request(context: Context) {
+        context.startActivity(
+            Intent(context, VpnRequestActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        runOnMainDispatcher { show(context.applicationContext) }
+    }
+
+    private suspend fun show(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !context.hasPermission(Manifest.permission.POST_NOTIFICATIONS)
         ) {

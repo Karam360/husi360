@@ -83,7 +83,8 @@ object RawUpdater : GroupUpdater() {
                 }
                 subscription.apply {
                     bytesUsed = used
-                    bytesRemaining = total - used
+                    // Qanat: a total of 0 means "no limit", which is not the same as "all used up".
+                    bytesRemaining = if (total > 0L) (total - used).coerceAtLeast(0L) else -1L
                     expiryDate = expired
                 }
             }

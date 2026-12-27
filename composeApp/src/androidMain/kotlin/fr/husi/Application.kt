@@ -14,6 +14,7 @@ import androidx.core.content.getSystemService
 import fr.husi.bg.AppChangeReceiver
 import fr.husi.bg.DefaultNetworkMonitor
 import fr.husi.bg.ProxyService
+import fr.husi.bg.QanatWidgetProvider
 import fr.husi.bg.RouteAssetUpdater
 import fr.husi.bg.ServiceNotification
 import fr.husi.bg.ServiceRegistry
@@ -153,6 +154,10 @@ class Application : Application(),
     private fun clearStaleServiceIfNeeded() {
         val activeState = ServiceRegistry.baseService?.data?.state
         if (activeState != null && activeState != ServiceState.Stopped) return
+
+        // Qanat: the widget only redraws on a state change, so after Android killed this process
+        // it would go on saying "Connected".
+        QanatWidgetProvider.refresh(this, ServiceState.Stopped, null)
 
         val hasStaleNotification = getSystemService<NotificationManager>()
             ?.activeNotifications
