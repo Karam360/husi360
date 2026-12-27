@@ -56,7 +56,19 @@ jobs:
           log=$(git log --oneline --no-merges "HEAD..upstream/$UPSTREAM_BRANCH" | head -40)
 
           git checkout -B "$SYNC_BRANCH"
-          if git merge --no-edit "upstream/$UPSTREAM_BRANCH"; then
+          merged=true
+          git merge --no-edit "upstream/$UPSTREAM_BRANCH" || merged=false
+          if [ "$merged" = "false" ]; then
+            # Qanat ships English and Arabic only. husi keeps editing the languages deleted here,
+            # which is a conflict every time, so keep them deleted (DU: deleted by us).
+            git status --porcelain | sed -n 's|^DU \(.*/values-[^/]*/strings\.xml\)$|\1|p' |
+              xargs -r git rm --quiet --
+            if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+              git commit --no-edit
+              merged=true
+            fi
+          fi
+          if [ "$merged" = "true" ]; then
             git push --force origin "$SYNC_BRANCH"
             title="Sync with husi ($new_commits new commits, $upstream_sha)"
             body=$(printf 'Merges the latest husi `%s` into `%s` with no conflicts.\n\nBuild it before merging: merge locally or run the Qanat build on this branch.\n\n```\n%s\n```\n' "$UPSTREAM_BRANCH" "$TARGET_BRANCH" "$log")
