@@ -8,16 +8,31 @@ internal const val RELEASE_LIST_PAGE_SIZE = 10
 
 internal const val PLUGIN_RELEASE_TAG_PREFIX = "plugin-"
 
+/** Qanat republishes every build under this one tag, see `.github/workflows/qanat.yml`. */
+internal const val ROLLING_RELEASE_TAG = "qanat-dev"
+
+private val ROLLING_BUILD_NUMBER = Regex("""\bbuild (\d+)\b""")
+
 @Serializable
 internal data class GithubRelease(
     @SerialName("tag_name")
     val tagName: String = "",
+    val name: String = "",
     val body: String = "",
     val draft: Boolean = false,
     @SerialName("html_url")
     val htmlUrl: String = "",
     val assets: List<GithubReleaseAsset> = emptyList(),
 )
+
+/**
+ * The build number in the title of a rolling release (`Qanat dev build 14`), which is also the
+ * APK's version code. Null for any other release.
+ */
+internal fun GithubRelease.rollingBuildNumber(): Int? {
+    if (tagName != ROLLING_RELEASE_TAG) return null
+    return ROLLING_BUILD_NUMBER.find(name)?.groupValues?.get(1)?.toIntOrNull()
+}
 
 @Serializable
 internal data class GithubReleaseAsset(
