@@ -132,7 +132,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
     private fun isQuicReject(rule: JsonObject) =
         rule["action"]?.jsonPrimitive?.content == SingBoxConstants.ACTION_REJECT &&
-            rule["protocol"]?.jsonArray?.map { it.jsonPrimitive.content } == listOf(SingBoxConstants.SNIFF_QUIC)
+            rule["protocol"]?.listableItems?.map { it.jsonPrimitive.content } == listOf(SingBoxConstants.SNIFF_QUIC)
 
     @Test
     fun `buildConfig rejects sniffed QUIC by default`() = runBlocking {
@@ -142,8 +142,8 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertTrue(rejectIndex > 0)
         val sniff = rules[rejectIndex - 1]
         assertEquals(SingBoxConstants.ACTION_SNIFF, sniff["action"]?.jsonPrimitive?.content)
-        assertEquals(listOf(SingBoxConstants.SNIFF_QUIC), sniff["sniffer"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(listOf(443), sniff["port"]!!.jsonArray.map { it.jsonPrimitive.int })
+        assertEquals(listOf(SingBoxConstants.SNIFF_QUIC), sniff["sniffer"]!!.listableItems.map { it.jsonPrimitive.content })
+        assertEquals(listOf(443), sniff["port"]!!.listableItems.map { it.jsonPrimitive.int })
     }
 
     @Test
