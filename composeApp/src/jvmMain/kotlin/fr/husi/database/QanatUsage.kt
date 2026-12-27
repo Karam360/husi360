@@ -1,5 +1,7 @@
 package fr.husi.database
 
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import fr.husi.database.preference.int
 import fr.husi.database.preference.long
 import fr.husi.database.preference.string
@@ -20,6 +22,8 @@ data class UsageBytes(val upload: Long = 0L, val download: Long = 0L) {
     val total: Long get() = upload + download
 
     operator fun plus(other: UsageBytes) = UsageBytes(upload + other.upload, download + other.download)
+
+    fun coerceAtLeastZero() = UsageBytes(upload.coerceAtLeast(0L), download.coerceAtLeast(0L))
 }
 
 /** One day of proxied traffic. */
@@ -122,22 +126,49 @@ object QanatUsage {
 
     suspend fun month(month: YearMonth): UsageBytes = monthOf(history(), month)
 
-    /** Adds proxied traffic to the lifetime total and to today's entry. */
-    suspend fun add(bytes: UsageBytes, today: LocalDate = currentDate()) {
+    /**
+     * Adds proxied traffic to the lifetime total and to today's entry, and remembers
+     * [sessionStored] like [setSessionStored]. All in one write, so the UI never sees half of it
+     * and the file is rewritten once instead of five times.
+     */
+    suspend fun add(
+        bytes: UsageBytes,
+        today: LocalDate = currentDate(),
+        sessionStored: UsageBytes? = null,
+    ) {
         if (bytes.total <= 0L) return
-        totalUpload.update { it + bytes.upload }
-        totalDownload.update { it + bytes.download }
-        daily.update { encoded ->
-            val days = parseDaily(encoded).associateTo(LinkedHashMap()) { it.date to it.bytes }
+        store.edit { preferences ->
+            if (sessionStored != null) {
+                preferences[longPreferencesKey(KEY_SESSION_STORED_UPLOAD)] = sessionStored.upload
+                preferences[longPreferencesKey(KEY_SESSION_STORED_DOWNLOAD)] = sessionStored.download
+            }
+
+            val uploadKey = longPreferencesKey(KEY_TOTAL_UPLOAD)
+            val downloadKey = longPreferencesKey(KEY_TOTAL_DOWNLOAD)
+            preferences[uploadKey] = (preferences[uploadKey] ?: 0L) + bytes.upload
+            preferences[downloadKey] = (preferences[downloadKey] ?: 0L) + bytes.download
+
+            val dailyKey = stringPreferencesKey(KEY_DAILY)
+            val days = parseDaily(preferences[dailyKey].orEmpty())
+                .associateTo(LinkedHashMap()) { it.date to it.bytes }
             days[today] = (days[today] ?: UsageBytes()) + bytes
             val oldest = today.minus(HISTORY_DAYS, DateTimeUnit.DAY)
-            encodeDaily(days.filterKeys { it > oldest })
+            preferences[dailyKey] = encodeDaily(days.filterKeys { it > oldest })
         }
     }
 
-    suspend fun resetTotal(now: Long = System.currentTimeMillis()) {
-        totalUpload.set(0L)
-        totalDownload.set(0L)
+    /**
+     * Sets the lifetime total back to zero.
+     *
+     * [notYetStored] is the running session's traffic that is still to be added to the total. It
+     * is taken off in advance, or it would show up again right after the reset.
+     */
+    suspend fun resetTotal(
+        notYetStored: UsageBytes = UsageBytes(),
+        now: Long = System.currentTimeMillis(),
+    ) {
+        totalUpload.set(-notYetStored.upload)
+        totalDownload.set(-notYetStored.download)
         totalSince.set(now)
     }
 

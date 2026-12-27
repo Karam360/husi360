@@ -2,6 +2,7 @@ package fr.husi.database
 
 import fr.husi.database.preference.reset
 import fr.husi.test.HusiKoinTest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.YearMonth
@@ -99,5 +100,29 @@ class QanatUsageTest : HusiKoinTest() {
             stored = UsageBytes(upload = 40, download = 200),
         )
         assertEquals(UsageBytes(upload = 10, download = 20), rest)
+    }
+
+    @Test
+    fun `adding traffic remembers what is stored of the session`() = runTest {
+        val today = LocalDate(2026, 12, 17)
+
+        QanatUsage.add(UsageBytes(1, 2), today, sessionStored = UsageBytes(10, 20))
+
+        assertEquals(UsageBytes(1, 2), QanatUsage.total())
+        assertEquals(UsageBytes(10, 20), QanatUsage.sessionStoredFlow().first())
+    }
+
+    @Test
+    fun `reset during a connection leaves nothing behind`() = runTest {
+        val today = LocalDate(2026, 12, 17)
+        val notYetStored = UsageBytes(5, 6)
+        QanatUsage.add(UsageBytes(100, 200), today)
+
+        QanatUsage.resetTotal(notYetStored)
+        assertEquals(UsageBytes(), QanatUsage.total() + notYetStored)
+
+        QanatUsage.add(notYetStored, today)
+        assertEquals(UsageBytes(), QanatUsage.total())
+        assertEquals(UsageBytes(105, 206), QanatUsage.month(YearMonth(2026, 12)))
     }
 }

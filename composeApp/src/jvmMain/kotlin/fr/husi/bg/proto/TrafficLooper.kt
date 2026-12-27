@@ -11,6 +11,7 @@ import fr.husi.fmt.ConfigMetadata
 import fr.husi.ktx.Logs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -97,19 +99,23 @@ class TrafficLooper(
         } ?: return@withLock
         if (!status.trafficAvailable) return@withLock
 
-        val sessionTotal = UsageBytes(status.uplinkTotal, status.downlinkTotal)
+        // Once read, the numbers have to be stored completely: turning the screen off or stopping
+        // cancels this coroutine, and traffic lost halfway through is never counted again.
+        withContext(NonCancellable) {
+            store(UsageBytes(status.uplinkTotal, status.downlinkTotal))
+        }
+    }
+
+    private suspend fun store(sessionTotal: UsageBytes) {
         val (upload, download) = QanatUsage.notYetStored(
             sessionTotal,
             UsageBytes(foldedUpload, foldedDownload),
         )
         foldedUpload = sessionTotal.upload
         foldedDownload = sessionTotal.download
-        if (upload <= 0L && download <= 0L) return@withLock
+        if (upload <= 0L && download <= 0L) return
 
-        // Mark it stored first: if the UI reads in between, it briefly shows a little less,
-        // never the same bytes twice.
-        QanatUsage.setSessionStored(sessionTotal)
-        QanatUsage.add(UsageBytes(upload, download))
+        QanatUsage.add(UsageBytes(upload, download), sessionStored = sessionTotal)
         QanatUsage.takeMonthlyAlert()?.let { onMonthlyAlert?.invoke(it) }
         val profile = countedProfile
         if (profile != null && DataStore.profileTrafficStatistics.get()) {
