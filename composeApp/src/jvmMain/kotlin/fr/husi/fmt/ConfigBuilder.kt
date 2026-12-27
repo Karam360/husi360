@@ -1653,7 +1653,9 @@ suspend fun buildConfig(
             // Qanat: reject QUIC so apps fall back to TLS over TCP. QUIC carried inside the
             // tunnel is slower than plain TCP and keeps UDP sessions (and the radio) busy.
             // These come before the user's rules, so they work even if the sniff rule is gone;
-            // reject answers UDP with "port unreachable", so apps switch over at once.
+            // reject answers UDP with "port unreachable", so apps switch over at once. Without
+            // no_drop, sing-box stops answering after 50 rejects in 30 seconds, which a busy page
+            // reaches, and apps then wait for a timeout before they switch.
             if (DataStore.rejectQuic.get()) {
                 route!!.rules!!.addAll(
                     0,
@@ -1667,6 +1669,7 @@ suspend fun buildConfig(
                         Rule_Default().apply {
                             protocol = mutableListOf(SingBoxOptions.SNIFF_QUIC)
                             action = SingBoxOptions.ACTION_REJECT
+                            no_drop = true
                         }.asKxsMap(),
                     ),
                 )
