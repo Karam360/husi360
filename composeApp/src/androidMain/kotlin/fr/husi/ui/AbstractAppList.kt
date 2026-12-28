@@ -205,42 +205,26 @@ internal abstract class BaseAppListViewModel : ViewModel() {
             updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
             return@launch
         }
-        var bypass = false
-        val apps = raw.lineSequence().let {
-            when (it.firstOrNull()) {
-                "false" -> {
-                    bypass = false
-                    it.drop(1)
-                }
-
-                "true" -> {
-                    bypass = true
-                    it.drop(1)
-                }
-
-                else -> it
-            }
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val bypass = lines.first().toBooleanStrictOrNull()
+        val apps = (if (bypass == null) lines else lines.drop(1)).toSet()
+        if (bypass == null && apps.none { it in cachedApps }) {
+            // Some other text was on the clipboard.
+            updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
+            return@launch
         }
         applyImport(bypass, apps)
         updateSnackbar(StringOrRes.Res(Res.string.action_import_msg))
         afterMutation()
     }
 
-    protected open suspend fun applyImport(bypass: Boolean, apps: Sequence<String>) {
+    /** [bypass] says whether [apps] are the ones left out. It is null if the text did not say. */
+    protected abstract suspend fun applyImport(bypass: Boolean?, apps: Set<String>)
+
+    protected fun select(isSelected: (packageName: String) -> Boolean) {
         proxiedUids.clear()
-        val cachedApps = cachedApps
-        if (bypass) {
-            val bypassSet = apps.toSet()
-            for ([packageName, packageInfo] in cachedApps) {
-                if (packageName !in bypassSet) {
-                    proxiedUids.add(packageInfo.applicationInfo!!.uid)
-                }
-            }
-        } else {
-            for (packageName in apps) {
-                val info = cachedApps[packageName] ?: continue
-                proxiedUids.add(info.applicationInfo!!.uid)
-            }
+        for ([packageName, packageInfo] in cachedApps) {
+            if (isSelected(packageName)) proxiedUids.add(packageInfo.applicationInfo!!.uid)
         }
     }
 
