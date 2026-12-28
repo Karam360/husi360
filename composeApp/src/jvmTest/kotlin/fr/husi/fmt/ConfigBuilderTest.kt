@@ -145,6 +145,27 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
+    fun `buildConfig turns keepalive off for the proxy and for direct connections`() = runBlocking {
+        val proxy = rejectQuicProxy()
+        DataStore.disableTcpKeepAlive.set(true)
+
+        val off = parseOutbounds(buildConfig(proxy))
+        for (tag in listOf("quic", TAG_DIRECT)) {
+            val outbound = assertNotNull(off[tag])
+            assertEquals(true, outbound["disable_tcp_keep_alive"]?.jsonPrimitive?.boolean, tag)
+            assertNull(outbound["tcp_keep_alive"], tag)
+        }
+
+        DataStore.disableTcpKeepAlive.set(false)
+        val on = parseOutbounds(buildConfig(proxy))
+        for (tag in listOf("quic", TAG_DIRECT)) {
+            val outbound = assertNotNull(on[tag])
+            assertNull(outbound["disable_tcp_keep_alive"], tag)
+            assertEquals("5m", outbound["tcp_keep_alive"]?.jsonPrimitive?.content, tag)
+        }
+    }
+
+    @Test
     fun `buildConfig should keep server domain for chained outbound`() = runBlocking {
         DataStore.domainStrategyForServer.set("auto")
 
