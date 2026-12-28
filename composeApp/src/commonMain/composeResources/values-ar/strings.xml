@@ -8,7 +8,7 @@
     <string name="project">مشروع</string>
     <string name="update">تحديث</string>
     <string name="document">وثيقة</string>
-    <string name="theme">موضوع</string>
+    <string name="theme">السمة</string>
     <string name="menu_about">حول</string>
     <string name="http_host">مضيف HTTP</string>
     <string name="network">شبكة</string>
@@ -104,6 +104,18 @@
     <string name="qanat_disconnecting">جارٍ قطع الاتصال…</string>
     <string name="qanat_no_connection">أضف اتصالًا من القائمة أدناه</string>
     <string name="qanat_left">متبقٍ %1$s</string>
+    <string name="qanat_sharing">المشاركة</string>
+    <string name="qanat_sharing_row">نقطة الاتصال وUSB</string>
+    <string name="qanat_sharing_row_sum">شارك قناة مع أجهزتك الأخرى</string>
+    <string name="qanat_general">عام</string>
+    <string name="qanat_appearance">المظهر</string>
+    <string name="qanat_advanced">متقدم</string>
+    <string name="qanat_advanced_settings">إعدادات متقدمة</string>
+    <string name="qanat_advanced_settings_sum">الاتصال والتوجيه وDNS والإضافات والسجلات</string>
+    <string name="qanat_about">حول قناة</string>
+    <string name="qanat_connection">الاتصال</string>
+    <string name="qanat_display">العرض</string>
+    <string name="qanat_tools">أدوات</string>
     <string name="qanat_protection">الحماية</string>
     <string name="cancel">إلغاء</string>
     <string name="qanat_kill_switch_android">قاطع الحماية في أندرويد</string>

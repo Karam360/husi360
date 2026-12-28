@@ -377,6 +377,18 @@
     <string name="qanat_disconnecting">Disconnecting…</string>
     <string name="qanat_no_connection">Add a connection in the list below</string>
     <string name="qanat_left">%1$s left</string>
+    <string name="qanat_sharing">Sharing</string>
+    <string name="qanat_sharing_row">Hotspot and USB</string>
+    <string name="qanat_sharing_row_sum">Share Qanat with your other devices</string>
+    <string name="qanat_general">General</string>
+    <string name="qanat_appearance">Appearance</string>
+    <string name="qanat_advanced">Advanced</string>
+    <string name="qanat_advanced_settings">Advanced settings</string>
+    <string name="qanat_advanced_settings_sum">Connection, routes, DNS, plugins and logs</string>
+    <string name="qanat_about">About Qanat</string>
+    <string name="qanat_connection">Connection</string>
+    <string name="qanat_display">Display</string>
+    <string name="qanat_tools">Tools</string>
     <string name="qanat_protection">Protection</string>
     <string name="qanat_kill_switch_android">Android’s own kill switch</string>
 </resources>

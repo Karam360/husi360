@@ -1,355 +1,128 @@
 package fr.husi.ui.settings
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
-import fr.husi.Key
-import fr.husi.compose.BoxedVerticalScrollbar
-import fr.husi.compose.CapsuleTopBar
-import fr.husi.compose.ProvidePreferenceLocals
-import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
-import fr.husi.compose.IconMaskColors
-import fr.husi.compose.MaskedIcon
-import fr.husi.compose.Preference as PlainPreference
-import fr.husi.compose.PreferenceCategory
-import fr.husi.compose.fadingEdge
-import fr.husi.compose.material3.Icon
-import fr.husi.compose.material3.Text
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.husi.BuildConfig
+import fr.husi.compose.LinkPreference
+import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.PreferenceSection
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.preferenceGroup
-import fr.husi.compose.safeDrawingInsets
-import fr.husi.compose.SimpleIconButton
-import fr.husi.compose.theme.HusiScrollbarDefaults
-import fr.husi.compose.withNavigation
+import fr.husi.database.DataStore
+import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
 import fr.husi.resources.app_update_settings
-import fr.husi.resources.arrow_back
-import fr.husi.resources.back
 import fr.husi.resources.backup
-import fr.husi.resources.bug_report
-import fr.husi.resources.cag_dns
-import fr.husi.resources.cag_misc
-import fr.husi.resources.cast_connected
-import fr.husi.resources.developer_mode
-import fr.husi.resources.dns
-import fr.husi.resources.file_export
-import fr.husi.resources.flight_takeoff
-import fr.husi.resources.general_settings
-import fr.husi.resources.hotspot_sharing
-import fr.husi.resources.inbound_settings
-import fr.husi.resources.info
-import fr.husi.resources.keyboard_arrow_right
 import fr.husi.resources.menu_about
-import fr.husi.resources.more
-import fr.husi.resources.nat
-import fr.husi.resources.nfc
-import fr.husi.resources.ntp_category
-import fr.husi.resources.phonelink_ring
-import fr.husi.resources.plugin
-import fr.husi.resources.protocol_settings
+import fr.husi.resources.qanat_about
+import fr.husi.resources.qanat_advanced
+import fr.husi.resources.qanat_advanced_settings
+import fr.husi.resources.qanat_advanced_settings_sum
+import fr.husi.resources.qanat_appearance
+import fr.husi.resources.qanat_general
 import fr.husi.resources.qanat_protection
-import fr.husi.resources.remote_control
-import fr.husi.resources.route_options
-import fr.husi.resources.router
+import fr.husi.resources.qanat_sharing
+import fr.husi.resources.qanat_sharing_row
+import fr.husi.resources.qanat_sharing_row_sum
 import fr.husi.resources.settings
-import fr.husi.resources.share
-import fr.husi.resources.system_daemon
-import fr.husi.resources.timelapse
-import fr.husi.resources.tools_network
-import fr.husi.resources.update
-import fr.husi.resources.wifi
+import fr.husi.ui.AutoConnectPreference
 import fr.husi.ui.NavRoutes
+import fr.husi.ui.ProxyAppsPreferences
+import fr.husi.ui.StringOrRes
 import fr.husi.ui.home.QanatSystemShortcuts
-import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
+import fr.husi.ui.rememberAppLanguageController
+import fr.husi.ui.rememberApplyNightMode
+import fr.husi.ui.rememberThemeExtraColors
 import org.jetbrains.compose.resources.stringResource
-import org.jetbrains.compose.resources.vectorResource
 
+/**
+ * What people change now and then, grouped and in full view, as in Shizzi's settings. The
+ * technical pages are one step further, on [AdvancedSettingsScreen].
+ */
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     onBackPress: () -> Unit,
     openSettingsPage: (NavRoutes.SettingsPage.Kind) -> Unit,
-    openTool: (NavRoutes.ToolsPage) -> Unit,
-    openPlugin: () -> Unit,
+    openAdvancedSettings: () -> Unit,
+    openAppManager: () -> Unit,
+    openBackup: () -> Unit,
     openAbout: () -> Unit,
-    openRemoteControl: () -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    val debugFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.ADVANCED_DEBUG)
+    val snackbar = LocalSnackbarEmitter.current
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val hazeState = rememberHazeState()
-
-    Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            CapsuleTopBar(
-                hazeState = hazeState,
-                title = { Text(stringResource(Res.string.settings)) },
-                navigationIcon = {
-                    SimpleIconButton(
-                        imageVector = vectorResource(Res.drawable.arrow_back),
-                        contentDescription = stringResource(Res.string.back),
-                        onClick = onBackPress,
-                    )
-                },
-                windowInsets = safeDrawingInsets().only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                ),
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
-        ProvidePreferenceLocals {
-            val contentPadding = innerPadding.withNavigation()
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState),
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .fadingEdge(listState),
-                    contentPadding = contentPadding,
-                ) {
-                    preferenceGroup {
-                        Preference(
-                            title = { Text(stringResource(Res.string.general_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.settings,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.General) },
-                        )
-                        if (!PlatformInfo.isAndroid) {
-                            Preference(
-                                title = { Text(stringResource(Res.string.system_daemon)) },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.developer_mode,
-                                        color = IconMaskColors.IconLavender,
-                                    )
-                                },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Daemon) },
-                            )
-                        }
-                        Preference(
-                            title = { Text(stringResource(Res.string.route_options)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.router,
-                                    color = IconMaskColors.IconLightGreen,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Route) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.protocol_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.flight_takeoff,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Protocol) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.cag_dns)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.dns,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Dns) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.inbound_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.nat,
-                                    color = IconMaskColors.IconCoral,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Inbound) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.cag_misc)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.cast_connected,
-                                    color = IconMaskColors.IconWarmGray,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Misc) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.ntp_category)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.timelapse,
-                                    color = IconMaskColors.IconLightPink,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Ntp) },
-                        )
-                        if (PlatformInfo.isAndroid) {
-                            Preference(
-                                title = { Text(stringResource(Res.string.app_update_settings)) },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.update,
-                                        color = IconMaskColors.IconLightGreen,
-                                    )
-                                },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
-                            )
-                        }
-                    }
-
-                    if (PlatformInfo.isAndroid) {
-                        item {
-                            PreferenceCategory(text = { Text(stringResource(Res.string.qanat_protection)) })
-                        }
-                        preferenceGroup {
-                            QanatSystemShortcuts()
-                        }
-                    }
-
-                    item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
-                    preferenceGroup {
-                        if (PlatformInfo.isAndroid) {
-                            Preference(
-                                title = { Text(stringResource(Res.string.hotspot_sharing)) },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.share,
-                                        color = IconMaskColors.IconLightGreen,
-                                    )
-                                },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Hotspot) },
-                            )
-                        }
-                        Preference(
-                            title = { Text(stringResource(Res.string.remote_control)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.phonelink_ring,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            onClick = openRemoteControl,
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.tools_network)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.wifi,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            onClick = { openTool(NavRoutes.ToolsPage.Network) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.backup)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.file_export,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            onClick = { openTool(NavRoutes.ToolsPage.Backup) },
-                        )
-                        if (debugFeature != null) {
-                            Preference(
-                                title = { Text("DEBUG") },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.bug_report,
-                                        color = IconMaskColors.IconCoral,
-                                    )
-                                },
-                                onClick = { openTool(NavRoutes.ToolsPage.Debug) },
-                            )
-                        }
-                        Preference(
-                            title = { Text(stringResource(Res.string.plugin)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.nfc,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            onClick = openPlugin,
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.menu_about)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.info,
-                                    color = IconMaskColors.IconLavender,
-                                )
-                            },
-                            onClick = openAbout,
-                        )
-                    }
-                }
-
-                BoxedVerticalScrollbar(
-                    modifier = Modifier
-                        .padding(contentPadding)
-                        .fillMaxHeight(),
-                    adapter = rememberScrollbarAdapter(scrollState = listState),
-                    style = HusiScrollbarDefaults.style(),
+    SettingsPage(title = Res.string.settings, modifier = modifier, onBackPress = onBackPress) {
+        if (PlatformInfo.isAndroid) {
+            preferenceGroup {
+                PreferenceSection(Res.string.qanat_sharing)
+                LinkPreference(
+                    title = stringResource(Res.string.qanat_sharing_row),
+                    summary = stringResource(Res.string.qanat_sharing_row_sum),
+                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Hotspot) },
                 )
             }
+            preferenceGroup {
+                PreferenceSection(Res.string.qanat_protection)
+                QanatSystemShortcuts()
+            }
+        }
+        preferenceGroup {
+            PreferenceSection(Res.string.qanat_general)
+            AutoConnectPreference(
+                showMessage = { message -> snackbar.show(StringOrRes.Direct(message)) },
+            )
+            ProxyAppsPreferences(openAppManager)
+        }
+        preferenceGroup {
+            PreferenceSection(Res.string.qanat_appearance)
+            AppearancePreferences()
+        }
+        preferenceGroup {
+            PreferenceSection(Res.string.qanat_advanced)
+            LinkPreference(
+                title = stringResource(Res.string.qanat_advanced_settings),
+                summary = stringResource(Res.string.qanat_advanced_settings_sum),
+                onClick = openAdvancedSettings,
+            )
+            LinkPreference(title = stringResource(Res.string.backup), onClick = openBackup)
+        }
+        preferenceGroup {
+            PreferenceSection(Res.string.menu_about)
+            if (PlatformInfo.isAndroid) {
+                LinkPreference(
+                    title = stringResource(Res.string.app_update_settings),
+                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
+                )
+            }
+            LinkPreference(
+                title = stringResource(Res.string.qanat_about),
+                summary = BuildConfig.VERSION_NAME,
+                onClick = openAbout,
+            )
         }
     }
 }
 
-/** A row that opens a page of its own, marked with an arrow at its end. */
 @Composable
-private fun Preference(
-    title: @Composable () -> Unit,
-    icon: @Composable () -> Unit,
-    onClick: () -> Unit,
-) {
-    PlainPreference(
-        title = title,
-        icon = icon,
-        widgetContainer = {
-            Icon(
-                imageVector = vectorResource(Res.drawable.keyboard_arrow_right),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun AppearancePreferences() {
+    val applyNightMode = rememberApplyNightMode()
+    val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
+    val nightTheme by DataStore.nightTheme.collectAsStateWithLifecycle()
+    val languageController = rememberAppLanguageController(defaultTag = "")
+    val appLanguage by languageController.flow.collectAsStateWithLifecycle(languageController.value)
+    AppearanceSettingsGroup(
+        appTheme = appTheme,
+        onAppThemeChange = { runOnIoDispatcher { DataStore.appTheme.set(it) } },
+        extraColors = rememberThemeExtraColors(),
+        nightTheme = nightTheme,
+        onNightThemeChange = {
+            runOnIoDispatcher { DataStore.nightTheme.set(it) }
+            applyNightMode(it)
         },
-        onClick = onClick,
+        appLanguage = appLanguage,
+        onAppLanguageChange = { languageController.value = it },
     )
 }

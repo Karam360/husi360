@@ -25,6 +25,11 @@ object PreferenceTextFieldDefaults {
     }
 }
 
+/**
+ * The rows of this file show text only, like the rows of Shizzi's settings. They still take an
+ * icon, so that the many call sites stay the same as husi's, and leave it out.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun Preference(
     title: @Composable () -> Unit,
@@ -39,13 +44,13 @@ fun Preference(
         title = title,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         widgetContainer = widgetContainer,
         onClick = onClick,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SwitchPreference(
     value: Boolean,
@@ -62,11 +67,11 @@ fun SwitchPreference(
         title = title,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun TwoTargetSwitchPreference(
     value: Boolean,
@@ -85,13 +90,13 @@ fun TwoTargetSwitchPreference(
         title = title,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         switchEnabled = switchEnabled,
         onClick = onClick,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> ListPreference(
     value: T,
@@ -112,13 +117,13 @@ fun <T> ListPreference(
         title = title,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         type = type,
         valueToText = valueToText,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> MultiSelectListPreference(
     value: Set<T>,
@@ -138,12 +143,12 @@ fun <T> MultiSelectListPreference(
         title = title,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         valueToText = valueToText,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> TextFieldPreference(
     value: T,
@@ -167,13 +172,13 @@ fun <T> TextFieldPreference(
         textToValue = textToValue,
         modifier = modifier,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         valueToText = valueToText,
         textField = textField,
     )
 }
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SliderPreference(
     value: Float,
@@ -199,7 +204,6 @@ fun SliderPreference(
         valueRange = valueRange,
         valueSteps = valueSteps,
         enabled = enabled,
-        icon = icon,
         summary = summary,
         valueText = valueText,
     )
