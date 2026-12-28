@@ -12,17 +12,20 @@ doze() { adb shell input keyevent SLEEP; sleep 3; adb shell dumpsys deviceidle f
 wake() { adb shell dumpsys deviceidle unforce >/dev/null; adb shell input keyevent WAKEUP; sleep 6; }
 adb shell dumpsys deviceidle whitelist +$chrome >/dev/null
 adb logcat -c
-for exempt in no yes; do
-  [ $exempt = yes ] && adb shell dumpsys deviceidle whitelist +$app >/dev/null
-  pause=8 step connect
+detail() { adb logcat -d | grep -E "Destroyed live tcp sockets for uids=.*10000|Destroyed [1-9][0-9]* sockets" | tail -4 | while read -r l; do
+  n=$(echo "$l" | grep -oE "Destroyed [0-9]+ sockets"); [ -n "$n" ] && echo "     $n"
+  echo "$l" | grep -q exemptUids && { for u in $a $q; do echo "$l" | grep -qE "[ {]$u[,}]" && echo "     $u spared" || echo "     $u NOT spared"; done; }
+done; adb logcat -c; }
+echo "chrome $a, qanat $q"
+sleep 60 # let the emulator's own start-up traffic settle
+for round in 1 2 3; do for exempt in yes no; do
+  sign=-; [ $exempt = yes ] && sign=+
+  adb shell dumpsys deviceidle whitelist $sign$app >/dev/null
+  pause=6 step connect
   for depth in light deep; do
-    clear_; hold $a; echo "Qanat exempt: $exempt, $depth, an exempt app's quiet connections: start $(held)"
-    doze $depth; echo "MEASURED   in Doze $(held)   phone ports: $(phone)"; wake; echo "MEASURED   after waking $(held)"
+    clear_; hold $a; adb logcat -c; s0=$(held); p0=$(phone)
+    doze $depth 8; s1=$(held); p1=$(phone); d=$(detail); wake; echo "MEASURED round $round, Qanat exempt $exempt, $depth: $s0 before, $s1 in Doze, $(held) after waking | $p0 -> $p1"; [ $s1 = 10 ] || echo "$d"
   done
-  clear_; hold $b; echo "Qanat exempt: $exempt, deep, an ordinary app: start $(held)"; doze deep; echo "MEASURED   in Doze $(held)"; wake
-  pause=4 step disconnect
-done
-clear_; hold $a; echo "no VPN, exempt app: start $(held)"; doze deep; echo "MEASURED   in Doze $(held)"; wake
-clear_; hold $b; echo "no VPN, ordinary app: start $(held)"; doze deep; echo "MEASURED   in Doze $(held)"; wake
-echo "--- log"; adb logcat -d | grep -iE "destroy.*socket|Destroyed [0-9]+ sockets|SOCK_DESTROY" | tail -30 | cut -c1-220
+  pause=3 step disconnect
+done; done
 exit 0
