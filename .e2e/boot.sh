@@ -2,6 +2,8 @@
 # Boots an emulator without a window. Usage: boot.sh API
 set -euo pipefail
 api="$1"
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
+echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm

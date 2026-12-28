@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
 # What this emulator image offers for the hotspot check.
 set -x
 adb shell getprop ro.build.fingerprint
