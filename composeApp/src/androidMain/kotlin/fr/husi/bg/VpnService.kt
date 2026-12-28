@@ -73,7 +73,7 @@ class VpnService : BaseVpnService(),
         if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return@broadcastReceiver
         val installedApp = intent.data?.schemeSpecificPart
         val isListed = installedApp in tunSettings?.appFilter?.packages.orEmpty()
-        if (isListed && data.state.connected) reload()
+        if (isListed && data.state.connected) stopRunner(restart = true)
     }
 
     override var upstreamInterfaceName: String? = null
