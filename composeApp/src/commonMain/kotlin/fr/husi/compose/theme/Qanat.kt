@@ -43,7 +43,8 @@ object Qanat {
         onSurface = Color(0xFF0C0A09),
         surfaceVariant = Color(0xFFE7E5E4),
         onSurfaceVariant = Color(0xFF57534E),
-        surfaceTint = Color(0xFF0F766E),
+        // Grey, or Material mixes the teal into dialogs and other raised surfaces.
+        surfaceTint = Color(0xFF78716C),
         outline = Color(0xFF78716C),
         outlineVariant = Color(0xFFD6D3D1),
         scrim = Color(0xFF000000),
@@ -82,7 +83,7 @@ object Qanat {
         onSurface = Color(0xFFFAFAF9),
         surfaceVariant = Color(0xFF292524),
         onSurfaceVariant = Color(0xFFA8A29E),
-        surfaceTint = accentDark,
+        surfaceTint = Color(0xFFA8A29E),
         outline = Color(0xFF8A827C),
         outlineVariant = Color(0xFF44403C),
         scrim = Color(0xFF000000),

@@ -33,12 +33,12 @@ import fr.husi.compose.WideLayoutMinWidth
 import fr.husi.compose.safeDrawingInsets
 import kotlinx.coroutines.launch
 
-/** Shows the drag handle, the search bar, one connection and the edge of the next. */
-private val SheetPeekHeight = 196.dp
+/** The share of the height that the connections get before they are pulled up. */
+private const val SHEET_SHARE = 0.47f
 
-/** Short screens keep the space for the page and show the start of the first connection. */
+/** On a short screen the page keeps more, so that everything on it still fits. */
+private const val SHORT_SCREEN_SHEET_SHARE = 0.38f
 private val ShortScreenHeight = 700.dp
-private val ShortSheetPeekHeight = 140.dp
 
 private val SheetCornerRadius = 28.dp
 private val SheetElevation = 8.dp
@@ -88,7 +88,7 @@ fun QanatHome(
             HomeWithSheet(
                 height = height,
                 peekHeight = navigationBarHeight +
-                    if (height < ShortScreenHeight) ShortSheetPeekHeight else SheetPeekHeight,
+                    height * if (height < ShortScreenHeight) SHORT_SCREEN_SHEET_SHARE else SHEET_SHARE,
                 onOpenSettings = onOpenSettings,
                 onOpenHotspotPage = onOpenHotspotPage,
                 connections = connections,

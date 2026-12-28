@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,7 +46,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -311,7 +314,7 @@ internal fun GroupHolderScreen(
         ) { index, item ->
             DraggableSwipeableItem(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(horizontal = 16.dp, vertical = 3.dp)
                     .animateDraggableSwipeableItem(),
                 colors = DraggableSwipeableItemColors.createRemembered(
                     containerBackgroundColor = Color.Transparent,
@@ -369,6 +372,35 @@ internal fun GroupHolderScreen(
         title = { Text(stringResource(Res.string.error_title)) },
         text = { Text(showErrorAlert!!) },
     )
+}
+
+/** The small line under a connection's name. It wraps when the text is large. */
+@Composable
+private fun ConnectionDetails(
+    type: String,
+    address: String?,
+    traffic: String?,
+    result: String?,
+    resultColor: Color,
+    onResultClick: () -> Unit,
+) {
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (address != null) {
+        Text(address, style = style, color = MaterialTheme.colorScheme.tertiary)
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(type, style = style, color = color)
+        if (result != null) {
+            Text(
+                text = result,
+                style = style,
+                color = resultColor,
+                modifier = Modifier.clickable(onClick = onResultClick),
+            )
+        }
+        if (traffic != null) Text(traffic, style = style, color = color)
+    }
 }
 
 @Composable
@@ -437,9 +469,6 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
         else -> "" to MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    val showMiddleRow =
-        address != null || (hasTraffic && entity.status > ProxyEntity.STATUS_INITIAL)
-
     var showShareSheet by remember { mutableStateOf(false) }
     var showSecurityAlert by remember { mutableStateOf(false) }
     val shareSheetState = rememberBottomSheetState(
@@ -480,7 +509,7 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 2.dp),
             ) {
                 Row(
                     modifier = Modifier
@@ -488,12 +517,26 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
                         .padding(start = 0.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        ConnectionDetails(
+                            type = entity.displayType(),
+                            address = address,
+                            traffic = trafficText,
+                            // The status shows the traffic when there is no test result.
+                            result = statusText.takeIf { it.isNotEmpty() && it != trafficText },
+                            resultColor = statusColor,
+                            onResultClick = {
+                                entity.error?.blankAsNull()?.let(showErrorAlert)
+                            },
+                        )
+                    }
 
                     if (showActions) {
                         SimpleIconButton(
@@ -787,60 +830,6 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
                             contentDescription = stringResource(Res.string.delete),
                             modifier = Modifier.size(40.dp),
                             onClick = delete,
-                        )
-                    }
-                }
-
-                if (showMiddleRow) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 0.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        address?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-
-                        if (hasTraffic && entity.status > ProxyEntity.STATUS_INITIAL) {
-                            trafficText?.let {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 0.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = entity.displayType(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.weight(1f),
-                    )
-
-                    if (statusText.isNotEmpty()) {
-                        val errorText = entity.error?.blankAsNull()
-                        Text(
-                            text = statusText,
-                            modifier = Modifier.clickable {
-                                errorText?.let(showErrorAlert)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = statusColor,
                         )
                     }
                 }
