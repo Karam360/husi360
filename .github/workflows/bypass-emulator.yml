@@ -1,0 +1,38 @@
+name: Bypass emulator check
+
+# On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
+on:
+  push:
+    branches: ['test/bypass-check']
+    paths: ['.e2e/again/**']
+  workflow_call:
+    inputs:
+      run:
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the apps
+        run: |
+          sudo apt-get install -y microsocks imagemagick >/dev/null
+          [ -n "$RUN" ] || RUN=$(cat .e2e/again/run)
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n qanat-e2e -D apk
+          gh release download -R RikkaApps/Shizuku -p '*release.apk' -D shizuku
+          mv shizuku/*.apk shizuku.apk
+      - run: .e2e/boot.sh ${{ matrix.api }}
+      - run: timeout 1800 .e2e/bypass.sh
