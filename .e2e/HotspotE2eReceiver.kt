@@ -51,7 +51,7 @@ class HotspotE2eReceiver : BroadcastReceiver() {
         val profile = ProfileManager.createProfile(
             group,
             SOCKSBean().apply {
-                serverAddress = "10.0.2.2"
+                serverAddress = intent.getStringExtra("server") ?: "10.0.2.2"
                 serverPort = 1080
                 name = "runner"
             },

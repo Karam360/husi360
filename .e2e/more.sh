@@ -23,8 +23,10 @@ within() { local s="$1"; shift; for _ in $(seq "$s"); do "$@" && return 0; sleep
 blocked() { adb shell dumpsys notification --noredact | grep -q "Internet blocked"; }
 connected() { adb shell dumpsys activity services $app | grep -q "VpnService" && adb logcat -d -s QanatE2e:I | grep "service " | tail -1 | grep -q Connected; }
 
+connect() { step connect --es server 10.0.2.2.nip.io; } # by name, so that it has to be looked up
+revive() { adb shell "su 2000 ${lib}lib/x86_64/libshizuku.so" | tail -1; sleep 4; }
 say "without the kill switch"
-step connect; sleep 10
+connect; sleep 10
 check "an app inside goes through Qanat" 0 page "$inside"
 check "that is on the server's list" 0 test "$(served)" -gt 0
 knock "$inside" off-idle; sleep 5; quiet
@@ -37,13 +39,14 @@ check "and nothing is blocked" 1 blocked
 
 say "with the kill switch"
 step killswitch --es value on
-step connect; sleep 10
+connect; sleep 10
 check "an app inside goes through Qanat" 0 page "$inside"
 knock "$inside" on-reload; for _ in 1 2 3; do step reload; sleep 6; done; quiet
 check "three reconnects let nothing out" 0 test "$(leaks on-reload)" = 0
 check "and it is back" 0 page "$inside"
 knock "$inside" on-fail; sleep 1; step fail; sleep 6
 check "a drop lets nothing out" 0 test "$(leaks on-fail)" = 0
+echo "MEASURED: $(leaks on-reload) in the reconnects, $(leaks on-fail) in the drop"
 check "the app is offline" 1 page "$inside"
 check "an app left out of Qanat stays online" 0 page "$outside"
 check "the user is told" 0 blocked
@@ -64,7 +67,7 @@ check "the notice is gone" 1 blocked
 check "no VPN is left" 1 vpn
 
 say "Android ends Qanat's process"
-step connect; sleep 10
+connect; sleep 10
 adb shell input keyevent HOME; sleep 2
 knock "$inside" on-kill; sleep 2
 date +%s.%N; adb shell 'pkill -9 -f hotspottest:bg'; sleep 25
@@ -80,7 +83,7 @@ check "nor does it come back after that" 1 vpn
 step killswitch --es value off
 
 say "USB"
-step connect; sleep 8; leave_wifi
+connect; sleep 8; leave_wifi
 adb shell "ip link del rndis0; ip netns del usbpc; ip netns add usbpc; ip link add rndis0 type veth peer name pc0; ip link set pc0 netns usbpc; ip netns exec usbpc ip link set lo up; ip netns exec usbpc ip link set pc0 up" 2>/dev/null
 adb shell "ps -A | grep -i shizuku"; step share --es method Usb; sleep 4
 usb() { adb shell am broadcast -a android.hardware.usb.action.USB_STATE --ez connected "$1" --ez configured "$1" --ez rndis "$1" --ez host_connected false >/dev/null; }
@@ -93,7 +96,13 @@ usbgate=$(adb shell ip -4 addr show rndis0 | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/
 adb shell "ip netns exec usbpc ip addr add ${usbgate%.*}.$([ "${usbgate##*.}" = 77 ] && echo 78 || echo 77)/24 dev pc0; ip netns exec usbpc ip route add default via $usbgate" 2>/dev/null
 computer() { adb shell "ip netns exec usbpc /data/local/tmp/client $usbgate http://example.com/; echo status \$?" | tee $out/page.txt; grep -q "status 0" $out/page.txt; }
 n=$(served)
+sleep 3
 check "the computer opens a page" 0 computer
+grep -q "status 0" $out/page.txt || {
+  adb shell "ip netns exec usbpc ip addr; ip netns exec usbpc ip route; ip netns exec usbpc ping -c 2 -W 2 $usbgate; ip rule | grep -E 'rndis|testtun'; ip -s link show rndis0; ip -s link show testtun0; netstat -lnup | grep ':53 '; iptables -L tetherctrl_FORWARD -nv"
+  adb logcat -d | grep -iE "dnsmasq|tetherInterface|TetherController|hotspot-in|QanatHot" | tail -20 | cut -c1-220
+}
+check "Shizuku's end is no surprise" 0 await "Usb=On" 1; revive # Android restarts adb for USB, and Shizuku with it
 check "through Qanat" 0 test "$(served)" -gt "$n"
 step share
 check "the hotspot joins in" 0 await "Hotspot=On.*Usb=On\|Usb=On.*Hotspot=On" 60
@@ -110,6 +119,7 @@ check "then the hotspot" 0 await "phases={}, problem=null" 40
 
 say "tiles"
 step disconnect; sleep 4
+revive
 vpntile=$app/fr.husi.bg.TileService; hotspottile=$app/fr.husi.bg.hotspot.HotspotTileService
 for t in $hotspottile $vpntile; do adb shell cmd statusbar add-tile $t; done; sleep 3
 panel() { adb shell cmd statusbar expand-settings; sleep 3; shot "$1"; }
@@ -136,8 +146,8 @@ check "the VPN tile disconnects" 1 vpn
 adb shell cmd statusbar collapse
 
 say "the home page"
-adb shell "su 2000 ${lib}lib/x86_64/libshizuku.so" | tail -1; sleep 4
-step connect; sleep 8
+revive
+connect; sleep 8
 adb shell am force-stop com.none; adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 4
 adb shell input keyevent BACK; adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 4
 shot 7-home

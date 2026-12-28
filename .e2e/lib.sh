@@ -24,7 +24,7 @@ tap() { # visible text
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null 2>&1
     local at; at=$(python3 .e2e/find.py "$out/ui.xml" "$1") && { adb shell input tap $at; sleep 2; return 0; }
-    [ "${2:-}" = scroll ] && adb shell input swipe 160 480 160 250 400
+    [ "${2:-}" = scroll ] && adb shell input swipe 160 360 160 130 400
     sleep 1
   done
   echo "no '$1' on screen"; return 1
@@ -59,7 +59,7 @@ for _ in $(seq 60); do adb shell dumpsys connectivity | grep -q "ni{MOBILE.* CON
 adb shell svc wifi disable; sleep 6
 }
 plug() { # a device: another network namespace whose cable ends in the hotspot's interface
-  iface=$(adb shell dumpsys tethering | sed -nE 's/^ +([a-z0-9_]+) - TetheredState.*/\1/p' | head -1)
+  iface=$(adb shell dumpsys tethering | sed -nE 's/^ +([a-z0-9_]+) - TetheredState.*/\1/p' | grep -v rndis | head -1)
   gateway=$(adb shell ip -4 addr show "$iface" | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/p' | head -1)
   mac=$(adb shell cat "/sys/class/net/$iface/address" | tr -d "\r")
   echo "hotspot is $iface $gateway"
