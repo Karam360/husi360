@@ -22,6 +22,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -206,14 +207,21 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
 
         startFirst(method, tethering)
         val routes = tethering.map { it.routeVia(sharedNetwork) }.distinctUntilChanged()
-        withTimeoutOrNull(ROUTE_TIMEOUT) { routes.first { it == HotspotRoute.ThroughQanat } }
-            ?: throw tethering.value.let { state ->
-                // Some phones say that tethering started and then fail to bring it up.
-                HotspotException(
-                    if (state.isRunning(method)) HotspotProblem.NotRouted else method.notStarted,
-                    "$state",
-                )
-            }
+        var route = firstRoute(routes)
+        if (route == HotspotRoute.Elsewhere) {
+            // Tethering picks its upstream once, and now and then before it has heard of a network
+            // this new. By now it has.
+            Logs.w("the hotspot missed Qanat's network, starting it again")
+            startFirst(method, tethering)
+            route = firstRoute(routes)
+        }
+        if (route != HotspotRoute.ThroughQanat) {
+            // Some phones say that tethering started and then fail to bring it up.
+            throw HotspotException(
+                if (tethering.value.isRunning(method)) HotspotProblem.NotRouted else method.notStarted,
+                "${tethering.value}",
+            )
+        }
 
         status.update { it.with(HotspotPhase.On, method) }
         launch {
@@ -235,6 +243,17 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
             delay(route.patience)
             throw HotspotException(HotspotProblem.NotRouted, "$route")
         }
+    }
+
+    /** Null when Android does not route the devices anywhere in time. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun firstRoute(routes: Flow<HotspotRoute>): HotspotRoute? = withTimeoutOrNull(ROUTE_TIMEOUT) {
+        routes
+            .mapLatest { route ->
+                if (route == HotspotRoute.Elsewhere) delay(route.patience)
+                route
+            }
+            .first { it == HotspotRoute.ThroughQanat || it == HotspotRoute.Elsewhere }
     }
 
     fun request(method: SharingMethod, phase: HotspotPhase) {
