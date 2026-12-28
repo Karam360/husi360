@@ -66,8 +66,13 @@ case "${1:-1}" in
   adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
   ;;
 3)
-  dark no; start
-  tap Group 4; shot 08-groups
+  dark no; start; tap Connect 6
+  adb shell input swipe 540 1750 540 500 300; sleep 2
+  tap Edit 3; back; shot 36-after-editor
+  tap More 2; back; shot 37-after-menu
+  tap Group 3; shot 08-groups; again; shot 38-again
+  start; adb shell input swipe 540 1750 540 500 300; sleep 2; tap Group 3; shot 39-groups-from-open-sheet; again
+  start; tap Group 4; shot 40-groups
   tap Edit 3; shot 31-group-settings; back; back; again
   ;;
 4)
@@ -82,7 +87,7 @@ case "${1:-1}" in
   ;;
 esac
 echo "=== crashes"
-adb logcat -d | grep -E "FATAL EXCEPTION|QanatLook|E Thread\[" | cut -c1-400 | head -80
+adb logcat -d | grep -E "FATAL EXCEPTION|QanatLook|E Thread\[" | cut -c1-400 | head -150
 for picture in $out/*.png; do
   echo "PICTURE $(basename "$picture" .png)"
   convert "$picture" -resize "$([[ $picture == *frames* ]] && echo 1620x || echo 540x)" -quality 82 jpg:- | base64 -w 8000

@@ -20,7 +20,7 @@ jobs:
         part: [3, 4]
     steps:
       - uses: actions/checkout@v7
-      - run: sed 's/=.*[^0-9 =].*//' .e2e/reuse/run.env >> "$GITHUB_ENV"
+      - run: grep "^BUILD_RUN=[0-9]*$" .e2e/reuse/run.env >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v7
         with:
           name: qanat-look-emulator
