@@ -53,7 +53,7 @@ case "${1:-1}" in
   tap Settings 3; shot 24-settings
   tap "App Settings" 3; shot 25-app-settings; back
   tap "DNS Settings" 3; shot 26-dns; back
-  adb shell input swipe 540 1900 540 600 300; sleep 1; shot 27-settings-end
+  adb shell input swipe 540 1700 540 500 300; sleep 1; shot 27-settings-end
   tap "Hotspot sharing" 3; shot 28-hotspot; back
   tap About 3; shot 29-about; back; back
   adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; start; shot 14-home-ar
@@ -68,6 +68,17 @@ case "${1:-1}" in
 3)
   dark no; start
   tap Group 4; shot 08-groups
+  tap Edit 3; shot 31-group-settings; back; back; again
+  ;;
+4)
+  dark no; start; tap Settings 3
+  adb shell input swipe 540 1700 540 500 300; sleep 2; shot 27-settings-end
+  tap "Hotspot sharing" 3; shot 28-hotspot; back
+  tap About 3; shot 29-about; back
+  tap "Network" 3; shot 32-network; back
+  tap "Backup" 3; shot 33-backup; back
+  start; tap Settings 3; tap "App Settings" 3; tap Theme 3; shot 34-theme; back
+  dark yes; again; shot 35-app-settings-dark; back; dark no
   ;;
 esac
 echo "=== crashes"

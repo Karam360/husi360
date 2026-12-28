@@ -14,6 +14,10 @@ jobs:
   again:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [3, 4]
     steps:
       - uses: actions/checkout@v7
       - run: sed 's/=.*[^0-9 =].*//' .e2e/reuse/run.env >> "$GITHUB_ENV"
@@ -25,4 +29,4 @@ jobs:
           github-token: ${{ github.token }}
       - run: sudo apt-get install -y microsocks imagemagick ffmpeg >/dev/null
       - run: .e2e/boot.sh 34
-      - run: .e2e/look.sh "$PART"
+      - run: .e2e/look.sh ${{ matrix.part }}
