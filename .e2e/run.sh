@@ -19,11 +19,11 @@ await() { # pattern, seconds
 }
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 tap() { # visible text
-  for _ in 1 2 3 4 5 6 7 8; do
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml "$out/ui.xml" >/dev/null 2>&1
     local at; at=$(python3 .e2e/find.py "$out/ui.xml" "$1") && { adb shell input tap $at; sleep 2; return 0; }
-    [ "${2:-}" = scroll ] && adb shell input swipe 500 1500 500 700 300
+    [ "${2:-}" = scroll ] && adb shell input swipe 160 480 160 250 400
     sleep 1
   done
   echo "no '$1' on screen"; return 1
@@ -56,31 +56,46 @@ status
 adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p' | tee $out/tether.txt
 shot 3-sharing
 
-adb root >/dev/null; sleep 3; adb wait-for-device
-iface=$(sed -nE 's/^ +([a-z0-9_]+) - TetheredState.*/\1/p' $out/tether.txt | head -1)
-gateway=$(adb shell ip -4 addr show "$iface" | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/p' | head -1)
-echo "hotspot is $iface $gateway"
-adb shell ip addr show "$iface"
-mac=$(adb shell cat "/sys/class/net/$iface/address" | tr -d "\r")
-adb push client.bin /data/local/tmp/client >/dev/null; adb shell chmod 755 /data/local/tmp/client
-adb shell "ip rule; ip addr | grep -A3 -E 'testtun|tun'"
+if ! status | grep -q phase=On; then
+  say "does this emulator's hotspot work at all?"
+  adb logcat -d > $out/first.txt
+  grep -E "QanatE2e|QanatHotspot|Tethering|SoftAp|hostapd|HostapdHal|WifiNative|WifiHAL|wificond|IpServer|netd" $out/first.txt | cut -c1-300 | tail -150
+  adb shell am force-stop $app; adb shell pkill -9 -f shizuku; adb root; sleep 3; adb wait-for-device
+  adb logcat -c
+  adb shell cmd wifi start-softap Baseline wpa2 password123 -b 2; sleep 12
+  adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p'
+  adb logcat -d | grep -E "Tethering|SoftAp|hostapd|IpServer" | cut -c1-300 | tail -40
+  exit 1
+fi
 
-say "a device: another network namespace whose cable ends in $iface"
-adb shell "set -x
-  ip netns add guest
-  ip link add guest0 type veth peer name cable0
-  ip link set cable0 netns guest
-  ip link set guest0 address $mac
-  ip link set guest0 up
-  tc qdisc add dev guest0 clsact
-  tc filter add dev guest0 ingress protocol all prio 1 matchall action mirred ingress redirect dev $iface
-  tc qdisc add dev $iface clsact 2>/dev/null
-  tc filter add dev $iface egress protocol all prio 1 matchall action mirred egress redirect dev guest0
-  ip netns exec guest ip link set lo up
-  ip netns exec guest ip link set cable0 up
-  ip netns exec guest ip addr add ${gateway%.*}.77/24 dev cable0
-  ip netns exec guest ip route add default via $gateway
-  ip netns exec guest ping -c 2 -W 2 $gateway"
+adb root >/dev/null; sleep 3; adb wait-for-device
+plug() { # a device: another network namespace whose cable ends in the hotspot's interface
+  iface=$(adb shell dumpsys tethering | sed -nE 's/^ +([a-z0-9_]+) - TetheredState.*/\1/p' | head -1)
+  gateway=$(adb shell ip -4 addr show "$iface" | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/p' | head -1)
+  mac=$(adb shell cat "/sys/class/net/$iface/address" | tr -d "\r")
+  echo "hotspot is $iface $gateway"
+  adb shell "ip link del guest0; ip netns del guest; set -e
+    ip netns add guest
+    ip link add guest0 type veth peer name cable0
+    ip link set cable0 netns guest
+    ip link set guest0 address $mac
+    ip link set guest0 up
+    tc qdisc add dev guest0 clsact
+    tc filter add dev guest0 ingress protocol all prio 1 matchall action mirred ingress redirect dev $iface
+    tc qdisc add dev $iface clsact || true
+    tc filter del dev $iface egress prio 1 || true
+    tc filter add dev $iface egress protocol all prio 1 matchall action mirred egress redirect dev guest0
+    ip netns exec guest ip link set lo up
+    ip netns exec guest ip link set cable0 up
+    ip netns exec guest ip addr add ${gateway%.*}.77/24 dev cable0
+    ip netns exec guest ip route add default via $gateway
+    ip netns exec guest ping -c 1 -W 2 $gateway" 2>/dev/null | grep received
+}
+adb push client.bin /data/local/tmp/client >/dev/null; adb shell chmod 755 /data/local/tmp/client
+adb shell "ip rule | grep testtun; ip addr | grep -A3 -E ' (test)?tun[0-9]+:'"
+
+say "a device joins"
+plug
 guest() { adb shell "ip netns exec guest /data/local/tmp/client $gateway $1; echo status \$?" | tee $out/client.txt; grep -q "status 0" $out/client.txt; }
 reached() { grep -c "example" $out/socks.log; }
 
@@ -111,6 +126,7 @@ say "Shizuku is back"
 adb shell "su 2000 ${lib}lib/x86_64/libshizuku.so" | tail -2; sleep 5
 step share
 check "sharing turns on again" 0 await "phase=On" 60
+plug
 check "the device is back" 0 guest http://example.com/
 step disconnect
 check "disconnecting Qanat ends sharing" 0 await "phase=Off" 60
@@ -126,7 +142,7 @@ tap Settings; tap "Hotspot sharing" scroll; sleep 1; shot 4-page
 
 adb logcat -d > $out/logcat.txt
 say "log"
-grep -E "QanatE2e|QanatHotspot|TetheringManager|Tethering:|Tethering |AndroidRuntime|hotspot|SoftApManager|TestNetwork|ShizukuS|UserService" $out/logcat.txt | cut -c1-400 | head -400
+grep -E "QanatE2e|QanatHotspot|TetheringManager|Tethering:|Tethering |AndroidRuntime|hotspot|SoftApManager|TestNetwork|ShizukuS|UserService" $out/logcat.txt | grep -vE "Notification|Accessibility|ImeTracker|PackageManager" | cut -c1-300 | head -200
 for picture in $out/*.png; do
   echo "PICTURE $(basename "$picture" .png)"
   convert "$picture" -resize 400x -quality 45 jpg:- | base64 -w 6000
