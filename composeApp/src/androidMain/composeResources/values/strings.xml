@@ -98,6 +98,8 @@
     <string name="taildrop_notification_others">%1$s and %2$d more</string>
     <string name="hotspot_off">Off. Turn on to share Qanat’s connection with devices on your hotspot</string>
     <string name="hotspot_on">On. Devices on your hotspot go through Qanat</string>
+    <string name="hotspot_start">Start hotspot</string>
+    <string name="hotspot_stop">Stop hotspot</string>
     <string name="hotspot_starting">Turning on the hotspot…</string>
     <string name="hotspot_stopping">Turning off the hotspot…</string>
     <string name="hotspot_connect_first">Connect Qanat first</string>

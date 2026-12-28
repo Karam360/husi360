@@ -169,6 +169,7 @@ fun ConfigurationScreen(
     mainViewModel: MainViewModel,
     onOpenGroups: () -> Unit,
     onOpenGroupSettings: (Long) -> Unit,
+    onOpenHotspotPage: () -> Unit,
     vm: ConfigurationScreenViewModel = viewModel { ConfigurationScreenViewModel() },
     onOpenProfileEditor: ((NavRoutes.ProfileEditor) -> Unit)? = null,
 ) {
@@ -636,6 +637,7 @@ fun ConfigurationScreen(
                         .padding(top = topPadding)
                         .heightIn(max = headerMaxHeight.coerceAtLeast(0.dp))
                         .verticalScroll(rememberScrollState()),
+                    onOpenHotspotPage = onOpenHotspotPage,
                 )
                 ConfigurationContent(
                     modifier = Modifier

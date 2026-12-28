@@ -27,6 +27,8 @@
     <string name="append_http_proxy">إلحاق بروکسی HTTP ب VPN</string>
     <string name="hotspot_off">متوقفة. شغّلها لمشاركة اتصال قناة مع الأجهزة المتصلة بنقطة الاتصال</string>
     <string name="hotspot_on">تعمل. الأجهزة المتصلة بنقطة الاتصال تمر عبر قناة</string>
+    <string name="hotspot_start">تشغيل نقطة الاتصال</string>
+    <string name="hotspot_stop">إيقاف نقطة الاتصال</string>
     <string name="hotspot_starting">جارٍ تشغيل نقطة الاتصال…</string>
     <string name="hotspot_stopping">جارٍ إيقاف نقطة الاتصال…</string>
     <string name="hotspot_connect_first">شغّل اتصال قناة أولًا</string>

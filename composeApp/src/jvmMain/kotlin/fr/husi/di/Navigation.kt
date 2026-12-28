@@ -61,6 +61,9 @@ internal val commonNavigationModule = module {
                 onOpenGroupSettings = { groupId ->
                     navigator.navigateTo(NavRoutes.GroupSettings(groupId = groupId))
                 },
+                onOpenHotspotPage = {
+                    navigator.navigateTo(NavRoutes.SettingsPage(NavRoutes.SettingsPage.Kind.Hotspot))
+                },
                 onOpenProfileEditor = navigator::navigateTo,
             )
         }

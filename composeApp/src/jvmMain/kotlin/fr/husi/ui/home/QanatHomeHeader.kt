@@ -88,7 +88,10 @@ private val QanatNight = Color(0xFF1B2440)
  * It sits above the connection list, where one tap switches connection.
  */
 @Composable
-fun QanatHomeHeader(modifier: Modifier = Modifier) {
+fun QanatHomeHeader(
+    modifier: Modifier = Modifier,
+    onOpenHotspotPage: () -> Unit,
+) {
     val snackbar = LocalSnackbarEmitter.current
     val scope = rememberCoroutineScope()
     val status by BackendState.status.collectAsStateWithLifecycle()
@@ -177,6 +180,7 @@ fun QanatHomeHeader(modifier: Modifier = Modifier) {
             onOpenMonthly = { showMonthly = true },
         )
         Spacer(Modifier.height(8.dp))
+        QanatHotspotButton(onOpenHotspotPage)
         QanatSystemShortcuts()
     }
 

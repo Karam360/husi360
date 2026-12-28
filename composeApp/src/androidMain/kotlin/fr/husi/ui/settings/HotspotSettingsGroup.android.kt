@@ -2,23 +2,17 @@ package fr.husi.ui.settings
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.husi.bg.BackendState
 import fr.husi.bg.SHIZUKU_PACKAGE
 import fr.husi.bg.ShizukuAvailability
 import fr.husi.bg.ShizukuState
 import fr.husi.bg.hotspot.HotspotPhase
 import fr.husi.bg.hotspot.HotspotSharing
-import fr.husi.bg.hotspot.HotspotSharingConnection
 import fr.husi.bg.hotspot.HotspotStatus
 import fr.husi.bg.hotspot.message
+import fr.husi.bg.hotspot.rememberHotspotControl
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
@@ -68,33 +62,16 @@ private fun HotspotSettingsGroup() {
         return
     }
 
-    val context = LocalContext.current
-    val connection = remember(context) { HotspotSharingConnection(context.applicationContext) }
-    LifecycleStartEffect(connection) {
-        connection.connect()
-        onStopOrDispose { connection.disconnect() }
-    }
-    val status by connection.status.collectAsStateWithLifecycle()
-    val service by BackendState.status.collectAsStateWithLifecycle()
-    val shizuku by ShizukuState.availability.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(Unit) {
-        ShizukuState.refresh()
-        onPauseOrDispose {}
-    }
-
-    val current = status ?: HotspotStatus()
-    val isSharing = current.phase == HotspotPhase.On || current.phase == HotspotPhase.Starting
-    val canStart = service.state.connected && shizuku == ShizukuAvailability.Granted
-
+    val control = rememberHotspotControl()
     SwitchPreference(
-        value = isSharing,
-        onValueChange = connection::setSharing,
+        value = control.isSharing,
+        onValueChange = control.setSharing,
         title = { Text(stringResource(Res.string.hotspot_sharing)) },
-        enabled = status != null && current.phase != HotspotPhase.Stopping && (isSharing || canStart),
+        enabled = control.isSharing || control.canStart,
         icon = { MaskedIcon(Res.drawable.wifi, color = IconMaskColors.IconLightBlue) },
-        summary = { Text(hotspotSummary(current, service.state.connected)) },
+        summary = { Text(hotspotSummary(control.status, control.isQanatConnected)) },
     )
-    ShizukuPreference(shizuku)
+    ShizukuPreference(control.shizuku)
     Preference(
         title = { Text(stringResource(Res.string.hotspot_about)) },
         icon = { MaskedIcon(Res.drawable.info, color = IconMaskColors.IconWarmGray) },
