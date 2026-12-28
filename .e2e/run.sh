@@ -142,7 +142,7 @@ tap Settings; tap "Hotspot sharing" scroll; sleep 1; shot 4-page
 
 adb logcat -d > $out/logcat.txt
 say "log"
-grep -E "QanatE2e|QanatHotspot|TetheringManager|Tethering:|Tethering |AndroidRuntime|hotspot|SoftApManager|TestNetwork|ShizukuS|UserService" $out/logcat.txt | grep -vE "Notification|Accessibility|ImeTracker|PackageManager" | cut -c1-300 | head -200
+grep -E "QanatE2e|QanatHotspot|FATAL EXCEPTION|SoftApManager.*(started|stopped)|Found upstream" $out/logcat.txt | cut -c1-250 | head -80
 for picture in $out/*.png; do
   echo "PICTURE $(basename "$picture" .png)"
   convert "$picture" -resize 400x -quality 45 jpg:- | base64 -w 6000

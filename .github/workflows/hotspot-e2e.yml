@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [33]
+        api: [33, 34, 35, 36]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
