@@ -223,6 +223,19 @@ step apps --es mode only --es apps $chrome; connect; closed; step reload; sleep 
 adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5
 adb uninstall $shizuku; step apps --es mode only --es apps $chrome,$shizuku; sleep 3; step look; connect; step look
 adb logcat -d | grep -E "QanatE2e|VpnService|FATAL|am_proc|Start proc.*qanat|Process .*qanat.*died|NameNotFound" | cut -c1-220 | tail -40
+elif [ "$1" = 5 ]; then
+inside() { adb shell "ip rule | grep -c '13000.*uidrange.*tun'" | tr -d '\r'; }
+step apps --es mode off; missing=0
+for n in $(seq 12); do
+  [ $((n % 3)) = 0 ] && { step rule --es app $chrome --es to direct; step norules; }
+  adb shell log -t QanatMark "round $n"
+  step disconnect; pause=6 step connect
+  if [ "$(inside)" = 0 ]; then
+    missing=$((missing + 1)); echo "MISSING in round $n after 6 s"; sleep 15; echo "after 21 s: $(inside) rules"
+    adb logcat -d | sed -n "/QanatMark: round $n\$/,\$p" | grep -E "QanatMark|QanatE2e|VpnService|ServiceRecord.*qanat|Vpn  |AndroidRuntime|fr.husi|BaseService|ProxyInstance: [^ ]|$(adb shell pidof $app:bg | tr -d '\r') .* [WE] " | cut -c1-260 | head -40
+  fi
+done
+echo "MEASURED: the VPN was missing after $missing of 12 connects"
 else
 crashes() { adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -c "Process: $app"; }
 report() { sleep 14; echo "MEASURED: $1: chrome goes $(way $a), Qanat crashed $(crashes) times so far"; }

@@ -24,8 +24,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [33, 34, 36]
-        part: ${{ fromJSON(inputs.parts || '[4]') }}
+        api: [34]
+        build: ['52314509754', '52280779481']
+        copy: [1, 2, 3]
+        part: ${{ fromJSON(inputs.parts || '[5]') }}
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ inputs.run }}
@@ -34,7 +36,7 @@ jobs:
       - name: Get the apps
         run: |
           sudo apt-get install -y microsocks imagemagick >/dev/null
-          [ -n "$RUN" ] || RUN=$(head -1 .e2e/again/run)
+          RUN=${{ matrix.build }}
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n qanat-e2e -D apk
           gh release download -R RikkaApps/Shizuku -p '*release.apk' -D shizuku
           mv shizuku/*.apk shizuku.apk
