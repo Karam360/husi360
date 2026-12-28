@@ -5,38 +5,49 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import fr.husi.Key
+import fr.husi.bg.BackendState
+import fr.husi.bg.VpnService
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.SwitchPreference
+import fr.husi.compose.collectAsStateWithLifecycle
+import fr.husi.database.DataStore
+import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.battery_charging_full
+import fr.husi.resources.block
 import fr.husi.resources.cancel
 import fr.husi.resources.qanat_battery
 import fr.husi.resources.qanat_battery_hint
 import fr.husi.resources.qanat_kill_switch
+import fr.husi.resources.qanat_kill_switch_android
+import fr.husi.resources.qanat_kill_switch_drop_sum
 import fr.husi.resources.qanat_kill_switch_hint
 import fr.husi.resources.qanat_open_settings
 import fr.husi.resources.security
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 actual fun QanatSystemShortcuts() {
     val context = LocalContext.current
     var hint by remember { mutableStateOf<ShortcutHint?>(null) }
+    KillSwitchPreference()
     Preference(
-        title = { Text(stringResource(Res.string.qanat_kill_switch)) },
+        title = { Text(stringResource(Res.string.qanat_kill_switch_android)) },
         icon = { MaskedIcon(Res.drawable.security) },
-        onClick = { hint = ShortcutHint.KillSwitch },
+        onClick = { hint = ShortcutHint.AndroidKillSwitch },
     )
     Preference(
         title = { Text(stringResource(Res.string.qanat_battery)) },
@@ -51,31 +62,28 @@ actual fun QanatSystemShortcuts() {
             Text(
                 stringResource(
                     when (shown) {
-                        ShortcutHint.KillSwitch -> Res.string.qanat_kill_switch
+                        ShortcutHint.AndroidKillSwitch -> Res.string.qanat_kill_switch_android
                         ShortcutHint.Battery -> Res.string.qanat_battery
                     },
                 ),
             )
         },
         text = {
-            Column {
-                Text(
-                    text = stringResource(
-                        when (shown) {
-                            ShortcutHint.KillSwitch -> Res.string.qanat_kill_switch_hint
-                            ShortcutHint.Battery -> Res.string.qanat_battery_hint
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            Text(
+                stringResource(
+                    when (shown) {
+                        ShortcutHint.AndroidKillSwitch -> Res.string.qanat_kill_switch_hint
+                        ShortcutHint.Battery -> Res.string.qanat_battery_hint
+                    },
+                ),
+            )
         },
         confirmButton = {
             TextButton(
                 onClick = {
                     hint = null
                     when (shown) {
-                        ShortcutHint.KillSwitch -> context.openVpnSettings()
+                        ShortcutHint.AndroidKillSwitch -> context.openVpnSettings()
                         ShortcutHint.Battery -> context.openBatterySettings()
                     }
                 },
@@ -87,7 +95,34 @@ actual fun QanatSystemShortcuts() {
     )
 }
 
-private enum class ShortcutHint { KillSwitch, Battery }
+@Composable
+private fun KillSwitchPreference() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val isOn by DataStore.killSwitch.collectAsStateWithLifecycle()
+    val serviceMode by DataStore.serviceMode.collectAsStateWithLifecycle()
+    val isVpn = serviceMode == Key.MODE_VPN
+    SwitchPreference(
+        value = isOn && isVpn,
+        onValueChange = { enabled -> scope.launch { context.setKillSwitch(enabled) } },
+        title = { Text(stringResource(Res.string.qanat_kill_switch)) },
+        enabled = isVpn,
+        icon = { MaskedIcon(Res.drawable.block) },
+        summary = { Text(stringResource(Res.string.qanat_kill_switch_drop_sum)) },
+    )
+}
+
+private suspend fun Context.setKillSwitch(enabled: Boolean) {
+    DataStore.killSwitch.set(enabled)
+    if (!enabled) {
+        if (DataStore.isInternetBlocked.get()) resolveRepository().stopService()
+        return
+    }
+    // A running service learns here that Android should bring it back when its process ends.
+    if (BackendState.status.value.state.connected) startService(Intent(this, VpnService::class.java))
+}
+
+private enum class ShortcutHint { AndroidKillSwitch, Battery }
 
 private fun Context.openVpnSettings() {
     startFirst(Intent(Settings.ACTION_VPN_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))

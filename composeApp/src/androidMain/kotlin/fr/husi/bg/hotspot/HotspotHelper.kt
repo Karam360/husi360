@@ -13,6 +13,7 @@ import android.os.Parcelable
 import android.util.Log
 import androidx.annotation.RequiresApi
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.system.exitProcess
 
 /** The calls between Qanat's service process and [HotspotHelper]. */
@@ -20,8 +21,9 @@ internal object HotspotProtocol {
     const val DESCRIPTOR = "fr.husi.bg.hotspot.HotspotHelper"
 
     const val OPEN = IBinder.FIRST_CALL_TRANSACTION
-    const val START_HOTSPOT = IBinder.FIRST_CALL_TRANSACTION + 1
-    const val CLOSE = IBinder.FIRST_CALL_TRANSACTION + 2
+    const val START = IBinder.FIRST_CALL_TRANSACTION + 1
+    const val STOP = IBinder.FIRST_CALL_TRANSACTION + 2
+    const val CLOSE = IBinder.FIRST_CALL_TRANSACTION + 3
 
     /** Shizuku sends this when the helper has to go; see `Shizuku.UserServiceArgs`. */
     const val DESTROY = 16777115
@@ -46,12 +48,7 @@ internal class HotspotHelper(context: Context) : Binder() {
         const val TAG = "QanatHotspot"
     }
 
-    private class SharedNetwork(
-        val tunName: String,
-        val owner: IBinder,
-        val ownerDeath: IBinder.DeathRecipient,
-        val keepAlive: ConnectivityManager.NetworkCallback,
-    )
+    private class SharedNetwork(val tunName: String, val keepAlive: ConnectivityManager.NetworkCallback)
 
     private val shell by lazy { context.asShell() }
     private val connectivity by lazy { shell.getSystemService(ConnectivityManager::class.java) }
@@ -59,9 +56,11 @@ internal class HotspotHelper(context: Context) : Binder() {
     private val tethering by lazy { PrivilegedTethering(shell) }
 
     private var sharedNetwork: SharedNetwork? = null
+    private var watchedOwner: IBinder? = null
+    private val startedTypes = ConcurrentHashMap.newKeySet<Int>()
 
-    @Volatile
-    private var startedHotspot = false
+    /** Without Qanat's service nothing carries the devices' traffic any more. */
+    private val ownerDeath = IBinder.DeathRecipient { closeAndExit("Qanat's service is gone") }
 
     override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
         when (code) {
@@ -75,10 +74,18 @@ internal class HotspotHelper(context: Context) : Binder() {
                 }
             }
 
-            HotspotProtocol.START_HOTSPOT -> {
+            HotspotProtocol.START -> {
                 data.enforceInterface(HotspotProtocol.DESCRIPTOR)
-                val runningTypes = data.createIntArray() ?: IntArray(0)
-                answer(reply, { startHotspot(runningTypes) })
+                val owner = data.readStrongBinder()
+                val type = data.readInt()
+                val typesToStop = data.createIntArray() ?: IntArray(0)
+                answer(reply, { start(owner, type, typesToStop) })
+            }
+
+            HotspotProtocol.STOP -> {
+                data.enforceInterface(HotspotProtocol.DESCRIPTOR)
+                val type = data.readInt()
+                answer(reply, { stop(type) })
             }
 
             HotspotProtocol.CLOSE -> {
@@ -129,9 +136,8 @@ internal class HotspotHelper(context: Context) : Binder() {
             // turning the hotspot on can cause, devices stay routed through Qanat. When the app
             // dies instead, the hotspot goes off right after, see ownerDeath.
             testNetworks.register(tun.name, InetAddress.getByName(HotspotNetwork.DNS_SERVER), owner)
-            val ownerDeath = IBinder.DeathRecipient { closeAndExit("Qanat's service is gone") }
-            owner.linkToDeath(ownerDeath, 0)
-            sharedNetwork = SharedNetwork(tun.name, owner, ownerDeath, keepAlive())
+            watch(owner)
+            sharedNetwork = SharedNetwork(tun.name, keepAlive())
         } catch (e: Throwable) {
             tun.descriptor.close()
             throw e
@@ -147,17 +153,36 @@ internal class HotspotHelper(context: Context) : Binder() {
         return callback
     }
 
-    private fun startHotspot(runningTypes: IntArray) {
-        synchronized(this) { checkNotNull(sharedNetwork) { "no network to share" } }
+    @Synchronized
+    private fun watch(owner: IBinder) {
+        if (watchedOwner === owner) return
+        owner.linkToDeath(ownerDeath, 0)
+        watchedOwner = owner
+    }
+
+    /**
+     * [owner] says whose network it is, because this may be a second helper that did not open it:
+     * the first one ends together with Shizuku.
+     *
+     * Not synchronized, because it can take long and must not hold up [closeAndExit].
+     */
+    private fun start(owner: IBinder, type: Int, typesToStop: IntArray) {
+        watch(owner)
         tethering.setPreferTestNetworks(true)
         // Tethering picks its upstream when the first device type comes up, so all have to go down.
-        if (runningTypes.isNotEmpty()) {
-            runningTypes.forEach(tethering::stop)
+        if (typesToStop.isNotEmpty()) {
+            typesToStop.forEach(tethering::stop)
             Thread.sleep(STOP_SETTLE_MILLIS)
         }
-        startedHotspot = true
-        tethering.startHotspot()
-        Log.i(TAG, "hotspot started")
+        startedTypes.add(type)
+        tethering.start(type)
+        Log.i(TAG, "started tethering type $type")
+    }
+
+    private fun stop(type: Int) {
+        tethering.stop(type)
+        startedTypes.remove(type)
+        Log.i(TAG, "stopped tethering type $type")
     }
 
     /**
@@ -166,20 +191,20 @@ internal class HotspotHelper(context: Context) : Binder() {
      */
     @Synchronized
     private fun close(runningTypes: IntArray) {
-        val types = runningTypes.toMutableSet()
-        if (startedHotspot) types.add(TetheringType.WIFI)
+        val types = runningTypes.toMutableSet().apply { addAll(startedTypes) }
         val failures = types.mapNotNull { type -> runCatching { tethering.stop(type) }.exceptionOrNull() }
         failures.firstOrNull()?.let { throw it }
-        startedHotspot = false
+        startedTypes.clear()
         if (types.isNotEmpty()) Thread.sleep(STOP_SETTLE_MILLIS)
         if (tethering.canUseTestNetworks()) tethering.setPreferTestNetworks(false)
         closeNetwork()
     }
 
     private fun closeNetwork() {
+        watchedOwner?.let { owner -> val _ = runCatching { owner.unlinkToDeath(ownerDeath, 0) } }
+        watchedOwner = null
         val network = sharedNetwork ?: return
         sharedNetwork = null
-        val _ = runCatching { network.owner.unlinkToDeath(network.ownerDeath, 0) }
         val _ = runCatching { connectivity.unregisterNetworkCallback(network.keepAlive) }
         connectivity.findNetwork(network.tunName)?.let { registered ->
             runCatching { testNetworks.unregister(registered) }

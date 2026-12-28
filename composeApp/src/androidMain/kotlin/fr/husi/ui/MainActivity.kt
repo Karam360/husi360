@@ -73,7 +73,7 @@ class MainActivity : ComposeActivity(), AndroidScopeComponent {
     }
 
     private fun dispatchDeepLink(intent: Intent) {
-        TailscaleRouteIntent.routeOf(intent)?.let { route ->
+        (TailscaleRouteIntent.routeOf(intent) ?: MainActivityIntents.routeOf(intent))?.let { route ->
             PendingNavigation.request(route)
             return
         }
