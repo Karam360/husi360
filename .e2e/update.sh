@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Installs the previous release, then the new one over it, and prints what happened.
+set -uo pipefail
+app=io.github.karam360.qanat
+mkdir -p out
+info() { adb shell dumpsys package $app | grep -E "versionCode|firstInstallTime|lastUpdateTime" | head -3; }
+open() { adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${1:-15}"; }
+shot() { adb exec-out screencap -p > "out/$1.png"; echo "shot $1"; }
+adb shell getprop ro.product.cpu.abilist
+adb shell wm size 1080x2340; adb shell wm density 420; adb shell wm dismiss-keyguard
+adb logcat -c
+adb install -g old/qanat-arm64-v8a.apk && info
+open 25; shot 50-old
+adb shell am force-stop $app
+adb install -r -g new/qanat-arm64-v8a.apk && info
+open 25; shot 51-new
+adb shell pidof $app && echo "still running"
+echo "=== crashes"
+adb logcat -d | grep -E "FATAL EXCEPTION|E Thread\[|Fatal signal" | cut -c1-400 | head -60
+for picture in out/*.png; do
+  echo "PICTURE $(basename "$picture" .png)"
+  convert "$picture" -resize 540x -quality 82 jpg:- | base64 -w 8000
+done
+echo "END PICTURES"
