@@ -68,9 +68,7 @@ internal class HotspotHelper(context: Context) : Binder() {
             HotspotProtocol.OPEN -> {
                 data.enforceInterface(HotspotProtocol.DESCRIPTOR)
                 val owner = data.readStrongBinder()
-                val addresses = data.createStringArrayList().orEmpty()
-                val dnsServers = data.createStringArrayList().orEmpty()
-                answer(reply, { open(owner, HotspotNetwork(addresses, dnsServers)) }) { parcel, tun ->
+                answer(reply, { open(owner) }) { parcel, tun ->
                     parcel.writeString(tun.name)
                     // Closes this process' copy, so the app's is the only one.
                     tun.descriptor.writeToParcel(parcel, Parcelable.PARCELABLE_WRITE_RETURN_VALUE)
@@ -119,21 +117,18 @@ internal class HotspotHelper(context: Context) : Binder() {
     }
 
     @Synchronized
-    private fun open(owner: IBinder, network: HotspotNetwork): TestTun {
+    private fun open(owner: IBinder): TestTun {
         closeNetwork()
         if (!tethering.canUseTestNetworks()) {
             throw UnsupportedOperationException("setPreferTestNetworks is missing")
         }
-        val addresses = network.addresses.map { address ->
-            val [host, prefixLength] = address.split('/', limit = 2)
-            TestNetworks.linkAddress(InetAddress.getByName(host), prefixLength.toInt())
-        }
-        val tun = testNetworks.createTun(addresses)
+        val address = InetAddress.getByName(HotspotNetwork.ADDRESS)
+        val tun = testNetworks.createTun(TestNetworks.linkAddress(address, HotspotNetwork.PREFIX_LENGTH))
         try {
             // The network belongs to the app rather than to this process: when Shizuku stops, which
             // turning the hotspot on can cause, devices stay routed through Qanat. When the app
             // dies instead, the hotspot goes off right after, see ownerDeath.
-            testNetworks.register(tun.name, network.dnsServers.map(InetAddress::getByName), owner)
+            testNetworks.register(tun.name, InetAddress.getByName(HotspotNetwork.DNS_SERVER), owner)
             val ownerDeath = IBinder.DeathRecipient { closeAndExit("Qanat's service is gone") }
             owner.linkToDeath(ownerDeath, 0)
             sharedNetwork = SharedNetwork(tun.name, owner, ownerDeath, keepAlive())
