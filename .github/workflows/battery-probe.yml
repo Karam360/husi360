@@ -1,0 +1,38 @@
+name: Battery probe
+
+# On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
+on:
+  push:
+    branches: ['test/battery-probe']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: ${{ matrix.script }} ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 34, 35, 36]
+        script: [idle, shell]
+        exclude:
+          - { api: 33, script: idle }
+          - { api: 35, script: idle }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the app (build 20's code with a test button)
+        run: |
+          sudo apt-get install -y microsocks >/dev/null
+          gh run download 52314509754 -R "$GITHUB_REPOSITORY" -n qanat-e2e -D apk
+      - run: .e2e/boot.sh ${{ matrix.api }}
+      - run: timeout 1200 .e2e/${{ matrix.script }}.sh
