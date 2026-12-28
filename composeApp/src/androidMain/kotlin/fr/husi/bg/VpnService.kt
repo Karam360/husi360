@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ProxyInfo
 import android.os.Build
@@ -21,6 +22,7 @@ import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
+import fr.husi.ktx.broadcastReceiver
 import fr.husi.ktx.listByLineIgnoringComments
 import fr.husi.lib.R
 import fr.husi.repository.resolveAndroidRepository
@@ -63,7 +65,26 @@ class VpnService : BaseVpnService(),
     @Volatile
     private var isArmed = false
 
+    /**
+     * Android looks up the apps of a VPN when it starts. An app that is installed later, or
+     * installed again, goes the other way until the next start, even if it is on the list.
+     */
+    private val installReceiver = broadcastReceiver { _, intent ->
+        if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return@broadcastReceiver
+        val installedApp = intent.data?.schemeSpecificPart
+        val isListed = installedApp in tunSettings?.appFilter?.packages.orEmpty()
+        if (isListed && data.state.connected) reload()
+    }
+
     override var upstreamInterfaceName: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        registerReceiver(
+            installReceiver,
+            IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") },
+        )
+    }
 
     override suspend fun startProcesses() {
         ServiceRegistry.vpnService = this
@@ -399,6 +420,7 @@ class VpnService : BaseVpnService(),
     override fun onRevoke() = stopRunner()
 
     override fun onDestroy() {
+        unregisterReceiver(installReceiver)
         conn?.close()
         conn = null
         heldTun?.close()
