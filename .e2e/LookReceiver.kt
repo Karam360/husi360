@@ -65,6 +65,8 @@ class LookReceiver : BroadcastReceiver() {
                 },
             ).id
         }
+        // The sample server is plain SOCKS, which the app rightly warns about on every row.
+        DataStore.securityAdvisory.set(false)
         DataStore.selectedProxy.set(ids.first())
         DataStore.selectedGroup.set(group.id)
         val today = QanatUsage.currentDate()

@@ -32,7 +32,8 @@ start 8; step seed 6
 case "${1:-1}" in
 1)
   dark no; start; shot 01-home-off-light
-  tap Connect 0; shot 02-home-connecting; sleep 7
+  adb shell screenrecord --time-limit 9 --size 540x1170 /sdcard/on.mp4 & sleep 1; tap Connect 0; sleep 8; wait %+
+  adb pull /sdcard/on.mp4 $out/ >/dev/null; ffmpeg -loglevel error -i $out/on.mp4 -vf "fps=6,scale=180:-1,tile=9x6" -frames:v 1 $out/02-connecting-frames.png
   (for _ in 1 2 3; do curl -s -m 20 -o /dev/null https://speed.cloudflare.com/__down?bytes=1000; done) &
   adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
   shot 03-home-on-light
@@ -69,6 +70,6 @@ echo "=== crashes"
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|QanatLook" | cut -c1-300 | head -60
 for picture in $out/*.png; do
   echo "PICTURE $(basename "$picture" .png)"
-  convert "$picture" -resize 540x -quality 82 jpg:- | base64 -w 8000
+  convert "$picture" -resize "$([[ $picture == *frames* ]] && echo 1620x || echo 540x)" -quality 82 jpg:- | base64 -w 8000
 done
 echo "END PICTURES"
