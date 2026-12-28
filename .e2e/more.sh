@@ -37,6 +37,7 @@ knock "$inside" off-fail; sleep 1; step fail; sleep 5; quiet
 check "after a drop the app is on the plain connection" 0 test "$(leaks off-fail)" -gt 0
 check "and nothing is blocked" 1 blocked
 
+adb shell settings put system notification_cooldown_enabled 0 # its own notice pushes ours down
 say "with the kill switch"
 step killswitch --es value on
 connect; sleep 10
