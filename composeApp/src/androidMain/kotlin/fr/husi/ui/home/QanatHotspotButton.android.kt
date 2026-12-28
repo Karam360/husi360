@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import fr.husi.bg.hotspot.HotspotPhase
 import fr.husi.bg.hotspot.HotspotSharing
+import fr.husi.bg.hotspot.SharingMethod
+import fr.husi.bg.hotspot.isActive
 import fr.husi.bg.hotspot.message
 import fr.husi.bg.hotspot.rememberHotspotControl
 import fr.husi.resources.Res
@@ -30,7 +32,8 @@ import org.jetbrains.compose.resources.vectorResource
 actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
     if (!HotspotSharing.mayBeSupported) return
     val control = rememberHotspotControl()
-    val label = when (control.status.phase) {
+    val phase = control.status[SharingMethod.Hotspot]
+    val label = when (phase) {
         HotspotPhase.Off -> Res.string.hotspot_start
         HotspotPhase.Starting -> Res.string.hotspot_starting
         HotspotPhase.On -> Res.string.hotspot_stop
@@ -45,15 +48,21 @@ actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
         Text(stringResource(label))
     }
-    if (control.isSharing) {
+    if (phase.isActive) {
         FilledTonalButton(
-            onClick = { control.setSharing(false) },
+            onClick = { control.setSharing(SharingMethod.Hotspot, false) },
             modifier = Modifier.fillMaxWidth(),
         ) { content() }
     } else {
         OutlinedButton(
-            onClick = { if (control.canStart) control.setSharing(true) else onOpenHotspotPage() },
-            enabled = control.isKnown && control.status.phase != HotspotPhase.Stopping,
+            onClick = {
+                if (control.canStart(SharingMethod.Hotspot)) {
+                    control.setSharing(SharingMethod.Hotspot, true)
+                } else {
+                    onOpenHotspotPage()
+                }
+            },
+            enabled = control.isKnown && phase != HotspotPhase.Stopping,
             modifier = Modifier.fillMaxWidth(),
         ) { content() }
     }

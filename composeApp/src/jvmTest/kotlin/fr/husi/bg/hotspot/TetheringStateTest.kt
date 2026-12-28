@@ -2,6 +2,7 @@ package fr.husi.bg.hotspot
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class TetheringStateTest {
@@ -40,6 +41,13 @@ class TetheringStateTest {
     @Test
     fun `a leak is tolerated for less time than a dead end`() {
         assertTrue(HotspotRoute.Elsewhere.patience < HotspotRoute.Nowhere.patience)
+    }
+
+    @Test
+    fun `USB sharing runs over either kind of USB network`() {
+        assertTrue(TetheringState(tetheredTypes = setOf(TetheringType.USB)).isRunning(SharingMethod.Usb))
+        assertTrue(TetheringState(tetheredTypes = setOf(TetheringType.NCM)).isRunning(SharingMethod.Usb))
+        assertFalse(TetheringState(tetheredTypes = hotspotOn).isRunning(SharingMethod.Usb))
     }
 
     @Test

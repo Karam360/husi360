@@ -20,14 +20,16 @@ data class HotspotControl(
     val isKnown: Boolean,
     val isQanatConnected: Boolean,
     val shizuku: ShizukuAvailability,
-    val setSharing: (Boolean) -> Unit,
+    /** Whether a computer is at the other end of the USB cable. */
+    val isUsbConnected: Boolean,
+    val setSharing: (SharingMethod, Boolean) -> Unit,
 ) {
-    val isSharing: Boolean
-        get() = status.phase == HotspotPhase.On || status.phase == HotspotPhase.Starting
+    fun isSharing(method: SharingMethod): Boolean = status[method].isActive
 
-    val canStart: Boolean
-        get() = isKnown && status.phase == HotspotPhase.Off &&
-                isQanatConnected && shizuku == ShizukuAvailability.Granted
+    fun canStart(method: SharingMethod): Boolean =
+        isKnown && status[method] == HotspotPhase.Off &&
+                isQanatConnected && shizuku == ShizukuAvailability.Granted &&
+                (method != SharingMethod.Usb || isUsbConnected)
 }
 
 @Composable
@@ -44,12 +46,15 @@ fun rememberHotspotControl(): HotspotControl {
     }
     val status by connection.status.collectAsStateWithLifecycle()
     val service by BackendState.status.collectAsStateWithLifecycle()
+    val isUsbConnected by remember(context) { context.applicationContext.usbConnections() }
+        .collectAsStateWithLifecycle(initialValue = false)
     val shizuku by ShizukuState.availability.collectAsStateWithLifecycle()
     return HotspotControl(
         status = status ?: HotspotStatus(),
         isKnown = status != null,
         isQanatConnected = service.state.connected,
         shizuku = shizuku,
+        isUsbConnected = isUsbConnected,
         setSharing = connection::setSharing,
     )
 }
