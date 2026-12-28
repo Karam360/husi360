@@ -39,6 +39,7 @@ import fr.husi.resources.dns
 import fr.husi.resources.file_export
 import fr.husi.resources.flight_takeoff
 import fr.husi.resources.general_settings
+import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.inbound_settings
 import fr.husi.resources.info
 import fr.husi.resources.menu_about
@@ -53,6 +54,7 @@ import fr.husi.resources.remote_control
 import fr.husi.resources.route_options
 import fr.husi.resources.router
 import fr.husi.resources.settings
+import fr.husi.resources.share
 import fr.husi.resources.system_daemon
 import fr.husi.resources.timelapse
 import fr.husi.resources.tools_network
@@ -187,6 +189,18 @@ fun SettingsScreen(
 
                     item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
                     preferenceGroup {
+                        if (PlatformInfo.isAndroid) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.hotspot_sharing)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.share,
+                                        color = IconMaskColors.IconLightGreen,
+                                    )
+                                },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Hotspot) },
+                            )
+                        }
                         Preference(
                             title = { Text(stringResource(Res.string.remote_control)) },
                             icon = {

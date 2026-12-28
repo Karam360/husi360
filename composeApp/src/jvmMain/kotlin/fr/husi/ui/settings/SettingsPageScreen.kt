@@ -17,6 +17,7 @@ import fr.husi.resources.apply
 import fr.husi.resources.cag_dns
 import fr.husi.resources.cag_misc
 import fr.husi.resources.general_settings
+import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.inbound_settings
 import fr.husi.resources.need_reload
 import fr.husi.resources.need_restart
@@ -29,6 +30,7 @@ import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.platformAppUpdateSettings
+import fr.husi.ui.platformHotspotSettings
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -86,6 +88,7 @@ fun SettingsPageScreen(
         NavRoutes.SettingsPage.Kind.Misc -> Res.string.cag_misc
         NavRoutes.SettingsPage.Kind.Ntp -> Res.string.ntp_category
         NavRoutes.SettingsPage.Kind.AppUpdate -> Res.string.app_update_settings
+        NavRoutes.SettingsPage.Kind.Hotspot -> Res.string.hotspot_sharing
     }
 
     SettingsPage(title = title, modifier = modifier, onBackPress = onBackPress) {
@@ -139,6 +142,7 @@ fun SettingsPageScreen(
                 )
             }
             NavRoutes.SettingsPage.Kind.AppUpdate -> platformAppUpdateSettings()
+            NavRoutes.SettingsPage.Kind.Hotspot -> platformHotspotSettings()
         }
     }
 }

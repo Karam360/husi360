@@ -327,6 +327,11 @@
         </service>
 
         <service
+            android:name=".bg.hotspot.HotspotSharingService"
+            android:exported="false"
+            android:process=":bg" />
+
+        <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
             android:enabled="false"
             android:exported="false">

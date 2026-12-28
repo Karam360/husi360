@@ -77,6 +77,7 @@ import fr.husi.resources.vpn_session_name_summary
 import fr.husi.tasker.TaskerActivity
 import fr.husi.tasker.TaskerReceiver
 import fr.husi.ui.settings.appUpdateSettings
+import fr.husi.ui.settings.hotspotSettings
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,6 +104,10 @@ internal actual fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit) {
 
 internal actual fun LazyListScope.platformAppUpdateSettings() {
     appUpdateSettings()
+}
+
+internal actual fun LazyListScope.platformHotspotSettings() {
+    hotspotSettings()
 }
 
 @Composable

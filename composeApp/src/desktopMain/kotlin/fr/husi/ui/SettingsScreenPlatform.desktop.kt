@@ -141,6 +141,9 @@ internal actual fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit) {
 internal actual fun LazyListScope.platformAppUpdateSettings() {
 }
 
+internal actual fun LazyListScope.platformHotspotSettings() {
+}
+
 @Composable
 private fun DaemonOptionsGroup(showMessage: (String) -> Unit) {
     val repository = resolveDesktopRepository()

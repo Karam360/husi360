@@ -7,6 +7,7 @@ import (
 	"github.com/sagernet/sing/common"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/hotspot"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
 )
@@ -22,6 +23,7 @@ type Service struct {
 	// pluginWorkingDir is the parent directory for transient URL-test plugin
 	// pools and (on Android) the long-lived StartService plugin pool.
 	pluginWorkingDir string
+	hotspotShare     *hotspot.Share
 }
 
 func (s *Service) SetPluginWorkingDir(dir string) {
@@ -73,6 +75,7 @@ func (s *Service) Start() error {
 func (s *Service) Close() error {
 	s.access.Lock()
 	defer s.access.Unlock()
+	s.detachHotspotLocked()
 	s.closePluginPoolLocked()
 	return common.Close(
 		common.PtrOrNil(s.host),
@@ -85,6 +88,7 @@ func (s *Service) Close() error {
 // returns here instead.
 func (s *Service) StopService() error {
 	s.access.Lock()
+	s.detachHotspotLocked()
 	s.closePluginPoolLocked()
 	host := s.host
 	s.access.Unlock()
@@ -100,6 +104,16 @@ func (s *Service) closePluginPoolLocked() {
 	}
 	_ = s.pluginPool.Close()
 	s.pluginPool = nil
+}
+
+// detachHotspotLocked stops forwarding tethered devices. It comes before the instance they go
+// through is replaced or closed.
+func (s *Service) detachHotspotLocked() {
+	if s.hotspotShare == nil {
+		return
+	}
+	_ = s.hotspotShare.Close()
+	s.hotspotShare = nil
 }
 
 func (s *Service) HasInstance() bool {

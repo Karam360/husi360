@@ -96,4 +96,28 @@
     <string name="taildrop_no_share_endpoint">No Tailscale endpoint can send files</string>
     <string name="taildrop_sending">Sending files</string>
     <string name="taildrop_notification_others">%1$s and %2$d more</string>
+    <string name="hotspot_off">Off. Turn on to share Qanat’s connection with devices on your hotspot</string>
+    <string name="hotspot_on">On. Devices on your hotspot go through Qanat</string>
+    <string name="hotspot_starting">Turning on the hotspot…</string>
+    <string name="hotspot_stopping">Turning off the hotspot…</string>
+    <string name="hotspot_connect_first">Connect Qanat first</string>
+    <string name="hotspot_old_android">Needs Android 13 or newer</string>
+    <string name="hotspot_shizuku" translatable="false">Shizuku</string>
+    <string name="hotspot_shizuku_install">Not installed. Tap to get it. Android lets an app control the hotspot only through Shizuku</string>
+    <string name="hotspot_shizuku_start">Not running. Tap to open Shizuku and start it</string>
+    <string name="hotspot_shizuku_update">Too old. Update Shizuku</string>
+    <string name="hotspot_shizuku_ask">Tap to allow Qanat to use Shizuku</string>
+    <string name="hotspot_shizuku_ready">Ready</string>
+    <string name="hotspot_about">Good to know</string>
+    <string name="hotspot_about_sum">Uses the hotspot name and password from Android’s settings. All of its devices go through Qanat, whatever apps you chose for the VPN on this phone, and their data counts toward your plan. Turning this off or disconnecting Qanat turns off the hotspot and any other tethering.</string>
+    <string name="hotspot_problem_not_connected">Connect Qanat first</string>
+    <string name="hotspot_problem_shizuku_not_ready">Shizuku did not answer. Open it, check that it is running, and try again</string>
+    <string name="hotspot_problem_shizuku_too_old">This Shizuku version is too old. Update it to 13 or newer</string>
+    <string name="hotspot_problem_not_supported">This phone’s Android can’t share its connection this way</string>
+    <string name="hotspot_problem_not_started">Android did not turn on the hotspot. Check that it works in Android’s settings, then try again</string>
+    <string name="hotspot_problem_not_routed">Turned off, because devices on the hotspot were not going through Qanat</string>
+    <string name="hotspot_problem_turned_off">Off, because the hotspot was turned off</string>
+    <string name="hotspot_problem_shizuku_stopped">On, but Shizuku stopped. Devices still go through Qanat. Start Shizuku again before you turn this off, or turn off the hotspot in Android’s settings first</string>
+    <string name="hotspot_problem_left_on">Qanat could not turn off the hotspot. Its devices no longer go through Qanat. Turn it off in Android’s settings</string>
+    <string name="hotspot_problem_unknown">Sharing stopped because of an error</string>
 </resources>

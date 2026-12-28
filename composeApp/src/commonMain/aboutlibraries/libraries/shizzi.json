@@ -1,0 +1,14 @@
+{
+  "uniqueId": "dev.shizzi:shizzi",
+  "name": "Shizzi",
+  "description": "Hotspot sharing: control of Android's tethering through Shizuku",
+  "website": "https://github.com/carlelieser/shizzi",
+  "developers": [
+    {
+      "name": "Carlos Santos"
+    }
+  ],
+  "licenses": [
+    "MIT"
+  ]
+}

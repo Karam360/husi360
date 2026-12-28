@@ -48,6 +48,7 @@ import kotlinx.coroutines.DEBUG_PROPERTY_VALUE_ON
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import rikka.shizuku.ShizukuProvider
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.work.Configuration as WorkConfiguration
 
@@ -60,6 +61,9 @@ class Application : Application(),
         super.attachBaseContext(base)
 
         repository = SagerRepository(this, isMainProcess, isBgProcess)
+
+        // Shizuku hands its binder to the main process only. Hotspot sharing needs it in :bg.
+        if (isMainProcess) ShizukuProvider.enableMultiProcessSupport(true)
     }
 
     val externalAssets: PlatformFile by lazy { PlatformFile(getExternalFilesDir(null) ?: filesDir) }

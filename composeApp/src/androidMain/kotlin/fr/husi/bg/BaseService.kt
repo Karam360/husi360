@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import fr.husi.Action
+import fr.husi.bg.hotspot.HotspotSharing
 import fr.husi.bg.proto.ProxyInstance
 import fr.husi.database.DataStore
 import fr.husi.database.ProxyEntity
@@ -293,6 +294,7 @@ class BaseService {
                     ServiceEventPublisher.publishAlert(ServiceAlert.Common(msg))
                 }
                 // stop the service if nothing has bound to it
+                if (!restart && afterStop == null) HotspotSharing.stop()
                 if (restart) startRunner() else {
                     afterStop?.invoke()
                     stopSelf()
@@ -383,6 +385,7 @@ class BaseService {
 
                     startProcesses()
                     data.changeState(ServiceState.Connected)
+                    HotspotSharing.onServiceConnected()
                     OpenConnectAuthWatcher.start(this@Interface)
                     OpenVPNAuthWatcher.start(this@Interface)
                     TailscaleNotificationWatcher.start(this@Interface)
