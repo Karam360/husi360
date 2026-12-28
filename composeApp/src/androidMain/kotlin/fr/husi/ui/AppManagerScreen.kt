@@ -71,6 +71,15 @@ internal actual fun AppManagerScreen(
                 selectedMode = uiState.mode,
                 onSelect = { viewModel.setProxyMode(it) },
             )
+            Text(
+                text = when (uiState.mode) {
+                    ProxyMode.DISABLED -> stringResource(Res.string.proxied_apps_off)
+                    ProxyMode.PROXY -> stringResource(Res.string.proxied_apps_only_hint)
+                    ProxyMode.BYPASS -> stringResource(Res.string.proxied_apps_except_hint)
+                },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         },
         dropdownMenuItems = { onDismiss ->
             DropdownMenuItem(

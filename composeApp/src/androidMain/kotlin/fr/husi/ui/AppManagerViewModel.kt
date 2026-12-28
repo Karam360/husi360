@@ -95,9 +95,10 @@ internal class AppManagerViewModel(
 
     override suspend fun afterMutation() = writeToDataStore()
 
-    override suspend fun applyImport(bypass: Boolean, apps: Sequence<String>) {
-        DataStore.bypassMode.set(bypass)
-        super.applyImport(bypass, apps)
+    override suspend fun applyImport(bypass: Boolean?, apps: Set<String>) {
+        if (bypass != null) DataStore.bypassMode.set(bypass)
+        select { it in apps }
+        uiState.update { it.copy(mode = currentProxyMode()) }
     }
 
     override suspend fun afterItemClick(app: ProxiedApp, newIsProxied: Boolean) = writeToDataStore()

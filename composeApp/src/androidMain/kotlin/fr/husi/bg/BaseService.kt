@@ -198,7 +198,7 @@ class BaseService {
                 }
 
                 val state = data.state
-                val restartCurrentService = javaClass == SagerConnection.serviceClass
+                val restartCurrentService = this@Interface.javaClass == SagerConnection.serviceClass
                 when {
                     state == ServiceState.Stopped -> {
                         if (restartCurrentService) {

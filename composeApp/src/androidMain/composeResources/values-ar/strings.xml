@@ -1,7 +1,7 @@
 <resources>
     <string name="auto_connect">اتصال تلقائي</string>
     <string name="auto_connect_summary">الاتصال من جديد بعد إعادة تشغيل الهاتف أو تحديث التطبيق إذا كانت قناة تعمل</string>
-    <string name="route_opt_bypass_lan">جانبا LAN</string>
+    <string name="route_opt_bypass_lan">تجاوز الشبكة المحلية</string>
     <string name="quick_toggle">تبديل</string>
     <string name="speed_detail">بروکسی:\n\t%1$s↑ %2$s↓\nمباشر:\n\t%3$s↑ %4$s↓</string>
     <string name="metered_summary">نظام تلميح لمعاملة VPN على أنها محسوبة</string>
@@ -13,10 +13,15 @@
     <string name="forward_success">بدأت البروکسی.</string>
     <string name="service_proxy">خدمة البروکسی</string>
     <string name="service_vpn">خدمة VPN</string>
-    <string name="bypass_apps">ضع جانبا</string>
+    <string name="bypass_apps">تجاوز</string>
     <string name="clear_selections">تحديدات واضحة</string>
     <string name="invert_selections">عكس التحديدات</string>
-    <string name="proxied_apps_summary">حدد التطبيقات التي تستخدم قناة</string>
+    <string name="proxied_apps_off">كل التطبيقات تستخدم قناة</string>
+    <string name="proxied_apps_none">لا يستخدم أي تطبيق قناة لأنك لم تشغّل أي تطبيق في القائمة</string>
+    <string name="proxied_apps_only">التطبيقات التي اخترتها فقط تستخدم قناة (%1$d)</string>
+    <string name="proxied_apps_except">كل التطبيقات تستخدم قناة ما عدا التي اخترتها (%1$d)</string>
+    <string name="proxied_apps_only_hint">التطبيقات التي تشغّلها هنا فقط تستخدم قناة. البقية تستخدم الإنترنت العادي.</string>
+    <string name="proxied_apps_except_hint">التطبيقات التي تشغّلها هنا لا تستخدم قناة، بل تستخدم الإنترنت العادي. البقية تستخدم قناة.</string>
     <string name="proxied_apps">اختيار التطبيقات</string>
     <string name="select_apps">حدد التطبيقات</string>
     <string name="apps">التطبيقات</string>
