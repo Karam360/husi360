@@ -22,6 +22,14 @@ way() { # uid, host: which way does a connection of this app go?
   elif grep -q " $tag$" $out/door.txt; then echo around
   else echo nowhere; fi
 }
+site() { # uid, name: the same for a web page, whose name a rule can see
+  local before; tag="page$(date +%s%N)"
+  before=$(wc -l < $out/socks.log)
+  adb shell "su $1 sh -c 'printf \"GET /$tag HTTP/1.1\\r\\nHost: $2\\r\\n\\r\\n\" | timeout 4 nc -w 2 $2 9099'" >/dev/null 2>&1 </dev/null; sleep 1
+  if tail -n +$((before + 1)) $out/socks.log | grep -q ":9099"; then echo qanat
+  elif grep -q "/$tag " $out/door.txt; then echo around
+  else echo nowhere; fi
+}
 named() { adb shell "su $1 ping -c 1 -W 1 $2" 2>/dev/null </dev/null | sed -nE '1s/^PING [^(]*\(([0-9.]+)\).*/\1/p'; }
 fake() { case "$(named "$1" "$2")" in 198.51.100.*) echo qanat;; "") echo nothing;; *) echo network;; esac; }
 connect() { step disconnect; pause=6 step connect; }
@@ -123,7 +131,9 @@ step apps --es mode off
 step rule --es app $chrome --es to direct; step rule --es domain full:$door.nip.io --es to direct; connect
 expect "a rule sends one app around" around "$(way $a)"
 expect "another app uses Qanat" qanat "$(way $b)"
-expect "a rule sends one site around" around "$(way $b $door.nip.io)"
+expect "a rule sends one web page around" around "$(site $b $door.nip.io)"
+expect "another web page uses Qanat" qanat "$(site $b $door.sslip.io)"
+echo "MEASURED: something else than a web page of that site goes $(way $b $door.nip.io)"
 expect "another site uses Qanat" qanat "$(way $b $door.sslip.io)"
 echo "MEASURED: names of the direct app come from $(fake $a example.com), of the direct site from $(fake $b $door.nip.io)"
 step norules; step rule --es app $chrome --es to direct; step apps --es mode only --es apps $maps; connect
@@ -148,7 +158,7 @@ step lan --es value outside
 say "IPv4 only"
 step strategy --es value ipv4_only; step apps --es mode skip --es apps $chrome; connect
 adb shell "ip -6 route get 2001:4860:4860::8888 uid $a; ip -6 route get 2001:4860:4860::8888 uid $b; ip -6 rule | grep -vE 'local|main' | head -30" 2>&1
-step strategy --es value ''
+step strategy --es value auto
 
 say "the kill switch"
 step killswitch --es value on; step apps --es mode skip --es apps $chrome; connect
@@ -180,7 +190,18 @@ expect "pasting the copied list changes nothing" "${before#*: }" "$(state | sed 
 step apps --es mode only --es apps $chrome,$maps; sleep 2; step look; before=$(state)
 tap Copy; tap "Import from Clipboard"; sleep 4; step look
 expect "nor under Proxy" "${before#*: }" "$(state | sed 's/^[^:]*: //')"
-tap Proxy; sleep 2; shot 5-proxy
+step clip --es value "nothing_to_do_with_apps"; adb shell input tap 540 60; tap "Import from Clipboard"; sleep 3; step look
+expect "other text on the clipboard changes nothing" "${before#*: }" "$(state | sed 's/^[^:]*: //')"
+step apps --es mode skip --es apps $maps; sleep 2; step clip --es value $chrome; tap "Import from Clipboard"; sleep 3; step look
+echo "MEASURED: pasting a bare app name under Bypass: $(state)"
+tap Proxy; sleep 2; shot 5-proxy; texts | head -20
+adb shell input keyevent BACK; sleep 2; shot 6-settings-proxy; texts | grep -A2 "Choose apps"
+step apps --es mode only; sleep 2; texts | grep -A2 "Choose apps"
+step apps --es mode skip; sleep 2; texts | grep -A2 "Choose apps"
+step apps --es mode skip --es apps $chrome; sleep 2; texts | grep -A2 "Choose apps"
+adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 2
+adb shell am force-stop $app; adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+tap إعدادات; shot 7-settings-ar; tap "اختيار التطبيقات"; sleep 4; shot 8-bypass-ar
 
 adb logcat -d > $out/logcat.txt
 grep -E "QanatE2e.*failed|FATAL EXCEPTION" -A6 $out/logcat.txt | cut -c1-250 | head -40

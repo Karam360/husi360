@@ -1,6 +1,8 @@
 package fr.husi.bg
 
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -36,6 +38,8 @@ class BypassE2eReceiver : BroadcastReceiver() {
                     "killswitch" -> DataStore.killSwitch.set(intent.getStringExtra("value") == "on")
                     "rule" -> rule(intent)
                     "norules" -> SagerDatabase.rulesDao.deleteRules(ProfileManager.getRules().first().filter { it.name == "e2e" })
+                    "clip" -> context.getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText("e2e", intent.getStringExtra("value").orEmpty()))
                     "connect" -> resolveAndroidRepository().startService()
                     "reload" -> resolveAndroidRepository().reloadService()
                     "disconnect" -> resolveAndroidRepository().stopService()
