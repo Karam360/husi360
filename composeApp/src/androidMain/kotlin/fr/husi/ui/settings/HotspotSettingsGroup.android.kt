@@ -119,6 +119,7 @@ private fun HotspotSettingsGroup() {
         )
     }
     ShizukuPreference(control.shizuku)
+    AddTilePreference(QuickSettingsTile.Hotspot)
     Preference(
         title = { Text(stringResource(Res.string.hotspot_about)) },
         icon = { MaskedIcon(Res.drawable.info, color = IconMaskColors.IconWarmGray) },

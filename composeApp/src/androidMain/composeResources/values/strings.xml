@@ -131,4 +131,12 @@
     <string name="hotspot_problem_shizuku_stopped">Shizuku stopped. Sharing is still on, and devices still go through Qanat. Start Shizuku again before you turn sharing off, or turn it off in Android’s settings first</string>
     <string name="hotspot_problem_left_on">Qanat could not turn off the hotspot or USB tethering. Turn it off in Android’s settings, so that its devices don’t get online without Qanat</string>
     <string name="hotspot_problem_unknown">Sharing stopped because of an error</string>
+    <string name="tile_on">On</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_turning_on">Turning on…</string>
+    <string name="tile_turning_off">Turning off…</string>
+    <string name="tile_add_vpn">Add the Qanat button to quick settings</string>
+    <string name="tile_add_hotspot">Add the hotspot button to quick settings</string>
+    <string name="tile_add_sum">Turn it on and off from the panel at the top of the screen</string>
+    <string name="tile_already_added">It is already in quick settings</string>
 </resources>

@@ -12,4 +12,5 @@
     <string name="qanat_widget_connecting">جارٍ الاتصال…</string>
     <string name="qanat_widget_connected">متصل · %1$s</string>
     <string name="switch_connection">تغيير الاتصال</string>
+    <string name="hotspot_tile_title">نقطة اتصال قناة</string>
 </resources>

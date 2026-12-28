@@ -59,4 +59,12 @@
     <string name="hotspot_problem_shizuku_stopped">توقف Shizuku. ما زالت المشاركة تعمل والأجهزة تمر عبر قناة. شغّل Shizuku من جديد قبل إيقاف المشاركة، أو أوقفها من إعدادات أندرويد أولًا</string>
     <string name="hotspot_problem_left_on">لم تتمكن قناة من إيقاف نقطة الاتصال أو الربط عبر USB. أوقفها من إعدادات أندرويد حتى لا تتصل أجهزتها بالإنترنت من دون قناة</string>
     <string name="hotspot_problem_unknown">توقفت المشاركة بسبب خطأ</string>
+    <string name="tile_on">تعمل</string>
+    <string name="tile_off">متوقفة</string>
+    <string name="tile_turning_on">جارٍ التشغيل…</string>
+    <string name="tile_turning_off">جارٍ الإيقاف…</string>
+    <string name="tile_add_vpn">إضافة زر قناة إلى الإعدادات السريعة</string>
+    <string name="tile_add_hotspot">إضافة زر نقطة الاتصال إلى الإعدادات السريعة</string>
+    <string name="tile_add_sum">شغّلها وأوقفها من اللوحة أعلى الشاشة</string>
+    <string name="tile_already_added">الزر موجود في الإعدادات السريعة</string>
 </resources>

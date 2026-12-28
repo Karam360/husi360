@@ -300,6 +300,9 @@ class BaseService {
                     }
                 }
 
+                // Still needed for the notification's buttons, and so that nothing takes it for a stale one.
+                if (isHeld) ServiceRegistry.baseService = this@Interface
+
                 // change the state
                 data.changeState(ServiceState.Stopped, msg)
                 if (!msg.isNullOrBlank()) {
@@ -319,8 +322,6 @@ class BaseService {
         }
 
         private suspend fun showHeldTraffic(reason: String) {
-            // For the notification's buttons, and so that nothing takes this service for a stale one.
-            ServiceRegistry.baseService = this
             data.notification = KillSwitchNotification(this).also { it.show(reason) }
             DataStore.isInternetBlocked.set(true)
         }
