@@ -38,7 +38,7 @@ case "${1:-1}" in
   adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
   shot 03-home-on-light
   tap "This month" 3; shot 04-usage; back
-  adb shell input swipe 540 1750 540 500 300; sleep 2; shot 05-connections
+  adb shell input swipe 540 1400 540 300 300; sleep 2; shot 05-connections
   tap Edit 3; shot 06-profile-editor; back
   tap More 2; shot 07-connections-menu; back
   tap Group 3; shot 08-groups; back; back
@@ -58,7 +58,7 @@ case "${1:-1}" in
   tap About 3; shot 29-about; back; back
   adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; start; shot 14-home-ar
   tap إعدادات 3; shot 15-settings-ar; back
-  adb shell input swipe 540 1750 540 500 300; sleep 2; shot 30-connections-ar; back
+  adb shell input swipe 540 1400 540 300 300; sleep 2; shot 30-connections-ar; back
   size 720x1280 320; start; shot 16-home-ar-small
   adb shell cmd locale set-app-locales $app --user 0 --locales en; start; shot 17-home-small
   adb shell settings put system font_scale 1.5; start; shot 18-home-small-largetext
@@ -66,24 +66,25 @@ case "${1:-1}" in
   adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
   ;;
 3)
-  dark no; start; tap Connect 6
-  adb shell input swipe 540 1750 540 500 300; sleep 2
-  tap Edit 3; back; shot 36-after-editor
-  tap More 2; back; shot 37-after-menu
-  tap Group 3; shot 08-groups; again; shot 38-again
-  start; adb shell input swipe 540 1750 540 500 300; sleep 2; tap Group 3; shot 39-groups-from-open-sheet; again
-  start; tap Group 4; shot 40-groups
-  tap Edit 3; shot 31-group-settings; back; back; again
+  # The way to the Groups page that crashed once.
+  dark no; start; tap Connect 7
+  for round in 1 2 3 4; do
+    adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
+    tap "This month" 3; back
+    adb shell input swipe 540 1400 540 300 300; sleep 2
+    tap Edit 3; back; tap More 2; back
+    tap Group 3; shot 4$round-groups; back; back
+  done
   ;;
 4)
   dark no; start; tap Settings 3
   adb shell input swipe 540 1700 540 500 300; sleep 2; shot 27-settings-end
   tap "Hotspot sharing" 3; shot 28-hotspot; back
+  adb shell input swipe 540 1700 540 300 300; sleep 2
   tap About 3; shot 29-about; back
-  tap "Network" 3; shot 32-network; back
-  tap "Backup" 3; shot 33-backup; back
+  tap Network 3; shot 32-network; back
+  tap Backup 3; shot 33-backup; back
   start; tap Settings 3; tap "App Settings" 3; tap Theme 3; shot 34-theme; back
-  dark yes; again; shot 35-app-settings-dark; back; dark no
   ;;
 esac
 echo "=== crashes"

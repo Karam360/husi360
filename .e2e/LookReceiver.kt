@@ -8,6 +8,7 @@ import fr.husi.GroupType
 import fr.husi.database.DataStore
 import fr.husi.database.GroupManager
 import fr.husi.database.ProfileManager
+import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.QanatUsage
 import fr.husi.database.SubscriptionBean
@@ -54,7 +55,7 @@ class LookReceiver : BroadcastReceiver() {
                 },
             ),
         )
-        val names = listOf("Snap", "Waze", "Backup server", "Family", "Old phone")
+        val names = listOf("Snap", "Waze", "Backup server", "Family", "Old phone", "العمل", "Travel", "A connection with quite a long name")
         val ids = names.map { sample ->
             ProfileManager.createProfile(
                 group.id,
@@ -64,6 +65,16 @@ class LookReceiver : BroadcastReceiver() {
                     name = sample
                 },
             ).id
+        }
+        // Test results and traffic, so that the rows are as full as they get.
+        ids.zip(listOf(148, 212, 96, 305)).forEach { [id, ping] ->
+            ProfileManager.getProfile(id)?.let {
+                it.status = ProxyEntity.STATUS_AVAILABLE
+                it.ping = ping
+                it.tx = 458_000_000L
+                it.rx = 9_200_000_000L
+                ProfileManager.updateProfile(it)
+            }
         }
         // The sample server is plain SOCKS, which the app rightly warns about on every row.
         DataStore.securityAdvisory.set(false)
