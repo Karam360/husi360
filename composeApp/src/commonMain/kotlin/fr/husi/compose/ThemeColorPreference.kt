@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Surface
 import fr.husi.compose.material3.Text
+import fr.husi.compose.theme.QANAT
+import fr.husi.compose.theme.Qanat
 import fr.husi.compose.theme.themeString
 import fr.husi.compose.theme.themes
 import fr.husi.platform.PlatformInfo
@@ -81,7 +83,9 @@ fun ThemeColorPreference(
     )
 
     if (showDialog) {
-        val colors = themes + extraColors
+        // Qanat's own colours come first; its constant follows the dynamic theme's.
+        val choices = listOf(QANAT to Qanat.accentLight) +
+            (themes + extraColors).mapIndexed { index, color -> index + 1 to color }
 
         BasicAlertDialog(
             onDismissRequest = { showDialog = false },
@@ -112,11 +116,11 @@ fun ThemeColorPreference(
                         modifier = Modifier.padding(vertical = 8.dp),
                     ) {
                         items(
-                            count = colors.size,
+                            count = choices.size,
                             key = { index -> index },
                             contentType = { 0 },
                         ) { index ->
-                            val theme = index + 1
+                            val [theme, color] = choices[index]
                             Box(
                                 modifier = Modifier
                                     .size(48.dp)
@@ -139,7 +143,7 @@ fun ThemeColorPreference(
                                 ) {
                                     ColorCircle(
                                         modifier = Modifier.size(48.dp),
-                                        color = colors[index],
+                                        color = color,
                                         selected = value == theme,
                                     )
                                 }

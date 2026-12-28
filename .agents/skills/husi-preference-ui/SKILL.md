@@ -5,6 +5,10 @@ description: Husi Preference UI conventions for Compose Multiplatform. Use whene
 
 # Husi Preference UI
 
+> **Qanat differs from husi here.** Rows lie flat on the page, as in Shizzi's settings: no fill, no
+> group corners, no gaps, and `MaskedIcon` draws the plain icon without its mask. Keep using the same
+> components and parameters, so that merges from husi stay small.
+
 Use this skill for every setting or profile-editor preference row in `composeApp/`.
 
 ## Import rows from `fr.husi.compose`, never from `me.zhanghai`

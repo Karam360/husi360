@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.getSystemService
 import fr.husi.Action
+import fr.husi.bg.hotspot.HotspotSharing
 import fr.husi.bg.proto.ProxyInstance
 import fr.husi.database.DataStore
 import fr.husi.database.ProxyEntity
@@ -181,7 +182,7 @@ class BaseService {
         }
 
         fun onBind(intent: Intent): IBinder? = if (intent.action == Action.SERVICE) {
-            if (data.state == ServiceState.Stopped) {
+            if (data.state == ServiceState.Stopped && !isHoldingTraffic) {
                 clearStaleForegroundState()
             }
             data.binder
@@ -246,6 +247,16 @@ class BaseService {
             }
         }
 
+        /**
+         * Keeps apps offline once the VPN is gone, if the user turned the kill switch on.
+         * Returns false when they fall back to the phone's own connection.
+         */
+        fun holdTraffic(): Boolean = false
+
+        fun releaseTraffic() = Unit
+
+        val isHoldingTraffic: Boolean get() = false
+
         suspend fun killProcesses() {
             data.backend.stop()
             wakeLock?.apply {
@@ -277,15 +288,20 @@ class BaseService {
 
             runOnMainDispatcher {
                 data.connectingJob?.cancelAndJoin() // ensure stop connecting first
+                val isHeld = (restart || msg != null) && holdTraffic()
                 // we use a coroutineScope here to allow clean-up in parallel
                 coroutineScope {
                     killProcesses()
                     val data = data
-                    if (data.closeReceiverRegistered) {
+                    if (!isHeld) releaseTraffic()
+                    if (!isHeld && data.closeReceiverRegistered) {
                         unregisterReceiver(data.receiver)
                         data.closeReceiverRegistered = false
                     }
                 }
+
+                // Still needed for the notification's buttons, and so that nothing takes it for a stale one.
+                if (isHeld) ServiceRegistry.baseService = this@Interface
 
                 // change the state
                 data.changeState(ServiceState.Stopped, msg)
@@ -293,11 +309,21 @@ class BaseService {
                     ServiceEventPublisher.publishAlert(ServiceAlert.Common(msg))
                 }
                 // stop the service if nothing has bound to it
-                if (restart) startRunner() else {
-                    afterStop?.invoke()
-                    stopSelf()
+                if (!restart && afterStop == null) HotspotSharing.stop()
+                when {
+                    restart -> startRunner()
+                    isHeld -> showHeldTraffic(msg.orEmpty())
+                    else -> {
+                        afterStop?.invoke()
+                        stopSelf()
+                    }
                 }
             }
+        }
+
+        private suspend fun showHeldTraffic(reason: String) {
+            data.notification = KillSwitchNotification(this).also { it.show(reason) }
+            DataStore.isInternetBlocked.set(true)
         }
 
         // networks
@@ -330,6 +356,11 @@ class BaseService {
                 return Service.START_NOT_STICKY
             }
 
+            val previous = ServiceRegistry.baseService
+            if (previous !== this && previous?.isHoldingTraffic == true) {
+                previous.releaseTraffic()
+                (previous as Service).stopSelf()
+            }
             ServiceRegistry.baseService = this
 
             val data = data
@@ -383,6 +414,7 @@ class BaseService {
 
                     startProcesses()
                     data.changeState(ServiceState.Connected)
+                    HotspotSharing.onServiceConnected()
                     OpenConnectAuthWatcher.start(this@Interface)
                     OpenVPNAuthWatcher.start(this@Interface)
                     TailscaleNotificationWatcher.start(this@Interface)

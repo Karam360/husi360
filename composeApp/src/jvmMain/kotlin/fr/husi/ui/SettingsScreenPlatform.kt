@@ -31,6 +31,8 @@ internal expect fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit)
 
 internal expect fun LazyListScope.platformAppUpdateSettings()
 
+internal expect fun LazyListScope.platformHotspotSettings()
+
 @Composable
 internal expect fun PlatformGeneralOptions(needReload: () -> Unit)
 

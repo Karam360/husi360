@@ -2,6 +2,7 @@ package fr.husi.compose.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import org.koin.compose.koinInject
 import org.koin.mp.KoinPlatformTools
@@ -22,11 +23,23 @@ private object MaterialPlatformThemeApi : PlatformThemeApi {
         isDarkMode: Boolean,
         content: @Composable () -> Unit,
     ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            content = content,
-        )
+        QanatMaterialTheme(colorScheme = colorScheme, content = content)
     }
+}
+
+/** Material's theme with Qanat's type, corners and springy motion. */
+@Composable
+internal fun QanatMaterialTheme(
+    colorScheme: ColorScheme,
+    content: @Composable () -> Unit,
+) {
+    MaterialTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        shapes = QanatShapes,
+        typography = qanatTypography(),
+        content = content,
+    )
 }
 
 internal fun standardPlatformThemeApi(): PlatformThemeApi = MaterialPlatformThemeApi

@@ -27,6 +27,7 @@ import fr.husi.resources.themes_orange
 import fr.husi.resources.themes_pink
 import fr.husi.resources.themes_pink_ssr
 import fr.husi.resources.themes_purple
+import fr.husi.resources.themes_qanat
 import fr.husi.resources.themes_red
 import fr.husi.resources.themes_teal
 import fr.husi.resources.themes_yellow
@@ -54,6 +55,9 @@ const val GREY = 19
 const val BLUE_GREY = 20
 const val BLACK = 21
 const val DYNAMIC = 22
+
+/** Qanat's own colours, the default. */
+const val QANAT = 23
 
 
 val themes = listOf(
@@ -111,13 +115,23 @@ fun AppTheme(
             GREY -> if (isDarkMode) Grey.darkScheme else Grey.lightScheme
             BLUE_GREY -> if (isDarkMode) BlueGrey.darkScheme else BlueGrey.lightScheme
             BLACK -> if (isDarkMode) Black.darkScheme else Black.lightScheme
+            QANAT -> if (isDarkMode) Qanat.darkScheme else Qanat.lightScheme
             DYNAMIC -> dynamicScheme ?: if (isDarkMode) Red.darkScheme else Red.lightScheme
             else -> dynamicScheme ?: if (isDarkMode) Red.darkScheme else Red.lightScheme
         }
     }
 
+    val accentColors = remember(appTheme, isDarkMode, colorScheme) {
+        when {
+            appTheme != QANAT -> AccentColors(colorScheme.primary, colorScheme.onPrimary)
+            isDarkMode -> AccentColors(Qanat.accentDark, Qanat.onAccent)
+            else -> AccentColors(Qanat.accentLight, Qanat.onAccent)
+        }
+    }
+
     CompositionLocalProvider(
         LocalAppDarkMode provides isDarkMode,
+        LocalAccentColors provides accentColors,
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         currentPlatformThemeApi().ApplyTheme(
@@ -151,5 +165,6 @@ fun themeString(theme: Int): StringResource = when (theme) {
     BLUE_GREY -> Res.string.themes_blue_grey
     BLACK -> Res.string.themes_black
     DYNAMIC -> Res.string.themes_dynamic
+    QANAT -> Res.string.themes_qanat
     else -> error("Unknown theme $theme")
 }

@@ -366,7 +366,7 @@ private fun DraggableSwipeableItemScope<GroupItemUiState>.GroupCard(
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(4.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

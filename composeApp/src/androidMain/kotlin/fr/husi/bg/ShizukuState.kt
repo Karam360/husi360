@@ -9,6 +9,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 import kotlin.time.Duration.Companion.minutes
 
+internal const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
 internal object ShizukuState {
 
     val availability: StateFlow<ShizukuAvailability>
@@ -74,8 +76,6 @@ internal object ShizukuState {
         }.getOrDefault(false)
         return if (granted) ShizukuAvailability.Granted else ShizukuAvailability.NotGranted
     }
-
-    private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
     private fun isShizukuInstalled(): Boolean {
         val packageManager = resolveAndroidRepository().context.packageManager

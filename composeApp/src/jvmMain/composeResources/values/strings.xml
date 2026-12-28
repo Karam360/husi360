@@ -632,4 +632,5 @@
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>
     </plurals>
+    <string name="hotspot_sharing">Hotspot sharing</string>
 </resources>

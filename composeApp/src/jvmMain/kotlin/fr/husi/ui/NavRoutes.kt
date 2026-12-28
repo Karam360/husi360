@@ -19,6 +19,7 @@ sealed class NavRoutes : NavKey {
                         subclass(Groups::class, Groups.serializer())
                         subclass(Route::class, Route.serializer())
                         subclass(Settings::class, Settings.serializer())
+                        subclass(AdvancedSettings::class, AdvancedSettings.serializer())
                         subclass(SettingsPage::class, SettingsPage.serializer())
                         subclass(Plugin::class, Plugin.serializer())
                         subclass(Log::class, Log.serializer())
@@ -66,6 +67,9 @@ sealed class NavRoutes : NavKey {
     data object Settings : NavRoutes()
 
     @Serializable
+    data object AdvancedSettings : NavRoutes()
+
+    @Serializable
     data class SettingsPage(val kind: Kind) : NavRoutes() {
         @Serializable
         enum class Kind {
@@ -78,6 +82,7 @@ sealed class NavRoutes : NavKey {
             Misc,
             Ntp,
             AppUpdate,
+            Hotspot,
         }
     }
 

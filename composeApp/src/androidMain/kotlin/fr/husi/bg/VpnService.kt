@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import fr.husi.Key
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
+import fr.husi.database.preference.setBlocking
+import fr.husi.fmt.ConfigMetadata
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.RuleApps
 import fr.husi.fmt.SingBoxOptions
@@ -20,10 +22,10 @@ import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineIgnoringComments
+import fr.husi.lib.R
 import fr.husi.repository.resolveAndroidRepository
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
-import fr.husi.resources.app_name
 import fr.husi.resources.reboot_required
 import fr.husi.utils.Subnet
 import kotlinx.coroutines.runBlocking
@@ -50,15 +52,24 @@ class VpnService : BaseVpnService(),
 
     var conn: ParcelFileDescriptor? = null
 
-    private var metered = false
-    private var defaultSessionName = ""
+    /** The kill switch: a VPN without a core behind it, until the next one or until released. */
+    @Volatile
+    private var heldTun: ParcelFileDescriptor? = null
+
+    /** Of [conn] or [heldTun]. */
+    private var tunSettings: TunSettings? = null
+
+    /** Whether the user expects a VPN: it was up, and they have not turned it off since. */
+    @Volatile
+    private var isArmed = false
 
     override var upstreamInterfaceName: String? = null
 
     override suspend fun startProcesses() {
         ServiceRegistry.vpnService = this
-        defaultSessionName = resolveRepository().getString(Res.string.app_name)
         super.startProcesses() // launch proxy instance
+        isArmed = true
+        DataStore.isKillSwitchArmed.set(true)
     }
 
     override var wakeLock: PowerManager.WakeLock? = null
@@ -86,8 +97,11 @@ class VpnService : BaseVpnService(),
         ServiceNotification(this, profileName, "service-vpn")
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null) {
-            if (data.state == ServiceState.Stopped) {
+        val isKillSwitchOn = DataStore.killSwitch.getBlocking()
+        val isRecovering = isKillSwitchOn && data.state == ServiceState.Stopped && !isHoldingTraffic &&
+                DataStore.isKillSwitchArmed.getBlocking()
+        if (intent == null && !isRecovering) {
+            if (data.state == ServiceState.Stopped && !isHoldingTraffic) {
                 clearStaleForegroundState(startId)
             }
             return START_NOT_STICKY
@@ -95,7 +109,19 @@ class VpnService : BaseVpnService(),
         if (DataStore.serviceMode.getBlocking() == Key.MODE_VPN) {
             if (prepare(this) != null) {
                 VpnRequestNotification.request(this)
-            } else return super<BaseService.Interface>.onStartCommand(intent, flags, startId)
+            } else {
+                if (isRecovering) {
+                    // Android ended the process while the VPN was up, and apps are online without it.
+                    isArmed = true
+                    holdTraffic()
+                }
+                super<BaseService.Interface>.onStartCommand(
+                    intent ?: Intent(this, javaClass),
+                    flags,
+                    startId,
+                )
+                return if (isKillSwitchOn) START_STICKY else START_NOT_STICKY
+            }
         }
         stopRunner()
         return START_NOT_STICKY
@@ -108,183 +134,246 @@ class VpnService : BaseVpnService(),
     }
 
     fun startVpn(): Int {
-        // address & route & MTU ...... use GUI config
-        val sessionName = DataStore.vpnSessionName.getBlocking().trim().blankAsNull()
-            ?: defaultSessionName
-        val builder = Builder().setConfigureIntent(resolveAndroidRepository().configureIntent(this))
-            .setSession(sessionName)
-            .setMtu(DataStore.mtu.getBlocking())
-        val networkStrategy = DataStore.networkStrategy.getBlocking()
+        val settings = currentSettings(checkNotNull(data.proxy).metadata)
+        val held = heldTun
+        val tun = if (held != null && settings == tunSettings) {
+            held
+        } else {
+            establish(settings) ?: throw NullConnectionException()
+        }
+        conn = tun
+        tunSettings = settings
+        if (held !== tun) held?.close()
+        forgetHeldTun()
+        return tun.fd
+    }
 
-        when (networkStrategy) {
+    override val isHoldingTraffic: Boolean
+        get() = heldTun != null
+
+    /**
+     * Keeps the VPN of a core that is gone. Nothing reads from it any more, so what enters it is
+     * lost. The next core takes the same one over when it can: replacing a VPN leaves its apps
+     * without one for a few milliseconds.
+     */
+    override fun holdTraffic(): Boolean {
+        if (!isArmed || !DataStore.killSwitch.getBlocking()) return false
+        if (heldTun != null && conn == null) return true
+        val running = conn
+        if (running != null) {
+            heldTun = running
+            conn = null
+            return true
+        }
+        return try {
+            val settings = currentSettings(metadata = null)
+            heldTun = establish(settings)
+            tunSettings = settings
+            isHoldingTraffic
+        } catch (e: Exception) {
+            Logs.e("block the internet after the VPN dropped", e)
+            false
+        }
+    }
+
+    override fun releaseTraffic() {
+        isArmed = false
+        heldTun?.close()
+        forgetHeldTun()
+        DataStore.isKillSwitchArmed.setBlocking(false)
+    }
+
+    private fun forgetHeldTun() {
+        if (heldTun == null) return
+        heldTun = null
+        DataStore.isInternetBlocked.setBlocking(false)
+    }
+
+    /** Which apps go into the VPN: all but [packages], or none but [packages]. */
+    private data class AppFilter(val isExcluding: Boolean, val packages: Set<String>)
+
+    /** All that Android is told about a VPN. */
+    private data class TunSettings(
+        val sessionName: String,
+        val mtu: Int,
+        val networkStrategy: String,
+        val isLanOutside: Boolean,
+        val fakeDnsRange4: String?,
+        val fakeDnsRange6: String?,
+        val appFilter: AppFilter?,
+        val httpProxyPort: Int?,
+        val httpProxyBypass: List<String>,
+        val isMetered: Boolean,
+        val isBypassAllowed: Boolean,
+    )
+
+    // address & route & MTU ...... use GUI config
+    private fun currentSettings(metadata: ConfigMetadata?): TunSettings {
+        val hasHttpProxy = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DataStore.appendHttpProxy.getBlocking() &&
+                DataStore.inboundUsername.getBlocking().isEmpty() && DataStore.inboundPassword.getBlocking().isEmpty()
+        return TunSettings(
+            sessionName = DataStore.vpnSessionName.getBlocking().trim().blankAsNull()
+                ?: getString(R.string.app_name),
+            mtu = DataStore.mtu.getBlocking(),
+            networkStrategy = DataStore.networkStrategy.getBlocking(),
+            isLanOutside = DataStore.bypassLan.getBlocking(),
+            fakeDnsRange4 = DataStore.fakeDNSRange4.getBlocking().blankAsNull(),
+            fakeDnsRange6 = DataStore.fakeDNSRange6.getBlocking().blankAsNull(),
+            appFilter = currentAppFilter(metadata),
+            httpProxyPort = if (hasHttpProxy) DataStore.mixedPort.getBlocking() else null,
+            httpProxyBypass = DataStore.httpProxyBypass.getBlocking().listByLineIgnoringComments(),
+            isMetered = DataStore.meteredNetwork.getBlocking(),
+            isBypassAllowed = DataStore.allowAppsBypassVpn.getBlocking(),
+        )
+    }
+
+    private fun establish(settings: TunSettings): ParcelFileDescriptor? {
+        val builder = Builder().setConfigureIntent(resolveAndroidRepository().configureIntent(this))
+            .setSession(settings.sessionName)
+            .setMtu(settings.mtu)
+        builder.addNetwork(settings)
+        if (settings.appFilter != null) builder.addAppFilter(settings.appFilter)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            builder.setMetered(settings.isMetered)
+            if (settings.httpProxyPort != null) {
+                builder.setHttpProxy(
+                    ProxyInfo.buildDirectProxy(LOCALHOST4, settings.httpProxyPort, settings.httpProxyBypass),
+                )
+            }
+        }
+        if (settings.isBypassAllowed) builder.allowBypass()
+        return builder.establish()
+    }
+
+    private fun Builder.addNetwork(settings: TunSettings) {
+        when (settings.networkStrategy) {
             SingBoxOptions.STRATEGY_IPV4_ONLY -> {
-                builder.addAddress(PRIVATE_VLAN4_CLIENT, 30)
-                builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
+                addAddress(PRIVATE_VLAN4_CLIENT, 30)
+                addDnsServer(PRIVATE_VLAN4_ROUTER)
             }
 
             SingBoxOptions.STRATEGY_IPV6_ONLY -> {
-                builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
-                builder.addDnsServer(PRIVATE_VLAN6_ROUTER)
+                addAddress(PRIVATE_VLAN6_CLIENT, 126)
+                addDnsServer(PRIVATE_VLAN6_ROUTER)
             }
 
             else -> {
-                builder.addAddress(PRIVATE_VLAN4_CLIENT, 30)
-                builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
+                addAddress(PRIVATE_VLAN4_CLIENT, 30)
+                addAddress(PRIVATE_VLAN6_CLIENT, 126)
 
-                builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
-                builder.addDnsServer(PRIVATE_VLAN6_ROUTER)
+                addDnsServer(PRIVATE_VLAN4_ROUTER)
+                addDnsServer(PRIVATE_VLAN6_ROUTER)
             }
         }
 
-        // route
-        if (DataStore.bypassLan.getBlocking()) {
+        if (settings.isLanOutside) {
             for (cidr in privateRoutes) {
                 val address = cidr.substringBefore("/")
                 val prefixLength = cidr.substringAfter("/").toInt()
-                builder.addRoute(address, prefixLength)
+                addRoute(address, prefixLength)
             }
-            val fakeDNSRange4 by lazy {
-                DataStore.fakeDNSRange4.getBlocking().blankAsNull()?.let {
-                    Subnet.fromString(it)
-                }
-            }
-            val fakeDNSRange6 by lazy {
-                DataStore.fakeDNSRange6.getBlocking().blankAsNull()?.let {
-                    Subnet.fromString(it)
-                }
-            }
-            when (networkStrategy) {
+            val fakeDNSRange4 by lazy { settings.fakeDnsRange4?.let { Subnet.fromString(it) } }
+            val fakeDNSRange6 by lazy { settings.fakeDnsRange6?.let { Subnet.fromString(it) } }
+            when (settings.networkStrategy) {
                 SingBoxOptions.STRATEGY_IPV4_ONLY -> {
-                    builder.addRoute(PRIVATE_VLAN4_ROUTER, 32)
+                    addRoute(PRIVATE_VLAN4_ROUTER, 32)
                     fakeDNSRange4?.let {
-                        builder.addRoute(it.address.hostAddress!!, it.prefixSize)
+                        addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
                 }
 
                 SingBoxOptions.STRATEGY_IPV6_ONLY -> {
                     // https://issuetracker.google.com/issues/149636790
-                    builder.addRoute("2000::", 3)
+                    addRoute("2000::", 3)
                     fakeDNSRange6?.let {
-                        builder.addRoute(it.address.hostAddress!!, it.prefixSize)
+                        addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
                 }
 
                 else -> {
-                    builder.addRoute(PRIVATE_VLAN4_ROUTER, 32)
+                    addRoute(PRIVATE_VLAN4_ROUTER, 32)
                     fakeDNSRange4?.let {
-                        builder.addRoute(it.address.hostAddress!!, it.prefixSize)
+                        addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
                     fakeDNSRange6?.let {
-                        builder.addRoute(it.address.hostAddress!!, it.prefixSize)
+                        addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
-                    builder.addRoute("2000::", 3)
+                    addRoute("2000::", 3)
                 }
             }
         } else {
-            when (networkStrategy) {
+            when (settings.networkStrategy) {
                 SingBoxOptions.STRATEGY_IPV4_ONLY -> {
-                    builder.addRoute("0.0.0.0", 0)
+                    addRoute("0.0.0.0", 0)
                 }
 
                 SingBoxOptions.STRATEGY_IPV6_ONLY -> {
-                    builder.addRoute("::", 0)
+                    addRoute("::", 0)
                 }
 
                 else -> {
-                    builder.addRoute("0.0.0.0", 0)
-                    builder.addRoute("::", 0)
+                    addRoute("0.0.0.0", 0)
+                    addRoute("::", 0)
                 }
             }
         }
+    }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(metered)
-
-        // app route
-        val packageName = packageName
+    private fun currentAppFilter(metadata: ConfigMetadata?): AppFilter? {
         val proxyApps = DataStore.proxyApps.getBlocking()
-        val metadata = data.proxy!!.metadata
-        val needBypassRootUid = metadata.trafficProfiles.any {
+        val needBypassRootUid = metadata?.trafficProfiles.orEmpty().any {
             it.hysteriaBean?.protocol == HysteriaBean.PROTOCOL_FAKETCP
         }
+        if (!proxyApps && !needBypassRootUid) return null
 
-        if (proxyApps || needBypassRootUid) {
-            val allApps by lazy {
-                packageManager.getInstalledPackages(PackageManager.GET_PERMISSIONS).filter {
-                    when (it.packageName) {
-                        packageName -> false
-                        "android" -> true
-                        else -> it.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
-                    }
-                }.map { it.packageName }
-            }
-            val selectedApps = DataStore.packages.getBlocking().filterTo(HashSet()) { it.isNotBlank() }
-            val bypassMode = DataStore.bypassMode.getBlocking()
-            // Excluding the root uid is only possible through an allow list.
-            val bypass = proxyApps && bypassMode && !needBypassRootUid
-            val individual = when {
-                !proxyApps -> allApps
-                bypassMode && needBypassRootUid -> allApps - selectedApps
-                else -> selectedApps
-            }.toMutableSet()
-
-            // Rules matching an app only work if that app's traffic enters the VPN.
-            val ruleApps = resolveRuleApps(metadata.ruleApps) { allApps }
-            if (bypass) {
-                individual.removeAll(ruleApps)
-            } else {
-                individual.addAll(ruleApps)
-            }
-
-            val added = mutableListOf<String>()
-
-            individual.apply {
-                // Allow husi itself using VPN.
-                remove(packageName)
-                if (!bypass) add(packageName)
-            }.forEach {
-                try {
-                    if (bypass) {
-                        builder.addDisallowedApplication(it)
-                    } else {
-                        builder.addAllowedApplication(it)
-                    }
-                    added.add(it)
-                } catch (ex: PackageManager.NameNotFoundException) {
-                    Logs.w(ex)
+        val allApps by lazy {
+            packageManager.getInstalledPackages(PackageManager.GET_PERMISSIONS).filter {
+                when (it.packageName) {
+                    packageName -> false
+                    "android" -> true
+                    else -> it.requestedPermissions?.contains(Manifest.permission.INTERNET) == true
                 }
+            }.map { it.packageName }
+        }
+        val selectedApps = DataStore.packages.getBlocking().filterTo(HashSet()) { it.isNotBlank() }
+        val bypassMode = DataStore.bypassMode.getBlocking()
+        // Excluding the root uid is only possible through an allow list.
+        val bypass = proxyApps && bypassMode && !needBypassRootUid
+        val individual = when {
+            !proxyApps -> allApps
+            bypassMode && needBypassRootUid -> allApps - selectedApps
+            else -> selectedApps
+        }.toMutableSet()
+
+        // Rules matching an app only work if that app's traffic enters the VPN.
+        val ruleApps = metadata?.let { resolveRuleApps(it.ruleApps) { allApps } }.orEmpty()
+        if (bypass) {
+            individual.removeAll(ruleApps)
+        } else {
+            individual.addAll(ruleApps)
+        }
+
+        // Allow husi itself using VPN.
+        individual.remove(packageName)
+        if (!bypass) individual.add(packageName)
+        return AppFilter(isExcluding = bypass, packages = individual)
+    }
+
+    private fun Builder.addAppFilter(filter: AppFilter) {
+        val added = mutableListOf<String>()
+        for (app in filter.packages) {
+            try {
+                if (filter.isExcluding) {
+                    addDisallowedApplication(app)
+                } else {
+                    addAllowedApplication(app)
+                }
+                added.add(app)
+            } catch (ex: PackageManager.NameNotFoundException) {
+                Logs.w(ex)
             }
-
-            if (bypass) {
-                Logs.d("Add bypass: ${added.joinToString(", ")}")
-            } else {
-                Logs.d("Add allow: ${added.joinToString(", ")}")
-            }
         }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DataStore.appendHttpProxy.getBlocking() &&
-            DataStore.inboundUsername.getBlocking().isEmpty() && DataStore.inboundPassword.getBlocking().isEmpty()
-        ) {
-            builder.setHttpProxy(
-                ProxyInfo.buildDirectProxy(
-                    LOCALHOST4,
-                    DataStore.mixedPort.getBlocking(),
-                    DataStore.httpProxyBypass.getBlocking().listByLineIgnoringComments(),
-                ).also {
-                    Logs.d("Appended HTTP info: $it")
-                },
-            )
-        }
-
-        metered = DataStore.meteredNetwork.getBlocking()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) builder.setMetered(metered)
-
-        if (DataStore.allowAppsBypassVpn.getBlocking()) {
-            builder.allowBypass()
-        }
-
-        conn = builder.establish() ?: throw NullConnectionException()
-
-        return conn!!.fd
+        Logs.d("Add ${if (filter.isExcluding) "bypass" else "allow"}: ${added.joinToString(", ")}")
     }
 
     private fun resolveRuleApps(
@@ -312,6 +401,8 @@ class VpnService : BaseVpnService(),
     override fun onDestroy() {
         conn?.close()
         conn = null
+        heldTun?.close()
+        forgetHeldTun()
         super<BaseService.Interface>.onDestroy()
         if (ServiceRegistry.vpnService === this) {
             ServiceRegistry.vpnService = null

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import fr.husi.bg.Executable
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.preferenceGroup
 import fr.husi.database.DataStore
 import fr.husi.database.SagerDatabase
@@ -17,6 +18,7 @@ import fr.husi.resources.apply
 import fr.husi.resources.cag_dns
 import fr.husi.resources.cag_misc
 import fr.husi.resources.general_settings
+import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.inbound_settings
 import fr.husi.resources.need_reload
 import fr.husi.resources.need_restart
@@ -24,11 +26,11 @@ import fr.husi.resources.ntp_category
 import fr.husi.resources.protocol_settings
 import fr.husi.resources.route_options
 import fr.husi.resources.system_daemon
-import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.platformAppUpdateSettings
+import fr.husi.ui.platformHotspotSettings
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -38,7 +40,6 @@ import kotlinx.coroutines.withContext
 fun SettingsPageScreen(
     kind: NavRoutes.SettingsPage.Kind,
     onBackPress: () -> Unit,
-    openAppManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = LocalSnackbarEmitter.current
@@ -86,6 +87,7 @@ fun SettingsPageScreen(
         NavRoutes.SettingsPage.Kind.Misc -> Res.string.cag_misc
         NavRoutes.SettingsPage.Kind.Ntp -> Res.string.ntp_category
         NavRoutes.SettingsPage.Kind.AppUpdate -> Res.string.app_update_settings
+        NavRoutes.SettingsPage.Kind.Hotspot -> Res.string.hotspot_sharing
     }
 
     SettingsPage(title = title, modifier = modifier, onBackPress = onBackPress) {
@@ -94,9 +96,6 @@ fun SettingsPageScreen(
                 GeneralSettingsGroup(
                     needReload = { needReload() },
                     needRestart = { needRestart() },
-                    showMessage = { message ->
-                        snackbar.show(StringOrRes.Direct(message))
-                    },
                 )
             }
             NavRoutes.SettingsPage.Kind.Daemon -> preferenceGroup {
@@ -109,7 +108,6 @@ fun SettingsPageScreen(
             NavRoutes.SettingsPage.Kind.Route -> preferenceGroup {
                 RouteSettingsGroup(
                     needReload = { needReload() },
-                    openAppManager = openAppManager,
                 )
             }
             NavRoutes.SettingsPage.Kind.Protocol -> preferenceGroup {
@@ -139,6 +137,7 @@ fun SettingsPageScreen(
                 )
             }
             NavRoutes.SettingsPage.Kind.AppUpdate -> platformAppUpdateSettings()
+            NavRoutes.SettingsPage.Kind.Hotspot -> platformHotspotSettings()
         }
     }
 }
