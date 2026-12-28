@@ -29,28 +29,42 @@ size 1080x2340 420
 adb shell settings put secure navigation_mode 2 || true
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
 start 8; step seed 6
-dark no; start; shot 01-home-off-light
-tap Connect 0; shot 02-home-connecting; sleep 7
-(for _ in 1 2 3; do curl -s -m 20 -o /dev/null https://speed.cloudflare.com/__down?bytes=1000; done) &
-adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
-shot 03-home-on-light
-tap "This month" 3; shot 04-usage; back
-adb shell input swipe 540 1750 540 500 300; sleep 2; shot 05-connections; back
-tap Settings 3; shot 06-settings
-tap "General Settings" 3 || tap "General settings" 3; shot 07-settings-page; back
-adb shell input swipe 540 1900 540 600 300; sleep 1; shot 08-settings-end
-tap "Hotspot sharing" 3; shot 09-hotspot; back
-tap About 3; shot 10-about; back; back
-dark yes; again; shot 11-home-on-dark
-tap Settings 3; shot 12-settings-dark; back
-step disconnect 4; shot 13-home-off-dark
-adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; dark no; start; shot 14-home-ar
-tap إعدادات 3; shot 15-settings-ar; back
-size 720x1280 320; start; shot 16-home-ar-small
-adb shell cmd locale set-app-locales $app --user 0 --locales en; start; shot 17-home-small
-adb shell settings put system font_scale 1.5; start; shot 18-home-small-largetext
-size 1080x2340 420; start; shot 19-home-largetext; tap Settings 3; shot 20-settings-largetext; back
-adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
+case "${1:-1}" in
+1)
+  dark no; start; shot 01-home-off-light
+  tap Connect 0; shot 02-home-connecting; sleep 7
+  (for _ in 1 2 3; do curl -s -m 20 -o /dev/null https://speed.cloudflare.com/__down?bytes=1000; done) &
+  adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
+  shot 03-home-on-light
+  tap "This month" 3; shot 04-usage; back
+  adb shell input swipe 540 1750 540 500 300; sleep 2; shot 05-connections
+  tap Edit 3; shot 06-profile-editor; back
+  tap More 2; shot 07-connections-menu; back
+  tap Group 3; shot 08-groups; back; back
+  dark yes; again; shot 11-home-on-dark
+  tap Settings 3; shot 12-settings-dark; back
+  step disconnect 4; shot 13-home-off-dark
+  step blocked 2; shot 22-home-blocked-dark
+  dark no; again; shot 23-home-blocked-light
+  ;;
+2)
+  dark no; start
+  tap Settings 3; shot 24-settings
+  tap "App Settings" 3; shot 25-app-settings; back
+  tap "DNS Settings" 3; shot 26-dns; back
+  adb shell input swipe 540 1900 540 600 300; sleep 1; shot 27-settings-end
+  tap "Hotspot sharing" 3; shot 28-hotspot; back
+  tap About 3; shot 29-about; back; back
+  adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; start; shot 14-home-ar
+  tap إعدادات 3; shot 15-settings-ar; back
+  adb shell input swipe 540 1750 540 500 300; sleep 2; shot 30-connections-ar; back
+  size 720x1280 320; start; shot 16-home-ar-small
+  adb shell cmd locale set-app-locales $app --user 0 --locales en; start; shot 17-home-small
+  adb shell settings put system font_scale 1.5; start; shot 18-home-small-largetext
+  size 1080x2340 420; start; shot 19-home-largetext; tap Settings 3; shot 20-settings-largetext; back
+  adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
+  ;;
+esac
 echo "=== crashes"
 adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|QanatLook" | cut -c1-300 | head -60
 for picture in $out/*.png; do

@@ -95,6 +95,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -103,4 +107,4 @@ jobs:
           path: apk
       - run: sudo apt-get install -y microsocks imagemagick >/dev/null
       - run: .e2e/boot.sh 34
-      - run: .e2e/look.sh
+      - run: .e2e/look.sh ${{ matrix.part }}

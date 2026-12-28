@@ -30,6 +30,7 @@ class LookReceiver : BroadcastReceiver() {
             runCatching {
                 when (step) {
                     "seed" -> seed()
+                    "blocked" -> DataStore.isInternetBlocked.set(true)
                     "connect" -> resolveAndroidRepository().startService()
                     "disconnect" -> resolveAndroidRepository().stopService()
                 }
