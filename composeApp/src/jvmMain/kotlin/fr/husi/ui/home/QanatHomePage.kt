@@ -178,7 +178,7 @@ private fun PageLayout(
         modifier = modifier,
         content = {
             Box { header() }
-            Box(contentAlignment = Alignment.Center) { mark() }
+            Box(Modifier.padding(bottom = 8.dp), contentAlignment = Alignment.Center) { mark() }
             Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
         },
     ) { measurables, constraints ->

@@ -2,7 +2,7 @@
 
 Shares Qanat's connection with the devices on the phone's own hotspot, with the computer on its USB
 cable, or with both, without root. It is off until the user turns it on, with the button on the home
-page or under **Settings > Hotspot sharing**, and it never starts by itself.
+page or under **Settings > Hotspot and USB**, and it never starts by itself.
 
 The way in was found by [Shizzi](https://github.com/carlelieser/shizzi) (MIT). Its control of
 Android's tethering is reused in `PrivilegedTethering.kt`; the rest differs, because Qanat already
@@ -44,6 +44,8 @@ phone's own connection, until the hotspot goes off.
 - Devices get IPv4 only, see `HotspotNetwork`.
 - Sharing turns off all tethering when it ends, because whatever stayed on would bypass Qanat.
 - USB sharing needs a computer on the cable. Android refuses it on a charger.
+- On some phones, starting USB sharing restarts Android's debugging service, which ends a Shizuku that
+  was started from a computer or over wireless debugging. Sharing goes on, and ends with the cable.
 - Bluetooth and Ethernet tethering go through Qanat when they are turned on in Android's
   settings while sharing is on. Those already on when sharing starts are turned off.
 - If Android kills the `:bg` process, the helper turns the hotspot off, but devices can reach the
