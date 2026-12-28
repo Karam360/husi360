@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Runs the app on an emulator with sample data and prints pictures of its screens into the log.
+set -uo pipefail
+app=io.github.karam360.qanat.looktest
+out=out; mkdir -p $out
+microsocks -i 127.0.0.1 -p 1080 >/dev/null 2>&1 &
+size() { adb shell wm size "$1"; adb shell wm density "$2"; }
+step() { adb shell am broadcast -n "$app/fr.husi.ui.home.LookReceiver" --es step "$1" >/dev/null; sleep "${2:-3}"; }
+start() { adb shell am force-stop $app; adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${1:-6}"; }
+again() { adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${1:-3}"; }
+shot() { adb exec-out screencap -p > "$out/$1.png"; echo "shot $1"; }
+back() { adb shell input keyevent BACK; sleep 1; }
+tap() {
+  for _ in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml $out/ui.xml >/dev/null 2>&1
+    local at; at=$(python3 .e2e/find.py $out/ui.xml "$1") && { adb shell input tap $at; sleep "${2:-2}"; return 0; }
+    sleep 1
+  done
+  echo "no '$1' on screen"; return 1
+}
+dark() { adb shell cmd uimode night "$1" >/dev/null; sleep 3; }
+
+adb install -r -g apk/qanat-look.apk
+adb shell cmd appops set $app ACTIVATE_VPN allow
+adb shell svc power stayon true; adb shell wm dismiss-keyguard
+adb shell settings put system screen_off_timeout 1800000
+size 1080x2340 420
+adb shell settings put secure navigation_mode 2 || true
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1
+start 8; step seed 6
+dark no; start; shot 01-home-off-light
+tap Connect 0; shot 02-home-connecting; sleep 7
+(for _ in 1 2 3; do curl -s -m 20 -o /dev/null https://speed.cloudflare.com/__down?bytes=1000; done) &
+adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null 2>&1; sleep 4; again 4
+shot 03-home-on-light
+tap "This month" 3; shot 04-usage; back
+adb shell input swipe 540 1750 540 500 300; sleep 2; shot 05-connections; back
+tap Settings 3; shot 06-settings
+tap "General Settings" 3 || tap "General settings" 3; shot 07-settings-page; back
+adb shell input swipe 540 1900 540 600 300; sleep 1; shot 08-settings-end
+tap "Hotspot sharing" 3; shot 09-hotspot; back
+tap About 3; shot 10-about; back; back
+dark yes; again; shot 11-home-on-dark
+tap Settings 3; shot 12-settings-dark; back
+step disconnect 4; shot 13-home-off-dark
+adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; dark no; start; shot 14-home-ar
+tap إعدادات 3; shot 15-settings-ar; back
+size 720x1280 320; start; shot 16-home-ar-small
+adb shell cmd locale set-app-locales $app --user 0 --locales en; start; shot 17-home-small
+adb shell settings put system font_scale 1.5; start; shot 18-home-small-largetext
+size 1080x2340 420; start; shot 19-home-largetext; tap Settings 3; shot 20-settings-largetext; back
+adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
+echo "=== crashes"
+adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|QanatLook" | cut -c1-300 | head -60
+for picture in $out/*.png; do
+  echo "PICTURE $(basename "$picture" .png)"
+  convert "$picture" -resize 540x -quality 82 jpg:- | base64 -w 8000
+done
+echo "END PICTURES"
