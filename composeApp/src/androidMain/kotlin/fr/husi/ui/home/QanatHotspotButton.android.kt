@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.husi.bg.hotspot.HotspotPhase
 import fr.husi.bg.hotspot.HotspotSharing
+import fr.husi.bg.hotspot.SharingMethod
+import fr.husi.bg.hotspot.isActive
 import fr.husi.bg.hotspot.message
 import fr.husi.bg.hotspot.rememberHotspotControl
 import fr.husi.compose.theme.raisedSurface
@@ -36,14 +38,15 @@ import org.jetbrains.compose.resources.vectorResource
 actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
     if (!HotspotSharing.mayBeSupported) return
     val control = rememberHotspotControl()
-    val label = when (control.status.phase) {
+    val phase = control.status[SharingMethod.Hotspot]
+    val label = when (phase) {
         HotspotPhase.Off -> Res.string.hotspot_start
         HotspotPhase.Starting -> Res.string.hotspot_starting
         HotspotPhase.On -> Res.string.hotspot_stop
         HotspotPhase.Stopping -> Res.string.hotspot_stopping
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val contentColor = if (control.isSharing) {
+    val contentColor = if (phase.isActive) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
         MaterialTheme.colorScheme.onSurface
@@ -53,7 +56,7 @@ actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .raisedSurface(
-                fill = if (control.isSharing) {
+                fill = if (phase.isActive) {
                     MaterialTheme.colorScheme.secondaryContainer
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerLow
@@ -63,11 +66,11 @@ actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
-                enabled = control.isKnown && control.status.phase != HotspotPhase.Stopping,
+                enabled = control.isKnown && phase != HotspotPhase.Stopping,
                 onClick = {
                     when {
-                        control.isSharing -> control.setSharing(false)
-                        control.canStart -> control.setSharing(true)
+                        phase.isActive -> control.setSharing(SharingMethod.Hotspot, false)
+                        control.canStart(SharingMethod.Hotspot) -> control.setSharing(SharingMethod.Hotspot, true)
                         else -> onOpenHotspotPage()
                     }
                 },

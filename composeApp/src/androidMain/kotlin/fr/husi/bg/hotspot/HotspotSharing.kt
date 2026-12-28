@@ -19,11 +19,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,11 +39,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Shares Qanat's connection over the phone's hotspot. Lives in the service process, next to the
+ * Shares Qanat's connection over the phone's hotspot and its USB cable. Lives in the service process, next to the
  * core that carries the traffic.
  *
- * Sharing lasts as long as the service: reconnecting or switching servers keeps the hotspot on,
- * with its devices waiting offline in between, and stopping Qanat turns it off.
+ * Sharing lasts as long as the service: reconnecting or switching servers keeps it on, with the
+ * devices waiting offline in between, and stopping Qanat turns it off.
  */
 object HotspotSharing {
 
@@ -64,7 +66,7 @@ object HotspotSharing {
     @Volatile
     private var leftover: HotspotSession? = null
 
-    fun start() {
+    fun start(method: SharingMethod) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             status.value = HotspotStatus(problem = HotspotProblem.NotSupported)
             return
@@ -73,17 +75,36 @@ object HotspotSharing {
             status.value = HotspotStatus(problem = HotspotProblem.NotConnected)
             return
         }
+        if (method == SharingMethod.Usb && !resolveAndroidRepository().context.isUsbConnected()) {
+            status.update { it.copy(problem = HotspotProblem.UsbNotConnected, detail = null) }
+            return
+        }
         synchronized(lock) {
-            if (job?.isCompleted == false) return
-            status.value = HotspotStatus(HotspotPhase.Starting)
-            job = scope.launch { run() }
+            if (job?.isCompleted == false) {
+                if (job?.isActive == true && status.value[method] == HotspotPhase.Off) {
+                    session?.request(method, HotspotPhase.Starting)
+                }
+                return
+            }
+            status.value = HotspotStatus().with(HotspotPhase.Starting, method)
+            val created = HotspotSession(status)
+            session = created
+            job = scope.launch { run(created, method) }
         }
     }
 
-    fun stop() {
+    /** Stops one method. Without [method], or when it is the last one, sharing ends. */
+    fun stop(method: SharingMethod? = null) {
         synchronized(lock) {
             if (job?.isActive != true) return
-            status.value = HotspotStatus(HotspotPhase.Stopping)
+            if (method != null) {
+                if (!status.value[method].isActive) return
+                if (status.value.activeMethods.size > 1) {
+                    session?.request(method, HotspotPhase.Stopping)
+                    return
+                }
+            }
+            status.update { it.stoppingAll() }
             job?.cancel()
         }
     }
@@ -94,12 +115,10 @@ object HotspotSharing {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun run() {
-        val current = HotspotSession(status)
-        session = current
+    private suspend fun run(current: HotspotSession, method: SharingMethod) {
         var ending: HotspotException? = null
         try {
-            current.share(leftover)
+            current.share(method, leftover)
         } catch (_: CancellationException) {
             // Turned off.
         } catch (e: Exception) {
@@ -107,12 +126,12 @@ object HotspotSharing {
             ending = e as? HotspotException ?: HotspotException(HotspotProblem.Unknown, e.readableMessage)
         }
         withContext(NonCancellable) {
-            status.value = HotspotStatus(HotspotPhase.Stopping)
+            status.update { it.stoppingAll() }
             val isHotspotOff = current.turnHotspotOff()
             session = null
             if (isHotspotOff) current.release() else keepUntilHotspotIsOff(current)
             val problem = if (isHotspotOff) ending?.problem else HotspotProblem.HotspotLeftOn
-            status.value = HotspotStatus(HotspotPhase.Off, problem, ending?.message)
+            status.value = HotspotStatus(problem = problem, detail = ending?.message)
             if (problem == HotspotProblem.HotspotLeftOn) HotspotNotifier.post(problem)
         }
     }
@@ -125,6 +144,9 @@ object HotspotSharing {
             abandoned.release()
         }
     }
+
+    private fun HotspotStatus.stoppingAll() =
+        with(HotspotPhase.Stopping, *activeMethods.toTypedArray()).copy(problem = null, detail = null)
 }
 
 @RequiresApi(Build.VERSION_CODES.R)
@@ -133,14 +155,17 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     private companion object {
         val NETWORK_TIMEOUT = 10.seconds
         val ROUTE_TIMEOUT = 15.seconds
+        val RESTART_PATIENCE = 5.seconds
         val POLL_INTERVAL = 200.milliseconds
     }
 
     private val repository = resolveAndroidRepository()
     private val connectivity = repository.connectivity
     private val monitor = TetheringMonitor(repository.context)
-    private val helperGone = CompletableDeferred<Unit>()
-    private val helper = HotspotHelperClient(onHelperGone = { helperGone.complete(Unit) })
+    private val requests = Channel<Pair<SharingMethod, HotspotPhase>>(Channel.UNLIMITED)
+
+    private val helpers = MutableStateFlow(HotspotHelperClient())
+    private val helper get() = helpers.value
 
     /** The network that tethered devices use belongs to whoever holds this, so to this process. */
     private val owner = Binder()
@@ -163,7 +188,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
      *
      * [leftover] is an earlier session whose hotspot may still be on.
      */
-    suspend fun share(leftover: HotspotSession?): Unit = coroutineScope {
+    suspend fun share(method: SharingMethod, leftover: HotspotSession?): Unit = coroutineScope {
         val tethering = monitor.states.stateIn(this)
 
         helper.connect()
@@ -178,38 +203,107 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         // Before any device can connect, so that none is ever routed into a dead end.
         attachToCore()
 
-        startHotspot(tethering)
+        startFirst(method, tethering)
         val routes = tethering.map { it.routeVia(sharedNetwork) }.distinctUntilChanged()
         withTimeoutOrNull(ROUTE_TIMEOUT) { routes.first { it == HotspotRoute.ThroughQanat } }
             ?: throw tethering.value.let { state ->
-                // Some phones say that the hotspot started and then fail to bring it up.
-                val isHotspotOff = state.tetheredTypes.isEmpty()
+                // Some phones say that tethering started and then fail to bring it up.
                 HotspotException(
-                    if (isHotspotOff) HotspotProblem.HotspotNotStarted else HotspotProblem.NotRouted,
+                    if (state.isRunning(method)) HotspotProblem.NotRouted else method.notStarted,
                     "$state",
                 )
             }
 
-        status.value = HotspotStatus(HotspotPhase.On)
+        status.update { it.with(HotspotPhase.On, method) }
         launch {
-            helperGone.await()
-            Logs.w("Shizuku stopped while sharing over the hotspot")
-            status.update { it.copy(problem = HotspotProblem.ShizukuStopped) }
-            HotspotNotifier.post(HotspotProblem.ShizukuStopped)
+            helpers.collectLatest {
+                it.gone.await()
+                Logs.w("Shizuku stopped while sharing over the hotspot")
+                status.update { current -> current.copy(problem = HotspotProblem.ShizukuStopped) }
+                HotspotNotifier.post(HotspotProblem.ShizukuStopped)
+            }
         }
         launch { throw attachFailure.await() }
+        launch {
+            for ([requested, phase] in requests) {
+                if (phase == HotspotPhase.Starting) add(requested, tethering) else remove(requested, tethering)
+            }
+        }
+        launch { watchMethods(tethering) }
         routes.collectLatest { route ->
             delay(route.patience)
-            throw HotspotException(
-                if (route == HotspotRoute.NoHotspot) HotspotProblem.HotspotTurnedOff else HotspotProblem.NotRouted,
-                "$route",
-            )
+            throw HotspotException(HotspotProblem.NotRouted, "$route")
         }
     }
 
-    private suspend fun startHotspot(tethering: StateFlow<TetheringState>) {
+    fun request(method: SharingMethod, phase: HotspotPhase) {
+        status.update { it.with(phase, method).copy(problem = null, detail = null) }
+        val _ = requests.trySend(method to phase)
+    }
+
+    private suspend fun add(method: SharingMethod, tethering: StateFlow<TetheringState>) {
+        val failure = try {
+            // Already on when the user turned it on in Android's settings, and then routed here too.
+            if (!tethering.value.isRunning(method)) liveHelper().start(owner, method, typesToStop = emptySet())
+            val running = withTimeoutOrNull(ROUTE_TIMEOUT) { tethering.first { it.isRunning(method) } }
+            if (running == null) HotspotException(method.notStarted, "${tethering.value}") else null
+        } catch (e: HotspotException) {
+            e
+        } catch (e: RemoteException) {
+            HotspotException(HotspotProblem.ShizukuNotReady, e.readableMessage)
+        }
+        status.update {
+            it.with(if (failure == null) HotspotPhase.On else HotspotPhase.Off, method)
+                .copy(problem = failure?.problem, detail = failure?.message)
+        }
+    }
+
+    private suspend fun remove(method: SharingMethod, tethering: StateFlow<TetheringState>) {
         try {
-            helper.startHotspot(runningTypes = tethering.value.tetheredTypes)
+            method.reportedTypes.filter(tethering.value.tetheredTypes::contains).forEach { liveHelper().stop(it) }
+            status.update { it.with(HotspotPhase.Off, method) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Logs.w("stop sharing over $method", e)
+            status.update { it.with(HotspotPhase.On, method).copy(problem = HotspotProblem.ShizukuStopped) }
+        }
+    }
+
+    /** Notices methods that ended by themselves, like USB when the cable is pulled out. */
+    private suspend fun watchMethods(tethering: StateFlow<TetheringState>) {
+        combine(tethering, status) { state, current ->
+            SharingMethod.entries.filter { current[it] == HotspotPhase.On && !state.isRunning(it) }
+        }.distinctUntilChanged().collectLatest { missing ->
+            if (missing.isEmpty()) return@collectLatest
+            // Android restarts the hotspot by itself now and then.
+            delay(RESTART_PATIENCE)
+            val problem = missing.last().turnedOff
+            if ((status.value.activeMethods - missing.toSet()).isEmpty()) {
+                throw HotspotException(problem, "${tethering.value}")
+            }
+            status.update { it.with(HotspotPhase.Off, *missing.toTypedArray()).copy(problem = problem) }
+        }
+    }
+
+    /** The helper, or a new one when it ended with Shizuku and Shizuku is back. */
+    private suspend fun liveHelper(): HotspotHelperClient {
+        val current = helper
+        if (!current.gone.isCompleted) return current
+        val replacement = HotspotHelperClient()
+        try {
+            replacement.connect()
+        } catch (e: Exception) {
+            replacement.disconnect()
+            throw e
+        }
+        helpers.value = replacement
+        current.disconnect()
+        return replacement
+    }
+
+    private suspend fun startFirst(method: SharingMethod, tethering: StateFlow<TetheringState>) {
+        try {
+            helper.start(owner, method, typesToStop = tethering.value.tetheredTypes)
         } catch (e: RemoteException) {
             // On some phones the hotspot takes Wi-Fi down, and with it a Shizuku that was started
             // over wireless debugging. The hotspot may well be up; whether its devices go through
@@ -268,7 +362,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
             .map { it.tetheredTypes.isEmpty() }
             .distinctUntilChanged()
             .mapLatest { isOff ->
-                if (isOff) delay(HotspotRoute.NoHotspot.patience)
+                if (isOff) delay(RESTART_PATIENCE)
                 isOff
             }
             .first { it }
@@ -291,7 +385,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         if (tryClose(helper, runningTypes)) return true
         if (runningTypes.isEmpty()) return true
         // Shizuku may be back by now, and any helper can turn tethering off.
-        val replacement = HotspotHelperClient(onHelperGone = {})
+        val replacement = HotspotHelperClient()
         return try {
             replacement.connect()
             tryClose(replacement, runningTypes)

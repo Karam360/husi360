@@ -158,6 +158,15 @@ class Application : Application(),
     private fun clearStaleServiceIfNeeded() {
         val activeState = ServiceRegistry.baseService?.data?.state
         if (activeState != null && activeState != ServiceState.Stopped) return
+        if (ServiceRegistry.baseService?.isHoldingTraffic == true) return
+
+        // Whatever blocked the internet ended with the last process.
+        runOnDefaultDispatcher { DataStore.isInternetBlocked.set(false) }
+        if (DataStore.killSwitch.getBlocking() && DataStore.isKillSwitchArmed.getBlocking()) {
+            // The process went down with the VPN and came back for something else than the service.
+            val _ = runCatching { repository.startService() }.onFailure { Logs.w("bring the VPN back", it) }
+            return
+        }
 
         // Qanat: the widget only redraws on a state change, so after Android killed this process
         // it would go on saying "Connected".

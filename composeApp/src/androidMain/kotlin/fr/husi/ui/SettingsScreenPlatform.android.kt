@@ -76,6 +76,8 @@ import fr.husi.resources.vpn_session_name
 import fr.husi.resources.vpn_session_name_summary
 import fr.husi.tasker.TaskerActivity
 import fr.husi.tasker.TaskerReceiver
+import fr.husi.ui.settings.AddTilePreference
+import fr.husi.ui.settings.QuickSettingsTile
 import fr.husi.ui.settings.appUpdateSettings
 import fr.husi.ui.settings.hotspotSettings
 import kotlinx.coroutines.flow.flowOf
@@ -96,6 +98,8 @@ internal actual fun AutoConnectPreference(showMessage: (String) -> Unit) {
         },
         summary = { Text(stringResource(Res.string.auto_connect_summary)) },
     )
+    AddTilePreference(QuickSettingsTile.Vpn)
+    AddTilePreference(QuickSettingsTile.Hotspot)
 }
 
 @Composable

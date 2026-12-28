@@ -54,15 +54,19 @@ import fr.husi.bg.BackendState
 import fr.husi.bg.ServiceState
 import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.SimpleIconButton
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.rememberVpnServiceLauncher
 import fr.husi.compose.theme.LocalAccentColors
 import fr.husi.compose.theme.raisedSurface
 import fr.husi.compose.theme.shimmer
+import fr.husi.database.DataStore
 import fr.husi.ktx.formatBytes
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
 import fr.husi.resources.ic_service_active
+import fr.husi.resources.qanat_blocked
+import fr.husi.resources.qanat_blocked_text
 import fr.husi.resources.qanat_connect
 import fr.husi.resources.qanat_connecting
 import fr.husi.resources.qanat_disconnect
@@ -74,6 +78,7 @@ import fr.husi.resources.qanat_plan
 import fr.husi.resources.qanat_speed
 import fr.husi.resources.qanat_status
 import fr.husi.resources.qanat_status_connected
+import fr.husi.resources.qanat_unblock
 import fr.husi.resources.settings
 import fr.husi.resources.usage_this_month
 import fr.husi.resources.vpn_key
@@ -110,6 +115,9 @@ internal fun QanatHomePage(
 ) {
     val status by BackendState.status.collectAsStateWithLifecycle()
     val state = status.state
+    val isBlockedFlag by DataStore.isInternetBlocked.collectAsStateWithLifecycle()
+    // The kill switch keeps the apps offline until Qanat connects again.
+    val isBlocked = isBlockedFlag && !state.started
     val usage = rememberHomeUsage(isConnected = state.connected)
     val selectedName by remember { selectedConnectionNameFlow() }.collectAsStateWithLifecycle(null)
     var showUsage by remember { mutableStateOf(false) }
@@ -126,15 +134,20 @@ internal fun QanatHomePage(
         Spacer(Modifier.weight(1f))
         QanatMark(
             state = state,
+            isBlocked = isBlocked,
             size = (minHeight * MARK_HEIGHT_SHARE).coerceIn(MarkMinSize, MarkMaxSize),
         )
         Spacer(Modifier.height(20.dp))
         ConnectButton(state)
-        UnderButton(
-            state = state,
-            // The service may have switched to the fallback connection, so its own name wins.
-            connectionName = status.profileName?.takeIf { state.started } ?: selectedName,
-        )
+        if (isBlocked) {
+            BlockedNotice()
+        } else {
+            UnderButton(
+                state = state,
+                // The service may have switched to the fallback connection, so its own name wins.
+                connectionName = status.profileName?.takeIf { state.started } ?: selectedName,
+            )
+        }
         Spacer(Modifier.weight(1f))
         Column(
             modifier = Modifier
@@ -147,7 +160,7 @@ internal fun QanatHomePage(
             QanatHotspotButton(onOpenHotspotPage)
             UsageCard(usage = usage, onClick = { showUsage = true })
         }
-        StatusRow(state = state, usage = usage)
+        StatusRow(state = state, isBlocked = isBlocked, usage = usage)
     }
 
     if (showUsage) {
@@ -175,13 +188,13 @@ private fun HomeHeader(onOpenSettings: () -> Unit) {
 
 /** Qanat's mark: faint while off, a moving light while connecting, and the accent colour when on. */
 @Composable
-private fun QanatMark(state: ServiceState, size: Dp) {
+private fun QanatMark(state: ServiceState, isBlocked: Boolean, size: Dp) {
     val isConnected = state == ServiceState.Connected
     val tint by animateColorAsState(
-        targetValue = if (isConnected) {
-            LocalAccentColors.current.accent
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = INACTIVE_MARK_ALPHA)
+        targetValue = when {
+            isConnected -> LocalAccentColors.current.accent
+            isBlocked -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = INACTIVE_MARK_ALPHA)
         },
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
         label = "markTint",
@@ -276,6 +289,25 @@ private fun UnderButton(state: ServiceState, connectionName: String?) {
         }
         RiseIn(isVisible = state != ServiceState.Connecting) {
             ConnectionName(name = connectionName, isConnected = state == ServiceState.Connected)
+        }
+    }
+}
+
+/** Shown while the kill switch keeps the apps offline: what happened, and the way out. */
+@Composable
+private fun BlockedNotice() {
+    Column(
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(Res.string.qanat_blocked_text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = { resolveRepository().stopService() }) {
+            Text(stringResource(Res.string.qanat_unblock))
         }
     }
 }
@@ -395,13 +427,14 @@ private fun UsageFigure(
 
 /** The last line of the page: the state in one word and, while connected, the speed. */
 @Composable
-private fun StatusRow(state: ServiceState, usage: HomeUsage) {
+private fun StatusRow(state: ServiceState, isBlocked: Boolean, usage: HomeUsage) {
     val word = stringResource(
         when (state) {
             ServiceState.Connecting -> Res.string.qanat_connecting
             ServiceState.Connected -> Res.string.qanat_status_connected
             ServiceState.Stopping -> Res.string.qanat_disconnecting
-            ServiceState.Idle, ServiceState.Stopped -> Res.string.qanat_disconnected
+            ServiceState.Idle, ServiceState.Stopped ->
+                if (isBlocked) Res.string.qanat_blocked else Res.string.qanat_disconnected
         },
     ).uppercase()
     val label = stringResource(Res.string.qanat_status).uppercase()

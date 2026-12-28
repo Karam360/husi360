@@ -164,17 +164,16 @@ internal class PrivilegedTethering(private val context: Context) {
         val _ = managerClass.getMethod("stopTethering", Int::class.javaPrimitiveType).invoke(manager, type)
     }
 
-    /** Turns on the user's own hotspot, trying the ways different phones accept one after another. */
-    fun startHotspot() {
-        val attempts = listOf(
-            "hotspot" to { start(isExemptFromEntitlement = true, configuration = null) },
+    /** Turns on tethering, trying the ways different phones accept one after another. */
+    fun start(type: Int) {
+        val attempts = buildList {
+            add("direct" to { start(type, isExemptFromEntitlement = true) })
             // Some builds refuse a request that asks to skip the carrier's check.
-            "with carrier check" to { start(isExemptFromEntitlement = false, configuration = null) },
-            "with 2.4 GHz" to {
-                start(isExemptFromEntitlement = true, configuration = savedConfigurationWith2GHz())
-            },
-            "wifi service" to ::startThroughWifiService,
-        )
+            add("with carrier check" to { start(type, isExemptFromEntitlement = false) })
+            if (type != TetheringType.WIFI) return@buildList
+            add("with 2.4 GHz" to { start(type, isExemptFromEntitlement = true, savedConfigurationWith2GHz()) })
+            add("wifi service" to ::startThroughWifiService)
+        }
         val failures = attempts.map { [name, attempt] ->
             val failure = runCatching(attempt).exceptionOrNull() ?: return
             "$name: ${failure.message ?: failure}"
@@ -182,7 +181,11 @@ internal class PrivilegedTethering(private val context: Context) {
         error(failures.joinToString("; "))
     }
 
-    private fun start(isExemptFromEntitlement: Boolean, configuration: Any?): Unit = unwrapReflection {
+    private fun start(
+        type: Int,
+        isExemptFromEntitlement: Boolean,
+        configuration: Any? = null,
+    ): Unit = unwrapReflection {
         val started = CompletableFuture<Unit>()
         val callbackClass = Class.forName(START_CALLBACK)
         val callback = Proxy.newProxyInstance(callbackClass.classLoader, arrayOf(callbackClass)) { self, method, args ->
@@ -200,7 +203,7 @@ internal class PrivilegedTethering(private val context: Context) {
         }
         val _ = managerClass
             .getMethod("startTethering", Class.forName(REQUEST), Executor::class.java, callbackClass)
-            .invoke(manager, request(isExemptFromEntitlement, configuration), Executor(Runnable::run), callback)
+            .invoke(manager, request(type, isExemptFromEntitlement, configuration), Executor(Runnable::run), callback)
         awaitStart(started)
     }
 
@@ -214,9 +217,9 @@ internal class PrivilegedTethering(private val context: Context) {
         }
     }
 
-    private fun request(isExemptFromEntitlement: Boolean, configuration: Any?): Any {
+    private fun request(type: Int, isExemptFromEntitlement: Boolean, configuration: Any?): Any {
         val builderClass = Class.forName($$"$$REQUEST$Builder")
-        val builder = builderClass.getConstructor(Int::class.javaPrimitiveType).newInstance(TetheringType.WIFI)
+        val builder = builderClass.getConstructor(Int::class.javaPrimitiveType).newInstance(type)
         if (isExemptFromEntitlement) {
             builderClass.getMethod("setExemptFromEntitlementCheck", Boolean::class.javaPrimitiveType)
                 .invoke(builder, true)
