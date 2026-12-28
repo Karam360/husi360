@@ -242,10 +242,10 @@ say "installing a listed app"
 front; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect
 adb shell input keyevent HOME; sleep 8; adb install -g shizuku.apk >/dev/null
 report "installed, window in the background"
-s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"
+s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"; adb shell "ip rule | grep '13000.*uidrange'" | grep -oE "uidrange [0-9-]+" | tr "\n" " "; echo "app $s"; adb logcat -d | grep -E " VpnService: |PACKAGE_ADDED.*qanat|AppChangeReceiver: on|Established by" | cut -c1-200 | tail -7
 front; adb uninstall $shizuku >/dev/null; connect; swiped; adb install -g shizuku.apk >/dev/null
 report "installed, window closed"
-s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"
+s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"; adb shell "ip rule | grep '13000.*uidrange'" | grep -oE "uidrange [0-9-]+" | tr "\n" " "; echo "app $s"; adb logcat -d | grep -E " VpnService: |PACKAGE_ADDED.*qanat|AppChangeReceiver: on|Established by" | cut -c1-200 | tail -7
 sleep 20; echo "crashes in the end: $(crashes)"
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | grep -A11 "Process: $app" | cut -c1-260 | head -30
 fi
