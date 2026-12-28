@@ -97,9 +97,19 @@ adb shell "ip rule | grep testtun; ip addr | grep -A3 -E ' (test)?tun[0-9]+:'"
 say "a device joins"
 plug
 guest() { adb shell "ip netns exec guest /data/local/tmp/client $gateway $1; echo status \$?" | tee $out/client.txt; grep -q "status 0" $out/client.txt; }
-reached() { grep -c "example" $out/socks.log; }
+why() {
+  echo "--- why"
+  adb shell "ip netns exec guest /data/local/tmp/client 192.0.2.1 http://example.com/?direct
+    ip netns exec guest /data/local/tmp/client 8.8.8.8 http://example.com/?google
+    ip route show table testtun0; ip -s link show testtun0; ps -A | grep dnsmasq; ndc tether status; ndc tether dns list
+    ip neigh show dev $iface; netstat -lnup 2>/dev/null | grep ':53 '; iptables -L tetherctrl_FORWARD -nv; iptables -t nat -L tetherctrl_nat_POSTROUTING -nv"
+  adb shell dumpsys tethering | sed -n '/  Log:/,$p' | tail -40 | cut -c1-250
+  adb logcat -d | grep -iE "dnsmasq|TetherController|netd +:|DnsResolver" | tail -20 | cut -c1-250
+  echo "---"
+}
 
 check "a device opens a page" 0 guest http://example.com/
+grep -q "status 0" $out/client.txt || why
 check "its traffic went through Qanat's server" 0 grep -q "example.com\|:80" $out/socks.log
 tail -5 $out/socks.log
 check "a big page too" 0 guest http://speed.cloudflare.com/__down?bytes=20000000
