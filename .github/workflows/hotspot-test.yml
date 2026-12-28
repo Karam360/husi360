@@ -48,17 +48,18 @@ jobs:
       - name: Test signing key
         uses: actions/cache@v6
         with:
-          path: release.keystore
-          key: hotspot-test-key-1
+          path: hotspot-test.keystore
+          key: hotspot-test-key-2
       - name: Build the test app
         env:
           KEYSTORE_PASS: hotspot-test
           ALIAS_NAME: test
           ALIAS_PASS: hotspot-test
         run: |
-          [ -f release.keystore ] || keytool -genkeypair -keystore release.keystore -alias test \
+          [ -f hotspot-test.keystore ] || keytool -genkeypair -keystore hotspot-test.keystore -alias test \
             -storepass hotspot-test -keypass hotspot-test -keyalg RSA -keysize 2048 -validity 3650 \
             -dname "CN=Qanat hotspot test"
+          cp hotspot-test.keystore release.keystore
           # A second app beside the real one, which its update check never replaces.
           sed -i -e 's/^PACKAGE_NAME=.*/PACKAGE_NAME=io.github.karam360.qanat.hotspottest/' \
             -e 's/^VERSION_CODE=.*/VERSION_CODE=9999/' husi.properties
