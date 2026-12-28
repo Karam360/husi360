@@ -139,6 +139,14 @@ say "what the page looks like"
 step connect; sleep 8
 adb shell am force-stop com.none >/dev/null 2>&1
 tap Settings; tap "Hotspot sharing" scroll; sleep 1; shot 4-page
+adb shell input tap 256 156 # its switch
+check "the switch turns it on" 0 await "phase=On" 60
+sleep 2; shot 5-page-on
+plug
+check "a device opens a page" 0 guest http://example.com/
+adb shell input tap 256 156
+check "the switch turns it off" 0 await "phase=Off, problem=null" 60
+sleep 2; shot 6-page-off
 
 adb logcat -d > $out/logcat.txt
 say "log"
