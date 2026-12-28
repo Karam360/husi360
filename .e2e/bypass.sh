@@ -207,6 +207,18 @@ adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 2
 adb shell am force-stop $app; adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 tap إعدادات; shot 7-settings-ar; tap "اختيار التطبيقات"; sleep 4; shot 8-bypass-ar
 
+elif [ "$1" = 4 ]; then
+rules() { adb shell "ip rule | grep '13000.*uidrange'" | grep -oE "uidrange [0-9-]+" | tr '\n' ' '; echo; }
+try() { # name
+  echo "--- $1"; adb shell log -t QanatMark "$1"; date -u +%T; rules
+  adb install -g shizuku.apk >/dev/null; for t in 3 6 10 20; do sleep 4; echo "after ~$t s, app $(uid $shizuku): $(rules)"; done
+  adb shell dumpsys activity processes | grep -E "Proc.*qanat|procstate.*qanat" | head -4
+  adb logcat -d | sed -n "/QanatMark: $1/,\$p" | grep -iE "QanatMark|vpn|qanat|PACKAGE_ADDED|tun0" | cut -c1-230 | head -45
+}
+setup() { adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect; }
+setup; try "window open"
+setup; adb shell input keyevent HOME; sleep 8; try "window hidden"
+setup; try "window open again"
 else
 crashes() { adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -c "Process: $app"; }
 report() { sleep 14; echo "MEASURED: $1: chrome goes $(way $a), Qanat crashed $(crashes) times so far"; }

@@ -4,7 +4,7 @@ name: Bypass check
 on:
   push:
     branches: ['test/bypass-check', 'test/bypass-fixed']
-    paths-ignore: ['.e2e/*.sh', '.e2e/*.py', '.github/workflows/bypass-emulator.yml']
+    paths-ignore: ['.e2e/again/**', '.e2e/*.sh', '.e2e/*.py', '.github/workflows/bypass-emulator.yml']
 
 permissions:
   contents: read
