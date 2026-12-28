@@ -94,10 +94,7 @@ func startShare(t *testing.T, router adapter.Router, monitor *fakeMonitor) (*Sha
 	var phoneSide, clientSide *tun.MemoryTun
 	deliver := func(target **tun.MemoryTun) func(packets []*buf.Buffer) {
 		return func(packets []*buf.Buffer) {
-			for _, packet := range packets {
-				_, _ = (*target).Write(packet.Bytes())
-				packet.Release()
-			}
+			_ = (*target).WriteBuffers(packets)
 		}
 	}
 	phoneSide = tun.NewMemoryTun(tun.MemoryTunOptions{MTU: testMTU, Outbound: deliver(&clientSide)})

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.preferenceGroup
 import fr.husi.tailscale.TaildropSendManager
 import fr.husi.tailscale.TaildropSource
@@ -69,7 +70,7 @@ fun TailscalePeerScreen(
     val filePicker = rememberFilePickerLauncher(mode = FileKitMode.Multiple()) { files ->
         val currentPeer = viewModel.uiState.value.peer ?: return@rememberFilePickerLauncher
         if (files.isNullOrEmpty()) return@rememberFilePickerLauncher
-        sendManager.send(
+        val _ = sendManager.send(
             tag = endpointTag,
             peerStableId = currentPeer.stableId,
             peerName = currentPeer.displayName,
@@ -81,7 +82,7 @@ fun TailscalePeerScreen(
         onDragStateChange = { dragging = it },
         onDrop = { sources ->
             val currentPeer = viewModel.uiState.value.peer ?: return@taildropDropTarget
-            sendManager.send(
+            val _ = sendManager.send(
                 tag = endpointTag,
                 peerStableId = currentPeer.stableId,
                 peerName = currentPeer.displayName,
@@ -104,7 +105,7 @@ fun TailscalePeerScreen(
             onConnect = { login ->
                 showSSHLogin = false
                 scope.launch { TailscaleSSHLogins.put(peer.stableId, login) }
-                sshManager.open(
+                val _ = sshManager.open(
                     TailscaleSSHTarget(
                         endpointTag = endpointTag,
                         peerStableId = peer.stableId,
@@ -139,13 +140,15 @@ fun TailscalePeerScreen(
                 session.endpointTag == endpointTag && session.peerName == peer?.displayName
             }
             if (peerSessions.isNotEmpty()) {
-                preferenceGroup(key = "send-sessions") {
+                preferenceGroup {
                     for (session in peerSessions) {
-                        TaildropSendSessionRow(
-                            session = session,
-                            onCancel = { sendManager.cancel(session.id) },
-                            onDismiss = { sendManager.dismiss(session.id) },
-                        )
+                        item("send_session:${session.id}", PreferenceType.PREFERENCE) {
+                            TaildropSendSessionRow(
+                                session = session,
+                                onCancel = { sendManager.cancel(session.id) },
+                                onDismiss = { sendManager.dismiss(session.id) },
+                            )
+                        }
                     }
                 }
             }

@@ -1,7 +1,10 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.database.preference
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Entity
 import androidx.room3.Ignore
 import androidx.room3.Insert
@@ -36,7 +39,7 @@ class KeyValuePair() : Parcelable {
         }
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM `KeyValuePair`")
@@ -64,14 +67,14 @@ class KeyValuePair() : Parcelable {
     var value: ByteArray = ByteArray(0)
 
     val boolean: Boolean?
-        get() = if (valueType == TYPE_BOOLEAN) ByteBuffer.wrap(value).get() != 0.toByte() else null
+        get() = ifOrNull(valueType == TYPE_BOOLEAN) { ByteBuffer.wrap(value).get() != 0.toByte() }
     val float: Float?
-        get() = if (valueType == TYPE_FLOAT) ByteBuffer.wrap(value).float else null
+        get() = ifOrNull(valueType == TYPE_FLOAT) { ByteBuffer.wrap(value).float }
 
     @Suppress("DEPRECATION")
     @Deprecated("Use long.", ReplaceWith("long"))
     val int: Int?
-        get() = if (valueType == TYPE_INT) ByteBuffer.wrap(value).int else null
+        get() = ifOrNull(valueType == TYPE_INT) { ByteBuffer.wrap(value).int }
     val long: Long?
         get() = when (valueType) {
             @Suppress("DEPRECATION") TYPE_INT,
@@ -81,9 +84,9 @@ class KeyValuePair() : Parcelable {
             else -> null
         }
     val string: String?
-        get() = if (valueType == TYPE_STRING) String(value) else null
+        get() = ifOrNull(valueType == TYPE_STRING) { String(value) }
     val stringSet: Set<String>?
-        get() = if (valueType == TYPE_STRING_SET) {
+        get() = ifOrNull(valueType == TYPE_STRING_SET) {
             val buffer = ByteBuffer.wrap(value)
             val result = HashSet<String>()
             while (buffer.hasRemaining()) {
@@ -92,7 +95,7 @@ class KeyValuePair() : Parcelable {
                 result.add(String(chArr))
             }
             result
-        } else null
+        }
 
     @Ignore
     constructor(key: String) : this() {

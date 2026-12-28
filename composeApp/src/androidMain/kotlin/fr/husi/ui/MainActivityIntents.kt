@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import android.content.Context
@@ -11,9 +13,7 @@ internal object MainActivityIntents {
 
     fun hotspotPage(context: Context): Intent = home(context).putExtra(EXTRA_HOTSPOT_PAGE, true)
 
-    fun routeOf(intent: Intent): NavRoutes? = if (intent.getBooleanExtra(EXTRA_HOTSPOT_PAGE, false)) {
+    fun routeOf(intent: Intent): NavRoutes? = ifOrNull(intent.getBooleanExtra(EXTRA_HOTSPOT_PAGE, false)) {
         NavRoutes.SettingsPage(NavRoutes.SettingsPage.Kind.Hotspot)
-    } else {
-        null
     }
 }

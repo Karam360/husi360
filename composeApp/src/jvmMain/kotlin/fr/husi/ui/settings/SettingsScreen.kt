@@ -7,9 +7,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.BuildConfig
 import fr.husi.compose.LinkPreference
 import fr.husi.compose.LocalSnackbarEmitter
-import fr.husi.compose.PreferenceSection
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.preferenceGroup
+import fr.husi.compose.section
 import fr.husi.database.DataStore
 import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.platform.PlatformInfo
@@ -28,11 +29,11 @@ import fr.husi.resources.qanat_sharing
 import fr.husi.resources.qanat_sharing_row
 import fr.husi.resources.qanat_sharing_row_sum
 import fr.husi.resources.settings
-import fr.husi.ui.AutoConnectPreference
 import fr.husi.ui.NavRoutes
-import fr.husi.ui.ProxyAppsPreferences
 import fr.husi.ui.StringOrRes
+import fr.husi.ui.autoConnectPreference
 import fr.husi.ui.home.QanatSystemShortcuts
+import fr.husi.ui.proxyAppsPreferences
 import fr.husi.ui.rememberAppLanguageController
 import fr.husi.ui.rememberApplyNightMode
 import fr.husi.ui.rememberThemeExtraColors
@@ -53,76 +54,82 @@ fun SettingsScreen(
     openAbout: () -> Unit,
 ) {
     val snackbar = LocalSnackbarEmitter.current
-
-    SettingsPage(title = Res.string.settings, modifier = modifier, onBackPress = onBackPress) {
-        if (PlatformInfo.isAndroid) {
-            preferenceGroup {
-                PreferenceSection(Res.string.qanat_sharing)
-                LinkPreference(
-                    title = stringResource(Res.string.qanat_sharing_row),
-                    summary = stringResource(Res.string.qanat_sharing_row_sum),
-                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Hotspot) },
-                )
-            }
-            preferenceGroup {
-                PreferenceSection(Res.string.qanat_protection)
-                QanatSystemShortcuts()
-            }
-        }
-        preferenceGroup {
-            PreferenceSection(Res.string.qanat_general)
-            AutoConnectPreference(
-                showMessage = { message -> snackbar.show(StringOrRes.Direct(message)) },
-            )
-            ProxyAppsPreferences(openAppManager)
-        }
-        preferenceGroup {
-            PreferenceSection(Res.string.qanat_appearance)
-            AppearancePreferences()
-        }
-        preferenceGroup {
-            PreferenceSection(Res.string.qanat_advanced)
-            LinkPreference(
-                title = stringResource(Res.string.qanat_advanced_settings),
-                summary = stringResource(Res.string.qanat_advanced_settings_sum),
-                onClick = openAdvancedSettings,
-            )
-            LinkPreference(title = stringResource(Res.string.backup), onClick = openBackup)
-        }
-        preferenceGroup {
-            PreferenceSection(Res.string.menu_about)
-            if (PlatformInfo.isAndroid) {
-                LinkPreference(
-                    title = stringResource(Res.string.app_update_settings),
-                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
-                )
-            }
-            LinkPreference(
-                title = stringResource(Res.string.qanat_about),
-                summary = BuildConfig.VERSION_NAME,
-                onClick = openAbout,
-            )
-        }
-    }
-}
-
-@Composable
-private fun AppearancePreferences() {
     val applyNightMode = rememberApplyNightMode()
+    val extraColors = rememberThemeExtraColors()
     val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
     val nightTheme by DataStore.nightTheme.collectAsStateWithLifecycle()
     val languageController = rememberAppLanguageController(defaultTag = "")
     val appLanguage by languageController.flow.collectAsStateWithLifecycle(languageController.value)
-    AppearanceSettingsGroup(
-        appTheme = appTheme,
-        onAppThemeChange = { runOnIoDispatcher { DataStore.appTheme.set(it) } },
-        extraColors = rememberThemeExtraColors(),
-        nightTheme = nightTheme,
-        onNightThemeChange = {
-            runOnIoDispatcher { DataStore.nightTheme.set(it) }
-            applyNightMode(it)
-        },
-        appLanguage = appLanguage,
-        onAppLanguageChange = { languageController.value = it },
-    )
+
+    SettingsPage(title = Res.string.settings, modifier = modifier, onBackPress = onBackPress) {
+        if (PlatformInfo.isAndroid) {
+            preferenceGroup {
+                section(Res.string.qanat_sharing)
+                item("hotspot", PreferenceType.PREFERENCE) {
+                    LinkPreference(
+                        title = stringResource(Res.string.qanat_sharing_row),
+                        summary = stringResource(Res.string.qanat_sharing_row_sum),
+                        onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Hotspot) },
+                    )
+                }
+            }
+            preferenceGroup {
+                section(Res.string.qanat_protection)
+                item("system_shortcuts") { QanatSystemShortcuts() }
+            }
+        }
+        preferenceGroup {
+            section(Res.string.qanat_general)
+            autoConnectPreference(
+                showMessage = { message -> snackbar.show(StringOrRes.Direct(message)) },
+            )
+            proxyAppsPreferences(openAppManager)
+        }
+        preferenceGroup {
+            section(Res.string.qanat_appearance)
+            appearanceSettingsGroup(
+                appTheme = appTheme,
+                onAppThemeChange = { runOnIoDispatcher { DataStore.appTheme.set(it) } },
+                extraColors = extraColors,
+                nightTheme = nightTheme,
+                onNightThemeChange = {
+                    runOnIoDispatcher { DataStore.nightTheme.set(it) }
+                    applyNightMode(it)
+                },
+                appLanguage = appLanguage,
+                onAppLanguageChange = { languageController.value = it },
+            )
+        }
+        preferenceGroup {
+            section(Res.string.qanat_advanced)
+            item("advanced_settings", PreferenceType.PREFERENCE) {
+                LinkPreference(
+                    title = stringResource(Res.string.qanat_advanced_settings),
+                    summary = stringResource(Res.string.qanat_advanced_settings_sum),
+                    onClick = openAdvancedSettings,
+                )
+            }
+            item("backup", PreferenceType.PREFERENCE) {
+                LinkPreference(title = stringResource(Res.string.backup), onClick = openBackup)
+            }
+        }
+        preferenceGroup {
+            section(Res.string.menu_about)
+            if (PlatformInfo.isAndroid) {
+                item("app_update", PreferenceType.PREFERENCE) {
+                    LinkPreference(
+                        title = stringResource(Res.string.app_update_settings),
+                        onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
+                    )
+                }
+            }
+            item("about", PreferenceType.PREFERENCE) {
+                LinkPreference(
+                    title = stringResource(Res.string.qanat_about),
+                    summary = BuildConfig.VERSION_NAME,
+                    onClick = openAbout,
+                )
+            }
+        }
+    }
 }

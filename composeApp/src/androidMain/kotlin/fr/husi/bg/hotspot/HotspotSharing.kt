@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.bg.hotspot
 
 import android.net.ConnectivityManager
@@ -274,7 +276,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
                 liveHelper().start(owner, method, typesToStop = emptySet())
             }
             val running = withTimeoutOrNull(ROUTE_TIMEOUT) { tethering.first { it.isRunning(method) } }
-            if (running == null) HotspotException(method.notStarted, "${tethering.value}") else null
+            ifOrNull(running == null) { HotspotException(method.notStarted, "${tethering.value}") }
         } catch (e: HotspotException) {
             e
         } catch (e: RemoteException) {

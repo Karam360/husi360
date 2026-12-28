@@ -127,6 +127,7 @@
     <string name="elapsed_time">Elapsed</string>
     <string name="responsiveness_rpm">%1$s RPM</string>
     <string name="outbound_default">Default</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="tools_network">Network</string>
     <string name="mtu" translatable="false">MTU</string>
     <string name="backup">Backup</string>
@@ -269,7 +270,7 @@
     <string name="tailscale_last_seen">Last Seen</string>
     <string name="tailscale_received">Received</string>
     <string name="tailscale_transmitted">Sent</string>
-    <string name="tailscale_peers">Peers</string>
+    <string name="peers">Peers</string>
     <plurals name="tailscale_unread_count">
         <item quantity="one">%1$d unread</item>
         <item quantity="other">%1$d unread</item>
@@ -298,6 +299,7 @@
     <string name="tailscale_ssh_summary">Open a shell on this peer through Tailscale SSH</string>
     <string name="tailscale_ssh_terminal_type">Terminal Type</string>
     <string name="tailscale_ssh_terminal_type_hint">Sent to the peer as TERM; it must have a matching terminfo entry.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="tailscale_ssh_connecting">Connecting…</string>
     <string name="tailscale_ssh_new_session">New Session</string>
     <string name="tailscale_ssh_close_session">Close Session</string>
@@ -321,7 +323,15 @@
     <string name="smart_exit_geoip">Exit GeoIP</string>
     <string name="smart_exit_asn">Exit ASN</string>
     <string name="openconnect_authentication">OpenConnect Authentication</string>
-    <string name="openvpn_authentication">OpenVPN Authentication</string>
+    <string name="vpn_endpoints">VPN Endpoints</string>
+    <string name="vpn_authentication">VPN Authentication</string>
+    <string name="vpn_authentication_protocol">%1$s Authentication</string>
+    <string name="vpn_endpoint_unavailable">Endpoint unavailable</string>
+    <string name="flavor">Flavor</string>
+    <string name="auth_method">Authentication</string>
+    <string name="local_address">Local address</string>
+    <string name="remote_address">Remote address</string>
+    <string name="last_error">Last error</string>
     <string name="later">Later</string>
     <string name="auth_verifying">Verifying…</string>
     <string name="tailscale_with_tag" translatable="false">Tailscale: %1$s</string>
@@ -332,9 +342,8 @@
     <string name="terminal_copied_by_program">Copied by remote program</string>
     <string name="terminal_paste_unsafe_title">Paste text?</string>
     <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="ikev2_transport">Transport</string>
-    <string name="ikev2_local_address">Local address</string>
-    <string name="ikev2_remote_address">Remote address</string>
     <string name="qanat_source">Qanat source code</string>
     <string name="qanat_source_sum">Free software under the GPL-3.0 licence</string>
     <string name="based_on_husi">Based on husi</string>
@@ -345,11 +354,14 @@
     <string name="usage_alert_title">Monthly data limit reached</string>
     <string name="usage_alert_text">You have used %1$s through Qanat this month.</string>
     <string name="home">Home</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_connecting">Connecting…</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_disconnected">Not connected</string>
     <string name="qanat_speed">↑ %1$s/s   ↓ %2$s/s</string>
     <string name="qanat_core_memory">Engine memory: %1$s</string>
     <string name="usage_title">Data usage</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="usage_total">Total</string>
     <string name="usage_this_month">This month</string>
     <string name="usage_session">This connection</string>
@@ -363,16 +375,22 @@
     <string name="qanat_kill_switch_drop_sum">If the connection breaks, the apps that use Qanat stay offline until you reconnect or unblock them.</string>
     <string name="qanat_blocked">Internet blocked</string>
     <string name="qanat_blocked_text">Qanat stopped, so the kill switch keeps your apps offline.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_reconnect">Reconnect</string>
     <string name="qanat_unblock">Unblock</string>
     <string name="qanat_battery">Battery use</string>
     <string name="qanat_battery_hint">See how much battery Qanat uses. If your phone closes Qanat in the background, set its battery use to Unrestricted there.</string>
     <string name="qanat_open_settings">Open settings</string>
     <string name="qanat_fallback_switched">%1$s did not answer, switched to %2$s</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="themes_qanat">Qanat</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_connect">Connect</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_disconnect">Disconnect</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_status">Status</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="qanat_status_connected">Connected</string>
     <string name="qanat_disconnecting">Disconnecting…</string>
     <string name="qanat_no_connection">Add a connection in the list below</string>

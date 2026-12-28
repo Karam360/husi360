@@ -162,7 +162,7 @@ object DefaultNetworkMonitor {
         if (newNetwork == null) {
             val update = DeliveredUpdate(lease, null, null, -1)
             if (lastDelivered == update) return true
-            lease.use {
+            val _ = lease.use {
                 val _ = runCatching {
                     it.updateDefaultInterface("", -1)
                 }
@@ -182,7 +182,7 @@ object DefaultNetworkMonitor {
         // servers, so any change the core cares about still gets through.
         val update = DeliveredUpdate(lease, newNetwork, linkProperties, interfaceIndex)
         if (lastDelivered == update) return true
-        lease.use {
+        val _ = lease.use {
             val _ = runCatching {
                 it.updateDefaultInterface(interfaceName, interfaceIndex)
             }

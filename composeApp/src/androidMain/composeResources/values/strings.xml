@@ -123,6 +123,7 @@
     <string name="hotspot_shizuku_ready">Ready</string>
     <string name="hotspot_about">Good to know</string>
     <string name="hotspot_about_sum">The hotspot uses its name and password from Android’s settings. All devices on it or on the USB cable go through Qanat, whatever apps you chose for the VPN on this phone, and their data counts toward your plan. When sharing ends or Qanat disconnects, the hotspot and any other tethering are turned off.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="hotspot_problem_not_connected">Connect Qanat first</string>
     <string name="hotspot_problem_shizuku_not_ready">Shizuku did not answer. Open it, check that it is running, and try again</string>
     <string name="hotspot_problem_shizuku_too_old">This Shizuku version is too old. Update it to 13 or newer</string>
@@ -137,6 +138,7 @@
     <string name="hotspot_problem_left_on">Qanat could not turn off sharing. Turn off the hotspot in Android’s settings and unplug the USB cable, so that the devices don’t get online without Qanat</string>
     <string name="hotspot_problem_unknown">Sharing stopped because of an error</string>
     <string name="tile_on">On</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="tile_off">Off</string>
     <string name="tile_turning_on">Turning on…</string>
     <string name="tile_turning_off">Turning off…</string>

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt
 
 import fr.husi.CUSTOM_CA_FILE
@@ -17,30 +19,6 @@ import fr.husi.database.ProxyEntity.Companion.TYPE_CONFIG
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
 import fr.husi.fmt.ConfigMetadata.IndexEntity
-import fr.husi.fmt.SingBoxOptions.APIDashboardOptions
-import fr.husi.fmt.SingBoxOptions.CacheFileOptions
-import fr.husi.fmt.SingBoxOptions.DNSRule_Default
-import fr.husi.fmt.SingBoxOptions.DomainResolveOptions
-import fr.husi.fmt.SingBoxOptions.ExperimentalOptions
-import fr.husi.fmt.SingBoxOptions.Inbound_DirectOptions
-import fr.husi.fmt.SingBoxOptions.Inbound_HTTPMixedOptions
-import fr.husi.fmt.SingBoxOptions.Inbound_TunOptions
-import fr.husi.fmt.SingBoxOptions.LogOptions
-import fr.husi.fmt.SingBoxOptions.MyDNSOptions
-import fr.husi.fmt.SingBoxOptions.MyOptions
-import fr.husi.fmt.SingBoxOptions.MyRouteOptions
-import fr.husi.fmt.SingBoxOptions.NTPOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_FakeIPDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_HostsDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_LocalDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_MDNSDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.OptimisticDNSOptions
-import fr.husi.fmt.SingBoxOptions.Outbound
-import fr.husi.fmt.SingBoxOptions.Outbound_DirectOptions
-import fr.husi.fmt.SingBoxOptions.Outbound_SOCKSOptions
-import fr.husi.fmt.SingBoxOptions.Rule_Default
-import fr.husi.fmt.SingBoxOptions.Service_APIOptions
-import fr.husi.fmt.SingBoxOptions.User
 import fr.husi.fmt.anytls.AnyTLSBean
 import fr.husi.fmt.anytls.buildSingBoxOutboundAnyTLSBean
 import fr.husi.fmt.config.ConfigBean
@@ -48,12 +26,16 @@ import fr.husi.fmt.direct.DirectBean
 import fr.husi.fmt.direct.buildSingBoxOutboundDirectBean
 import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.fmt.hysteria.buildSingBoxOutboundHysteriaBean
+import fr.husi.fmt.ikev2.IKEv2Bean
+import fr.husi.fmt.ikev2.buildSingBoxEndpointIKEv2Bean
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.internal.buildSingBoxOutboundProxySetBean
-import fr.husi.fmt.internal.resolveMembers
+import fr.husi.fmt.internal.resolveMemberReferences
 import fr.husi.fmt.juicity.JuicityBean
 import fr.husi.fmt.juicity.buildSingBoxOutboundJuicityBean
+import fr.husi.fmt.mieru.MieruBean
+import fr.husi.fmt.mieru.buildSingBoxOutboundMieruBean
 import fr.husi.fmt.masque.MASQUEBean
 import fr.husi.fmt.masque.buildSingBoxEndpointMASQUEBean
 import fr.husi.fmt.naive.NaiveBean
@@ -62,20 +44,58 @@ import fr.husi.fmt.openconnect.OpenConnectBean
 import fr.husi.fmt.openconnect.buildSingBoxEndpointOpenConnectBean
 import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.openvpn.buildSingBoxEndpointOpenVPNBean
-import fr.husi.fmt.ikev2.IKEv2Bean
-import fr.husi.fmt.ikev2.buildSingBoxEndpointIKEv2Bean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.shadowsocks.buildSingBoxOutboundShadowsocksBean
 import fr.husi.fmt.shadowtls.ShadowTLSBean
 import fr.husi.fmt.shadowtls.buildSingBoxOutboundShadowTLSBean
+import fr.husi.fmt.singbox.DNSQueryType
+import fr.husi.fmt.singbox.DNSRCode
+import fr.husi.fmt.singbox.DNSRuleMatchResponse
+import fr.husi.fmt.singbox.Listable
+import fr.husi.fmt.singbox.MyDNSOptions
+import fr.husi.fmt.singbox.MyOptions
+import fr.husi.fmt.singbox.MyRouteOptions
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundReference
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxOptions.APIDashboardOptions
+import fr.husi.fmt.singbox.SingBoxOptions.CacheFileOptions
+import fr.husi.fmt.singbox.SingBoxOptions.DNSRule_Default
+import fr.husi.fmt.singbox.SingBoxOptions.DomainResolveOptions
+import fr.husi.fmt.singbox.SingBoxOptions.ExperimentalOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Inbound_DirectOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Inbound_HTTPMixedOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Inbound_TunOptions
+import fr.husi.fmt.singbox.SingBoxOptions.LogOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NTPOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_FakeIPDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_HostsDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_LocalDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions_MDNSDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OptimisticDNSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_DirectOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_SOCKSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Rule_Default
+import fr.husi.fmt.singbox.SingBoxOptions.Service_APIOptions
+import fr.husi.fmt.singbox.SingBoxOptions.User
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.referenceParameters
+import fr.husi.fmt.singbox.toKxs
+import fr.husi.fmt.singbox.toListable
+import fr.husi.fmt.singbox.toListableMap
 import fr.husi.fmt.snell.SnellBean
 import fr.husi.fmt.snell.buildSingBoxOutboundSnellBean
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.socks.buildSingBoxOutboundSocksBean
 import fr.husi.fmt.ssh.SSHBean
 import fr.husi.fmt.ssh.buildSingBoxOutboundSSHBean
+import fr.husi.fmt.sstp.SSTPBean
+import fr.husi.fmt.sstp.buildSingBoxEndpointSSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxEndpointTailscaleBean
@@ -93,6 +113,7 @@ import fr.husi.ktx.asKxsMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.canonicalFile
 import fr.husi.ktx.defaultOr
+import fr.husi.ktx.getObject
 import fr.husi.ktx.invariantPathString
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.kxs
@@ -104,6 +125,7 @@ import fr.husi.ktx.readText
 import fr.husi.ktx.serverAddressDomainStrategy
 import fr.husi.ktx.showToast
 import fr.husi.ktx.splitAddress
+import fr.husi.ktx.toAnyKxs
 import fr.husi.ktx.toJsonElementKxs
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.logLevelString
@@ -114,7 +136,6 @@ import io.github.vinceglb.filekit.isRegularFile
 import io.github.vinceglb.filekit.resolve
 import io.github.xchacha20_poly1305.kpuri.Url
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.JsonPrimitive
 
 // Inbound
 const val TAG_MIXED = "mixed-in"
@@ -151,7 +172,7 @@ private const val DASHBOARD_DOWNLOAD_URL =
 // For a certain version schema, maybe we should use [typebox](https://github.com/jiang-zhexin/typebox) ?
 const val CONFIG_SCHEMA_URL = "https://sing-box.sagernet.org/schema.json"
 
-val DNS_QUERY_TYPE_ADDRESS get() = listOf("A", "AAAA")
+val DNS_QUERY_TYPE_ADDRESS get() = listableOf(DNSQueryType("A"), DNSQueryType("AAAA"))
 
 private class DNSServerGroup(val primaryTag: String, serverCount: Int) {
     val serverTags = List(serverCount) { index ->
@@ -175,14 +196,14 @@ private class DNSServerGroup(val primaryTag: String, serverCount: Int) {
         return serverTags.map { serverTag ->
             DNSRule_Default().apply {
                 buildBasicRules()
-                action = SingBoxOptions.ACTION_EVALUATE
+                action = SingBoxConstants.ACTION_EVALUATE
                 server = serverTag
                 tag = serverTag
             }.asKxsMap()
         } + serverTags.map { serverTag ->
             DNSRule_Default().apply {
-                match_response = JsonPrimitive(serverTag)
-                action = SingBoxOptions.ACTION_RESPOND
+                match_response = DNSRuleMatchResponse(serverTag)
+                action = SingBoxConstants.ACTION_RESPOND
                 race = true
             }.asKxsMap()
         }
@@ -225,7 +246,7 @@ private class PreResolveDomains(
     fun rules(): List<JSONMap> = domainsByGroup.entries
         .sortedBy { it.key === defaultGroup }
         .flatMap { [group, domains] ->
-            group.routeRules { domain = domains.toMutableList() }
+            group.routeRules { domain = domains.toListable() }
         }
 }
 
@@ -252,7 +273,7 @@ data class RuleApps(
 )
 
 private fun RuleEntity.routesDirect(): Boolean = when (action) {
-    "", SingBoxOptions.ACTION_ROUTE, SingBoxOptions.ACTION_BYPASS -> {
+    "", SingBoxConstants.ACTION_ROUTE, SingBoxConstants.ACTION_BYPASS -> {
         outbound == RuleEntity.OUTBOUND_DIRECT
     }
 
@@ -289,8 +310,8 @@ suspend fun buildConfig(
     }
 
     val trafficProfiles = LinkedHashMap<Long, ProxyEntity>()
-    // Rules target the root tag returned by each independently built profile or chain.
-    val rootTagMap = HashMap<Long, String>()
+    // Rules target the root reference returned by each independently built profile or chain.
+    val rootRefMap = HashMap<Long, OutboundReference>()
     val tagToID = HashMap<String, Long>()
     val trafficGraph = HashMap<String, TrafficNode>()
     val ruleAppPackageNames = LinkedHashSet<String>()
@@ -310,14 +331,24 @@ suspend fun buildConfig(
         )
     }
 
-    data class ChainLink(val from: ChainEntryKey, val to: ChainEntryKey)
+    data class ChainLink(
+        val from: ChainEntryKey,
+        val to: ChainEntryKey,
+        val toParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    )
+
+    data class ProxySetMemberRef(
+        val target: ChainEntry,
+        val parameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    )
 
     data class ResolvedChain(
         val entries: List<ChainEntry> = emptyList(),
         val root: ChainEntry? = null,
+        val rootParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
         val exits: List<ChainEntry> = emptyList(),
         val links: List<ChainLink> = emptyList(),
-        val proxySetMembers: Map<ChainEntryKey, List<ChainEntry>> = emptyMap(),
+        val proxySetMembers: Map<ChainEntryKey, List<ProxySetMemberRef>> = emptyMap(),
         /**
          * Profiles that own hops but emit no outbound of their own, such as chains.
          * They carry the traffic of the hops they expand to.
@@ -337,18 +368,20 @@ suspend fun buildConfig(
         val entries = LinkedHashMap<ChainEntryKey, ChainEntry>()
         val containers = LinkedHashMap<ChainEntryKey, ChainEntry>()
         val links = LinkedHashSet<ChainLink>()
-        val continuationByFrom = HashMap<ChainEntryKey, ChainEntryKey>()
-        val proxySetMembers = LinkedHashMap<ChainEntryKey, MutableList<ChainEntry>>()
+        val continuationByFrom = HashMap<ChainEntryKey, Pair<ChainEntryKey, OutboundRefParameters>>()
+        val proxySetMembers = LinkedHashMap<ChainEntryKey, MutableList<ProxySetMemberRef>>()
         var root: ChainEntry? = null
+        var rootParameters = OutboundRefParameters.EMPTY
         var exits = emptyList<ChainEntry>()
 
         fun addLink(link: ChainLink) {
             if (link.from == link.to) return
-            val previousTarget = continuationByFrom.putIfAbsent(link.from, link.to)
-            if (previousTarget != null && previousTarget != link.to) {
+            val target = link.to to link.toParameters
+            val previousTarget = continuationByFrom.putIfAbsent(link.from, target)
+            if (previousTarget != null && previousTarget != target) {
                 error(
                     "Conflicting proxy continuation: ${link.from.describe()} -> " +
-                        "${previousTarget.describe()} and ${link.to.describe()}",
+                        "${previousTarget.first.describe()} and ${link.to.describe()}",
                 )
             }
             links.add(link)
@@ -371,7 +404,10 @@ suspend fun buildConfig(
             for ([proxySet, members] in chain.proxySetMembers) {
                 val mergedMembers = proxySetMembers.getOrPut(proxySet) { mutableListOf() }
                 for (member in members) {
-                    if (mergedMembers.none { it.key == member.key }) {
+                    if (mergedMembers.none {
+                            it.target.key == member.target.key && it.parameters == member.parameters
+                        }
+                    ) {
                         mergedMembers.add(member)
                     }
                 }
@@ -379,11 +415,12 @@ suspend fun buildConfig(
 
             if (root == null) {
                 root = chainRoot
+                rootParameters = chain.rootParameters
             }
             if (connect) {
                 for (exit in exits) {
                     if (exit.key != chainRoot.key) {
-                        addLink(ChainLink(exit.key, chainRoot.key))
+                        addLink(ChainLink(exit.key, chainRoot.key, chain.rootParameters))
                     }
                 }
                 exits = chain.exits
@@ -395,6 +432,7 @@ suspend fun buildConfig(
         return ResolvedChain(
             entries = entries.values.toList(),
             root = root,
+            rootParameters = rootParameters,
             exits = exits.distinctBy { it.key },
             links = links.toList(),
             proxySetMembers = proxySetMembers,
@@ -412,7 +450,7 @@ suspend fun buildConfig(
                 val key = pending.removeFirst()
                 if (!reached.add(key)) continue
                 pending += continuations[key].orEmpty()
-                pending += proxySetMembers[key].orEmpty().map { it.key }
+                pending += proxySetMembers[key].orEmpty().map { it.target.key }
             }
             return reached
         }
@@ -426,7 +464,7 @@ suspend fun buildConfig(
             val members = proxySetMembers[key].orEmpty()
             if (members.isNotEmpty()) {
                 pending += members
-                    .map { reachableFrom(it.key) }
+                    .map { reachableFrom(it.target.key) }
                     .reduce { shared, memberKeys -> shared intersect memberKeys }
             }
         }
@@ -453,7 +491,10 @@ suspend fun buildConfig(
             when (val bean = requireBean()) {
                 is ChainBean -> {
                     bean.proxies.requireNoDuplicateReferences("chain $id")
-                    val requestedProxyIds = bean.proxies.asReversed()
+                    val requestedHops = bean.proxies.indices.reversed().map { index ->
+                        bean.proxies[index] to bean.hopParametersAt(index)
+                    }
+                    val requestedProxyIds = requestedHops.map { [proxyId, _] -> proxyId }
                     val beans = SagerDatabase.proxyDao.getEntities(requestedProxyIds)
                     val beansMap = beans.associateBy { it.id }
                     val missingProxyIds = requestedProxyIds.filterNot(beansMap::containsKey)
@@ -464,12 +505,23 @@ suspend fun buildConfig(
                         )
                     }
                     val resolved = mergeResolvedChains(
-                        requestedProxyIds.map { proxyId ->
-                            beansMap.getValue(proxyId).resolveChain(referencePath + id)
+                        requestedHops.map { [proxyId, hopParams] ->
+                            val hopChain = beansMap.getValue(proxyId).resolveChain(referencePath + id)
+                            val hopRoot = hopChain.root
+                            val effectiveParams = if (hopRoot != null && !hopParams.isEmpty()) {
+                                hopParams.checkedFor(hopRoot.entity, "Chain '${displayName()}'")
+                            } else {
+                                OutboundRefParameters.EMPTY
+                            }
+                            if (!effectiveParams.isEmpty()) {
+                                hopChain.copy(rootParameters = effectiveParams)
+                            } else {
+                                hopChain
+                            }
                         },
                         connect = true,
                     )
-                    resolved.root ?: error("Proxy chain $id has no members")
+                    if (resolved.root == null) error("Proxy chain $id has no members")
                     // The chain emits no outbound of its own, but it earns the traffic
                     // its hops carry, so keep it as a container of this occurrence.
                     resolved.copy(
@@ -478,29 +530,44 @@ suspend fun buildConfig(
                 }
 
                 is ProxySetBean -> {
-                    val memberProfiles = bean.resolveMembers(id, strict = true)
+                    val resolvedMembers = bean.resolveMemberReferences(id, strict = true)
 
-                    val memberChains = mutableListOf<ResolvedChain>()
-                    for (member in memberProfiles) {
-                        memberChains.add(
-                            member.resolveChain(referencePath + id),
-                        )
+                    // Resolve each distinct underlying entity once so a parameterized endpoint
+                    // referenced multiple times (e.g. different WG peers / Tailscale exit nodes)
+                    // emits a single endpoint definition.
+                    val uniqueEntityChains = LinkedHashMap<Long, ResolvedChain>()
+                    for (member in resolvedMembers) {
+                        if (member.entity.id !in uniqueEntityChains) {
+                            uniqueEntityChains[member.entity.id] =
+                                member.entity.resolveChain(referencePath + id)
+                        }
                     }
 
-                    if (memberChains.isEmpty()) {
+                    if (uniqueEntityChains.isEmpty()) {
                         error("Proxy set $id has no usable members")
                     }
 
-                    val members = mergeResolvedChains(memberChains, connect = false)
+                    val members = mergeResolvedChains(uniqueEntityChains.values.toList(), connect = false)
                     val proxySetEntry = ChainEntry(this, referencePath)
+                    val memberRefs = resolvedMembers.mapNotNull { member ->
+                        val memberChain = uniqueEntityChains[member.entity.id] ?: return@mapNotNull null
+                        val target = memberChain.root ?: return@mapNotNull null
+                        val effectiveParams = if (!member.parameters.isEmpty()) {
+                            member.parameters.effectiveFor(target.entity)
+                        } else {
+                            memberChain.rootParameters.effectiveFor(target.entity)
+                        }
+                        ProxySetMemberRef(target, effectiveParams)
+                    }.distinctBy { ref ->
+                        ref.target.key to ref.parameters.canonicalForDedup(ref.target.entity)
+                    }
                     ResolvedChain(
                         entries = members.entries + proxySetEntry,
                         root = proxySetEntry,
                         exits = members.exits,
                         links = members.links,
                         proxySetMembers = members.proxySetMembers + mapOf(
-                            proxySetEntry.key to memberChains.mapNotNull { it.root }
-                                .distinctBy { it.key },
+                            proxySetEntry.key to memberRefs,
                         ),
                         containers = members.containers,
                     )
@@ -536,6 +603,21 @@ suspend fun buildConfig(
                 }.toHashSet().toList(),
             ).associateBy { it.id }
         }
+    val ruleParameters = mutableMapOf<Long, OutboundRefParameters>()
+    val parametersByTarget = mutableMapOf<Long, MutableSet<OutboundRefParameters>>()
+    for (rule in extraRules) {
+        val params = rule.referenceParameters()
+        if (params.isEmpty()) continue
+        val target = if (rule.outbound == proxy.id) {
+            proxy
+        } else {
+            extraProxies[rule.outbound] ?: continue
+        }
+        val effective = params.checkedFor(target, "Rule '${rule.displayName()}'")
+        if (effective.isEmpty()) continue
+        ruleParameters[rule.id] = effective
+        parametersByTarget.getOrPut(target.id) { mutableSetOf() }.add(effective)
+    }
     val userDNSRuleList = mutableListOf<JSONMap>()
     val serverDomainProfiles = mutableListOf<ProxyEntity>()
     val isVPN = DataStore.serviceMode.get() == Key.MODE_VPN
@@ -575,6 +657,15 @@ suspend fun buildConfig(
             preResolveDomains.add(serverAddress, dnsGroup)
         }
 
+        if (bean is WireGuardBean) {
+            for (peer in bean.peers) {
+                val address = peer.address
+                if (address.isNotBlank() && !address.isIpAddress()) {
+                    preResolveDomains.add(address, dnsGroup)
+                }
+            }
+        }
+
         if (bean is ShadowQUICBean && bean.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
             for (path in parseSunnyQUICExtraPaths(bean.extraPaths)) {
                 val address = splitAddress(path.addr)?.host?.blankAsNull() ?: continue
@@ -607,14 +698,10 @@ suspend fun buildConfig(
     val protectedPluginPorts = HashSet<Int>()
     val bypassPluginPaths = LinkedHashSet<String>()
     val networkStrategy = DataStore.networkStrategy.get()
-    val fakeDNSRange4 = if (!useFakeDns || networkStrategy == SingBoxOptions.STRATEGY_IPV6_ONLY) {
-        null
-    } else {
+    val fakeDNSRange4 = ifOrNull(useFakeDns && networkStrategy != SingBoxConstants.STRATEGY_IPV6_ONLY) {
         DataStore.fakeDNSRange4.get().blankAsNull()
     }
-    val fakeDNSRange6 = if (!useFakeDns || networkStrategy == SingBoxOptions.STRATEGY_IPV4_ONLY) {
-        null
-    } else {
+    val fakeDNSRange6 = ifOrNull(useFakeDns && networkStrategy != SingBoxConstants.STRATEGY_IPV4_ONLY) {
         DataStore.fakeDNSRange6.get().blankAsNull()
     }
     val networkInterfaceStrategy = DataStore.networkInterfaceType.get()
@@ -626,8 +713,9 @@ suspend fun buildConfig(
     val tcpKeepAliveInterval = DataStore.tcpKeepAliveInterval.get().blankAsNull()
     val mixedPort = DataStore.mixedPort.get()
     lateinit var mainTag: String
+    lateinit var mainRef: OutboundReference
 
-    val readableNames = mutableSetOf(TAG_DIRECT, TAG_BLOCK)
+    val allocatedTags = mutableSetOf(TAG_DIRECT, TAG_BLOCK, TAG_BRIDGE)
     // server+port:tags
     // This structure may reduce rules when multiple rules share the same server+port.
     val mappingOverride: LinkedHashMap<Pair<String, Int>, MutableList<String>> =
@@ -689,7 +777,7 @@ suspend fun buildConfig(
             if (isVPN) {
                 platformServices.add(
                     SingBoxOptions.Service_ProtectOptions().apply {
-                        type = SingBoxOptions.TYPE_PROTECT
+                        type = SingBoxConstants.TYPE_PROTECT
                         tag = TAG_SERVICE_PROTECT
                         path = protectPath
                         verify_peer = !DataStore.allowAppsBypassVpn.get()
@@ -701,14 +789,14 @@ suspend fun buildConfig(
                 DataStore.anchorSSID.get().blankAsNull()?.let { allowedSSIDs ->
                     platformServices.add(
                         SingBoxOptions.Service_AnchorOptions().apply {
-                            type = SingBoxOptions.TYPE_ANCHOR
+                            type = SingBoxConstants.TYPE_ANCHOR
                             tag = TAG_SERVICE_ANCHOR
                             listen = bind
                             listen_port = ANCHOR_PORT
                             dns_port = localDNSPort ?: 0
                             device_name = anchorDeviceName
                             socks_port = mixedPort
-                            allowed_ssids = allowedSSIDs.lines().toMutableList()
+                            allowed_ssids = allowedSSIDs.lines().toListable()
                         },
                     )
                 }
@@ -718,7 +806,7 @@ suspend fun buildConfig(
         } else if (forExport) {
             services = mutableListOf(
                 Service_APIOptions().apply {
-                    type = SingBoxOptions.TYPE_API
+                    type = SingBoxConstants.TYPE_API
                     listen = LOCALHOST4
                     listen_port = EXPORT_API_PORT
                     dashboard = APIDashboardOptions().apply {
@@ -732,7 +820,7 @@ suspend fun buildConfig(
         if (!forTest) {
             if (isVPN) inbounds!!.add(
                 Inbound_TunOptions().apply {
-                    type = SingBoxOptions.TYPE_TUN
+                    type = SingBoxConstants.TYPE_TUN
                     tag = TAG_TUN
                     if (PlatformInfo.isLinux && !networkManagerTun) {
                         multi_queue = true
@@ -742,19 +830,19 @@ suspend fun buildConfig(
                     // router.HijackDNSPacket (with searchProcessInfo) directly,
                     // bypassing route rule matching.
                     // Fixed upstream: SagerNet/sing-box@339b1934 (codeberg husi#87)
-                    dns_mode = SingBoxOptions.TUN_DNS_MODE_HIJACK
+                    dns_mode = SingBoxConstants.TUN_DNS_MODE_HIJACK
                     applyPlatformConfig()
                     when (networkStrategy) {
-                        SingBoxOptions.STRATEGY_IPV4_ONLY -> {
-                            address = mutableListOf(VpnConstants.PRIVATE_VLAN4_CLIENT + "/28")
+                        SingBoxConstants.STRATEGY_IPV4_ONLY -> {
+                            address = listableOf(VpnConstants.PRIVATE_VLAN4_CLIENT + "/28")
                         }
 
-                        SingBoxOptions.STRATEGY_IPV6_ONLY -> {
-                            address = mutableListOf(VpnConstants.PRIVATE_VLAN6_CLIENT + "/126")
+                        SingBoxConstants.STRATEGY_IPV6_ONLY -> {
+                            address = listableOf(VpnConstants.PRIVATE_VLAN6_CLIENT + "/126")
                         }
 
                         else -> {
-                            address = mutableListOf(
+                            address = listableOf(
                                 VpnConstants.PRIVATE_VLAN4_CLIENT + "/28",
                                 VpnConstants.PRIVATE_VLAN6_CLIENT + "/126",
                             )
@@ -764,7 +852,7 @@ suspend fun buildConfig(
             )
             inbounds!!.add(
                 Inbound_HTTPMixedOptions().apply {
-                    type = SingBoxOptions.TYPE_MIXED
+                    type = SingBoxConstants.TYPE_MIXED
                     tag = TAG_MIXED
                     listen = bind
                     listen_port = mixedPort
@@ -795,9 +883,9 @@ suspend fun buildConfig(
             }
         }
 
-        // returns outbound tag
+        // returns root outbound reference
         // chainId == 0L => main proxy
-        suspend fun buildChain(chainId: Long, entity: ProxyEntity): String {
+        suspend fun buildChain(chainId: Long, entity: ProxyEntity): OutboundReference {
             // Builders update finalAddress/finalPort for external plugins. Keep those
             // mutations local to this occurrence even when the same profile is expanded
             // more than once or also built for a routing rule.
@@ -815,47 +903,60 @@ suspend fun buildConfig(
             val mappingInboundTags = HashMap<ChainEntryKey, String>()
             val outboundChunkStart = outbounds!!.size
 
-            fun addReadableName(name: String): String {
-                if (readableNames.add(name)) {
-                    return name
+            // sing-box derives tags from the final base tag. Reserve the whole family together
+            // before serializing any references, including those from rules built later.
+            val rootEntry = checkNotNull(resolvedChain.root)
+            val parameters = mutableMapOf<ChainEntryKey, MutableSet<OutboundRefParameters>>()
+            fun track(key: ChainEntryKey, params: OutboundRefParameters) {
+                if (!params.isEmpty()) {
+                    parameters.getOrPut(key) { mutableSetOf() }.add(params)
                 }
-                var count = 0
-                var newName = "$name-$count"
-                while (!readableNames.add(newName)) {
-                    count++
-                    newName = "$name-$count"
+            }
+            track(rootEntry.key, resolvedChain.rootParameters)
+            for (params in parametersByTarget[entity.id].orEmpty()) {
+                track(rootEntry.key, params)
+            }
+            for (link in resolvedChain.links) {
+                track(link.to, link.toParameters)
+            }
+            for (members in resolvedChain.proxySetMembers.values) {
+                for (member in members) {
+                    track(member.target.key, member.parameters)
                 }
-                return newName
             }
 
-            val reservedTags = HashMap<ChainEntryKey, String>()
-
-            fun reserveTag(entry: ChainEntry): String {
-                reservedTags[entry.key]?.let { return it }
-                val tag = addReadableName(entry.entity.displayName())
-                reservedTags[entry.key] = tag
-                return tag
+            val reservedTags = profileList.associate { entry ->
+                val name = entry.entity.displayName()
+                val refs = parameters[entry.key].orEmpty()
+                var tag = name
+                var suffix = 0
+                while (tag in allocatedTags || refs.any { it.derivedTag(tag, entry.entity) in allocatedTags }) {
+                    tag = "$name-${suffix++}"
+                }
+                allocatedTags.add(tag)
+                for (ref in refs) allocatedTags.add(ref.derivedTag(tag, entry.entity))
+                entry.key to tag
             }
 
-            fun JSONMap.detourTo(tag: String) {
-                this["detour"] = tag
-                remove("domain_resolver")
-            }
-
-            suspend fun connectChainNode(previousEntry: ChainEntry, currentTag: String) {
+            suspend fun connectChainNode(previousEntry: ChainEntry, targetRef: OutboundReference) {
                 val previousEntity = previousEntry.entity
                 if (previousEntity.needExternal()) {
                     route!!.rules!!.add(
                         Rule_Default().apply {
-                            inbound = mutableListOf(
+                            inbound = listableOf(
                                 checkNotNull(mappingInboundTags[previousEntry.key]),
                             )
-                            outbound = currentTag
+                            outbound = targetRef
                         }.asKxsMap(),
                     )
                 } else {
                     val previousTag = checkNotNull(reservedTags[previousEntry.key])
-                    checkNotNull(outboundsByTag[previousTag]).detourTo(currentTag)
+                    val outbound = outboundsByTag.getValue(previousTag)
+                    val type = outbound["type"]
+                    check(type != SingBoxConstants.TYPE_TAILSCALE) {
+                        "${previousEntity.displayName()} ($type) can only be the first hop"
+                    }
+                    outbound["detour"] = targetRef.toAnyKxs()
                 }
             }
 
@@ -884,17 +985,15 @@ suspend fun buildConfig(
                 val proxyEntity = entry.entity
                 val bean = proxyEntity.requireBean()
 
-                val tagOut = reserveTag(entry)
+                val tagOut = reservedTags.getValue(entry.key)
 
-                val pluginPort = if (proxyEntity.needExternal()) {
+                val pluginPort = ifOrNull(proxyEntity.needExternal()) {
                     mkPort()
-                } else {
-                    null
                 }
                 if (pluginPort != null) { // external outbound
                     externalChainMap[pluginPort] = proxyEntity
                     currentOutbound = Outbound_SOCKSOptions().apply {
-                        type = SingBoxOptions.TYPE_SOCKS
+                        type = SingBoxConstants.TYPE_SOCKS
                         server = LOCALHOST4
                         server_port = pluginPort
                     }.asKxsMap()
@@ -921,24 +1020,29 @@ suspend fun buildConfig(
                         is WireGuardBean -> buildSingBoxEndpointWireGuardBean(bean).asKxsMap()
 
                         is OpenConnectBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_OPENCONNECT
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_OPENCONNECT
                             buildSingBoxEndpointOpenConnectBean(bean).asKxsMap()
                         }
 
                         is OpenVPNBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_OPENVPN
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_OPENVPN
                             buildSingBoxEndpointOpenVPNBean(bean).asKxsMap()
                         }
 
                         is IKEv2Bean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_IKEV2
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_IKEV2
                             buildSingBoxEndpointIKEv2Bean(bean).asKxsMap()
+                        }
+
+                        is SSTPBean -> {
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_SSTP
+                            buildSingBoxEndpointSSTPBean(bean).asKxsMap()
                         }
 
                         is MASQUEBean -> buildSingBoxEndpointMASQUEBean(bean).asKxsMap()
 
                         is TailscaleBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_TAILSCALE
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_TAILSCALE
                             val extraRoutes = if (bean.advertiseFakeDNSRoutes) {
                                 listOfNotNull(fakeDNSRange4, fakeDNSRange6)
                             } else {
@@ -955,6 +1059,8 @@ suspend fun buildConfig(
 
                         is AnyTLSBean -> buildSingBoxOutboundAnyTLSBean(bean).asKxsMap()
 
+                        is MieruBean -> buildSingBoxOutboundMieruBean(bean).asKxsMap()
+
                         is JuicityBean -> buildSingBoxOutboundJuicityBean(bean).asKxsMap()
 
                         is NaiveBean -> buildSingBoxOutboundNaiveBean(bean).asKxsMap()
@@ -962,12 +1068,18 @@ suspend fun buildConfig(
                         is TrustTunnelBean -> buildSingBoxOutboundTrustTunnelBean(bean).asKxsMap()
 
                         is ProxySetBean -> {
-                            val memberTags = LinkedHashSet<String>()
-                            for (member in resolvedChain.proxySetMembers[entry.key].orEmpty()) {
-                                memberTags.add(reserveTag(member))
+                            val memberRefs = resolvedChain.proxySetMembers[entry.key].orEmpty()
+                            val outboundRefs = LinkedHashMap<Pair<String, OutboundRefParameters>, OutboundReference>()
+                            for (member in memberRefs) {
+                                val targetTag = reservedTags.getValue(member.target.key)
+                                if (targetTag == tagOut) continue
+                                val dedupKey = targetTag to member.parameters.canonicalForDedup(member.target.entity)
+                                outboundRefs.putIfAbsent(
+                                    dedupKey,
+                                    OutboundReference.of(targetTag, member.parameters),
+                                )
                             }
-                            val tags = memberTags.toList().filterNot { it == tagOut }
-                            buildSingBoxOutboundProxySetBean(bean, tags).asKxsMap()
+                            buildSingBoxOutboundProxySetBean(bean, outboundRefs.values.toList()).asKxsMap()
                         }
 
                         else -> throw IllegalStateException("can't reach")
@@ -1012,7 +1124,9 @@ suspend fun buildConfig(
                                     .primaryTag
                             }
                             strategy = serverDomainStrategy
-                        }.asKxsMap()
+                        }.let { resolver ->
+                            kxs.encodeToJsonElement(DomainResolveOptions.serializer(), resolver).toAnyKxs()
+                        }
                     }
 
                     if (isEndpoint(this["type"].toString()) && entry.key !in alwaysReferenced) {
@@ -1022,9 +1136,6 @@ suspend fun buildConfig(
                     // custom JSON merge
                     bean.customOutboundJson.blankAsNull()?.toJsonMapKxs()?.let {
                         mergeJson(it, currentOutbound)
-                    }
-                    if (this["detour"] != null) {
-                        remove("domain_resolver")
                     }
                 }
 
@@ -1058,7 +1169,7 @@ suspend fun buildConfig(
 
                         inbounds!!.add(
                             Inbound_DirectOptions().apply {
-                                type = SingBoxOptions.TYPE_DIRECT
+                                type = SingBoxConstants.TYPE_DIRECT
                                 listen = LOCALHOST4
                                 listen_port = mappingPort
                                 tag = if (entry.referencePath.isEmpty()) {
@@ -1075,8 +1186,8 @@ suspend fun buildConfig(
                                 if (needDirectRoute) {
                                     route!!.rules!!.add(
                                         Rule_Default().apply {
-                                            inbound = mutableListOf(tag!!)
-                                            outbound = TAG_DIRECT
+                                            inbound = listableOf(tag!!)
+                                            outbound = OutboundReference(TAG_DIRECT)
                                         }.asKxsMap(),
                                     )
                                 }
@@ -1099,19 +1210,26 @@ suspend fun buildConfig(
             for (link in resolvedChain.links) {
                 val previousEntry = checkNotNull(profileEntriesByKey[link.from])
                 val currentTag = checkNotNull(reservedTags[link.to])
-                connectChainNode(previousEntry, currentTag)
+                val targetRef = OutboundReference.of(currentTag, link.toParameters)
+                connectChainNode(previousEntry, targetRef)
             }
 
-            // Tailcat fetches its DERP map with its own HTTP client, which must leave through
-            // the same detour as the DERP connections.
             for (outbound in outboundsByTag.values) {
-                if (outbound["type"] != SingBoxOptions.TYPE_TAILCAT) continue
                 val detour = outbound["detour"] ?: continue
-
-                @Suppress("UNCHECKED_CAST")
-                val httpClient = outbound["http_client"] as? JSONMap ?: mutableMapOf()
-                httpClient.putIfAbsent("detour", detour)
-                outbound["http_client"] = httpClient
+                // Tailscale and Tailcat still resolve domains with a custom detour.
+                when (outbound["type"]) {
+                    SingBoxConstants.TYPE_TAILSCALE -> continue
+                    SingBoxConstants.TYPE_TAILCAT -> {
+                        // Map downloads use a separate transport. Respect explicit HTTP client overrides.
+                        if (outbound["derp_region"] != null && outbound["derp_servers"] == null) {
+                            if (outbound["http_client"] == null) {
+                                outbound["http_client"] = mutableMapOf<String, Any?>()
+                            }
+                            outbound.getObject("http_client")?.putIfAbsent("detour", detour)
+                        }
+                    }
+                    else -> outbound.remove("domain_resolver")
+                }
             }
 
             // Mirror the shape of what was just emitted, so traffic accounting can walk
@@ -1119,27 +1237,40 @@ suspend fun buildConfig(
             // includes mutable bean state (finalAddress/finalPort), so profiles are
             // collected by their stable database id.
             val chainIDs = resolvedChain.containers.mapTo(HashSet()) { it.entity.id }
-            val detourByFrom = resolvedChain.links.associate { it.from to it.to }
+            val detourLinkByFrom = resolvedChain.links.associateBy { it.from }
             for (entry in profileList) {
                 trafficProfiles.putIfAbsent(entry.entity.id, entry.entity)
                 val owners = entry.referencePath.filterTo(LinkedHashSet()) { it in chainIDs }
                 owners.add(entry.entity.id)
-                trafficGraph[checkNotNull(reservedTags[entry.key])] = TrafficNode(
-                    profileIDs = owners,
-                    detour = detourByFrom[entry.key]?.let { checkNotNull(reservedTags[it]) },
-                    memberTags = resolvedChain.proxySetMembers[entry.key].orEmpty().map {
-                        checkNotNull(reservedTags[it.key])
-                    },
-                )
+                val detourTag = detourLinkByFrom[entry.key]?.let { link ->
+                    val targetTag = checkNotNull(reservedTags[link.to])
+                    val targetEntity = checkNotNull(profileEntriesByKey[link.to]).entity
+                    link.toParameters.derivedTag(targetTag, targetEntity)
+                }
+                val memberTags = resolvedChain.proxySetMembers[entry.key].orEmpty().map { member ->
+                    val memberTag = checkNotNull(reservedTags[member.target.key])
+                    member.parameters.derivedTag(memberTag, member.target.entity)
+                }.distinct()
+                val baseTag = reservedTags.getValue(entry.key)
+                val node = TrafficNode(profileIDs = owners, detour = detourTag, memberTags = memberTags)
+                trafficGraph[baseTag] = node
+                for (ref in parameters[entry.key].orEmpty()) {
+                    val derived = ref.derivedTag(baseTag, entry.entity)
+                    tagToID[derived] = entry.entity.id
+                    trafficGraph[derived] = node
+                }
             }
+
             for (container in resolvedChain.containers) {
                 trafficProfiles.putIfAbsent(container.entity.id, container.entity)
             }
             trafficProfiles.putIfAbsent(entity.id, entity)
 
-            val firstChainTag = checkNotNull(reservedTags[checkNotNull(resolvedChain.root).key])
+            val firstChainTag = reservedTags.getValue(rootEntry.key)
+            val rootRef = OutboundReference.of(firstChainTag, resolvedChain.rootParameters)
             if (chainId == 0L) {
-                mainTag = firstChainTag
+                mainRef = rootRef
+                mainTag = resolvedChain.rootParameters.derivedTag(firstChainTag, rootEntry.entity)
             }
             if (isProxySet) {
                 val proxySetEntry = profileList.first {
@@ -1154,14 +1285,14 @@ suspend fun buildConfig(
                 }
             }
 
-            return firstChainTag
+            return rootRef
         }
 
         // build outbounds
-        rootTagMap[proxy.id] = buildChain(0, proxy)
+        rootRefMap[proxy.id] = buildChain(0, proxy)
         // build outbounds from route item
         extraProxies.forEach { [key, p] ->
-            rootTagMap[key] = buildChain(key, p)
+            rootRefMap[key] = buildChain(key, p)
         }
 
         // apply user rules
@@ -1177,15 +1308,15 @@ suspend fun buildConfig(
             }
 
             val ruleObj = Rule_Default().apply {
-                action = SingBoxOptions.ACTION_ROUTE
+                action = SingBoxConstants.ACTION_ROUTE
                 if (rule.invert) {
                     invert = true
                 }
                 if (packageNames.isNotEmpty()) {
-                    package_name = packageNames.toMutableList()
+                    package_name = packageNames.toListable()
                 }
                 if (packageNameRegexes.isNotEmpty()) {
-                    package_name_regex = packageNameRegexes.toMutableList()
+                    package_name_regex = packageNameRegexes.toListable()
                 }
                 if (processRules.isNotEmpty()) {
                     makeProcessRule(processRules)
@@ -1201,8 +1332,8 @@ suspend fun buildConfig(
                     makeCommonRule(ipList, true)
                 }
                 if (rule.port.isNotBlank()) {
-                    port = mutableListOf()
-                    port_range = mutableListOf()
+                    port = listableOf()
+                    port_range = listableOf()
                     rule.port.listByLineOrComma().forEach {
                         if (it.contains(":")) {
                             port_range!!.add(it)
@@ -1212,8 +1343,8 @@ suspend fun buildConfig(
                     }
                 }
                 if (rule.sourcePort.isNotBlank()) {
-                    source_port = mutableListOf()
-                    source_port_range = mutableListOf()
+                    source_port = listableOf()
+                    source_port_range = listableOf()
                     rule.sourcePort.listByLineOrComma().forEach {
                         if (it.contains(":")) {
                             source_port_range!!.add(it)
@@ -1223,10 +1354,10 @@ suspend fun buildConfig(
                     }
                 }
                 if (rule.network.isNotEmpty()) {
-                    network = rule.network.toMutableList()
+                    network = rule.network.toListable()
                 }
                 if (rule.source.isNotBlank()) {
-                    val sourceIPs = mutableListOf<String>()
+                    val sourceIPs = listableOf<String>()
                     for (source in rule.source.listByLineOrComma()) {
                         if (source == RuleItem.CONTENT_PRIVATE) {
                             source_ip_is_private = true
@@ -1237,22 +1368,22 @@ suspend fun buildConfig(
                     if (sourceIPs.isNotEmpty()) source_ip_cidr = sourceIPs
                 }
                 if (rule.protocol.isNotEmpty()) {
-                    protocol = rule.protocol.toMutableList()
+                    protocol = rule.protocol.toListable()
                 }
                 if (rule.clientType.isNotBlank()) {
-                    client = rule.clientType.listByLineOrComma().toMutableList()
+                    client = rule.clientType.listByLineOrComma().toListable()
                 }
                 if (rule.ssid.isNotBlank()) {
-                    wifi_ssid = rule.ssid.listByLineOrComma().toMutableList()
+                    wifi_ssid = rule.ssid.listByLineOrComma().toListable()
                 }
                 if (rule.bssid.isNotBlank()) {
-                    wifi_bssid = rule.bssid.listByLineOrComma().toMutableList()
+                    wifi_bssid = rule.bssid.listByLineOrComma().toListable()
                 }
                 if (rule.clashMode.isNotBlank()) {
                     clash_mode = rule.clashMode
                 }
                 if (rule.networkType.isNotEmpty()) {
-                    network_type = rule.networkType.toMutableList()
+                    network_type = rule.networkType.toListable()
                 }
                 if (rule.networkIsExpensive) {
                     network_is_expensive = true
@@ -1260,7 +1391,7 @@ suspend fun buildConfig(
                 if (rule.networkInterfaceAddress.isNotEmpty()) {
                     network_interface_address = rule.networkInterfaceAddress
                         .mapValuesTo(mutableMapOf()) { [_, addresses] ->
-                            addresses.listByLineOrComma().toMutableList()
+                            addresses.listByLineOrComma().toListable()
                         }
                 }
 
@@ -1280,9 +1411,9 @@ suspend fun buildConfig(
                     if (rule.invert) {
                         invert = true
                     }
-                    if (packageNames.isNotEmpty()) package_name = packageNames.toMutableList()
+                    if (packageNames.isNotEmpty()) package_name = packageNames.toListable()
                     if (packageNameRegexes.isNotEmpty()) {
-                        package_name_regex = packageNameRegexes.toMutableList()
+                        package_name_regex = packageNameRegexes.toListable()
                     }
                     if (processRules.isNotEmpty()) {
                         makeProcessRule(processRules)
@@ -1294,8 +1425,8 @@ suspend fun buildConfig(
                         makeCommonRule(requestDNSRules)
                     }
                     if (useFakeQueryScope) {
-                        inbound = mutableListOf(TAG_TUN)
-                        query_type = DNS_QUERY_TYPE_ADDRESS.toMutableList()
+                        inbound = listableOf(TAG_TUN)
+                        query_type = DNS_QUERY_TYPE_ADDRESS
                     }
                     return this
                 }
@@ -1310,36 +1441,34 @@ suspend fun buildConfig(
                     }.let { !it.checkEmpty() }
                     val terminalAction = if (
                         hasResponseRule &&
-                        action == SingBoxOptions.ACTION_ROUTE &&
+                        action == SingBoxConstants.ACTION_ROUTE &&
                         group?.primaryTag == TAG_DNS_REMOTE
                     ) {
-                        SingBoxOptions.ACTION_RESPOND
+                        SingBoxConstants.ACTION_RESPOND
                     } else {
                         action
                     }
                     val terminalRule = DNSRule_Default().applyDnsBase(useFakeQueryScope).apply {
                         if (hasResponseRule) {
-                            match_response = JsonPrimitive(true)
+                            match_response = DNSRuleMatchResponse(true)
                             makeResponseRule(responseDNSRules)
                         }
                         this.action = terminalAction
-                        this.server = if (terminalAction == SingBoxOptions.ACTION_RESPOND) {
-                            null
-                        } else {
+                        this.server = ifOrNull(terminalAction != SingBoxConstants.ACTION_RESPOND) {
                             group?.primaryTag
                         }
                     }
                     if (!hasResponseRule) {
                         if (terminalRule.checkEmpty()) return null
-                        if (group?.races == true && terminalAction == SingBoxOptions.ACTION_ROUTE) {
+                        if (group?.races == true && terminalAction == SingBoxConstants.ACTION_ROUTE) {
                             return group.routeRules {
-                                applyDnsBase(useFakeQueryScope)
+                                val _ = applyDnsBase(useFakeQueryScope)
                             }.toMutableList()
                         }
                         return mutableListOf(terminalRule.asKxsMap())
                     }
                     val evaluateRule = DNSRule_Default().applyDnsBase(useFakeQueryScope).apply {
-                        this.action = SingBoxOptions.ACTION_EVALUATE
+                        this.action = SingBoxConstants.ACTION_EVALUATE
                         this.server = remoteDNSGroup.primaryTag
                     }
                     return mutableListOf(
@@ -1348,16 +1477,22 @@ suspend fun buildConfig(
                     )
                 }
 
+                fun resolveCustomRuleOutbound(outID: Long): OutboundReference? {
+                    val baseRef = rootRefMap[outID] ?: return null
+                    val params = ruleParameters[rule.id] ?: return baseRef
+                    return OutboundReference.of(baseRef.tag, params)
+                }
+
                 var dnsRuleList: MutableList<JSONMap>? = null
                 when (val ruleAction = rule.action) {
-                    "", SingBoxOptions.ACTION_ROUTE -> {
-                        action = SingBoxOptions.ACTION_ROUTE
+                    "", SingBoxConstants.ACTION_ROUTE -> {
+                        action = SingBoxConstants.ACTION_ROUTE
 
                         when (val outID = rule.outbound) {
                             RuleEntity.OUTBOUND_DIRECT -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_ROUTE,
+                                        action = SingBoxConstants.ACTION_ROUTE,
                                         group = if (fakeDNSForAll) {
                                             fakeDNSGroup
                                         } else {
@@ -1365,13 +1500,13 @@ suspend fun buildConfig(
                                         },
                                     )
                                 }
-                                outbound = TAG_DIRECT
+                                outbound = OutboundReference(TAG_DIRECT)
                             }
 
                             RuleEntity.OUTBOUND_PROXY -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_ROUTE,
+                                        action = SingBoxConstants.ACTION_ROUTE,
                                         group = if (useFakeDns) {
                                             fakeDNSGroup
                                         } else {
@@ -1380,65 +1515,57 @@ suspend fun buildConfig(
                                         useFakeQueryScope = useFakeDns,
                                     )
                                 }
-                                outbound = mainTag
+                                outbound = mainRef
                             }
 
                             RuleEntity.OUTBOUND_BLOCK -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_REJECT,
+                                        action = SingBoxConstants.ACTION_REJECT,
                                     )
                                 }
-                                outbound = TAG_BLOCK
+                                outbound = OutboundReference(TAG_BLOCK)
                             }
 
                             RuleEntity.OUTBOUND_BRIDGE -> {
-                                outbound = TAG_BRIDGE
+                                outbound = OutboundReference(TAG_BRIDGE)
                             }
 
-                            else -> outbound = if (outID == proxy.id) {
-                                mainTag
-                            } else {
-                                rootTagMap[outID] ?: ""
-                            }
+                            else -> outbound = resolveCustomRuleOutbound(outID)
                         }
                     }
 
-                    SingBoxOptions.ACTION_BYPASS -> {
+                    SingBoxConstants.ACTION_BYPASS -> {
                         action = ruleAction
                         outbound = when (val outID = rule.outbound) {
-                            RuleEntity.OUTBOUND_PROXY -> mainTag
-                            RuleEntity.OUTBOUND_DIRECT -> TAG_DIRECT
-                            RuleEntity.OUTBOUND_BLOCK -> TAG_BLOCK
-                            RuleEntity.OUTBOUND_BRIDGE -> TAG_BRIDGE
-                            else -> if (outID == proxy.id) {
-                                mainTag
-                            } else {
-                                rootTagMap[outID] ?: ""
-                            }
+                            RuleEntity.OUTBOUND_PROXY -> mainRef
+                            RuleEntity.OUTBOUND_DIRECT -> OutboundReference(TAG_DIRECT)
+                            RuleEntity.OUTBOUND_BLOCK -> OutboundReference(TAG_BLOCK)
+                            RuleEntity.OUTBOUND_BRIDGE -> OutboundReference(TAG_BRIDGE)
+                            else -> resolveCustomRuleOutbound(outID)
                         }
                     }
 
-                    SingBoxOptions.ACTION_ROUTE_OPTIONS -> {
+                    SingBoxConstants.ACTION_ROUTE_OPTIONS -> {
                         action = ruleAction
 
                         override_address = rule.overrideAddress.blankAsNull()
                         override_port = rule.overridePort.takeIf { it > 0 }
-                        if (rule.tlsFragment) {
-                            tls_fragment = true
+                        tls_fragment = rule.tlsFragment.blankAsNull()?.let(::TLSFragment)
+                        if (rule.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                             tls_fragment_fallback_delay =
                                 rule.tlsFragmentFallbackDelay.blankAsNull()
-                        }
-                        if (rule.tlsRecordFragment) {
-                            tls_record_fragment = true
                         }
                         tls_spoof = rule.tlsSpoof.blankAsNull()
                         tls_spoof_method = rule.tlsSpoofMethod.blankAsNull()
                     }
 
-                    SingBoxOptions.ACTION_RESOLVE -> {
+                    SingBoxConstants.ACTION_RESOLVE -> {
                         action = ruleAction
 
+                        if (rule.resolveRouteOnly) {
+                            route_only = true
+                        }
                         strategy = rule.resolveStrategy
                         if (rule.resolveDisableCache) {
                             disable_cache = true
@@ -1447,21 +1574,21 @@ suspend fun buildConfig(
                         client_subnet = rule.resolveClientSubnet.blankAsNull()
                     }
 
-                    SingBoxOptions.ACTION_SNIFF -> {
+                    SingBoxConstants.ACTION_SNIFF -> {
                         action = ruleAction
 
                         timeout = rule.sniffTimeout.blankAsNull()
-                        sniffer = rule.sniffers.takeIf { it.isNotEmpty() }?.toMutableList()
+                        sniffer = rule.sniffers.takeIf { it.isNotEmpty() }?.toListable()
                     }
 
-                    SingBoxOptions.ACTION_HIJACK_DNS -> {
+                    SingBoxConstants.ACTION_HIJACK_DNS -> {
                         action = ruleAction
                     }
 
-                    SingBoxOptions.ACTION_REJECT -> {
+                    SingBoxConstants.ACTION_REJECT -> {
                         if (dnsRuleList == null) {
                             dnsRuleList = buildDnsRules(
-                                action = SingBoxOptions.ACTION_REJECT,
+                                action = SingBoxConstants.ACTION_REJECT,
                             )
                         }
                         action = ruleAction
@@ -1494,10 +1621,10 @@ suspend fun buildConfig(
                 if (!ruleObj.checkEmpty()) {
                     // Empty or "route"
                     val needOutbound = when (ruleObj.action) {
-                        null, "", SingBoxOptions.ACTION_ROUTE -> true
+                        null, "", SingBoxConstants.ACTION_ROUTE -> true
                         else -> false
                     }
-                    if (needOutbound && ruleObj.outbound.isNullOrBlank()) {
+                    if (needOutbound && ruleObj.outbound?.tag.isNullOrBlank()) {
                         showToast(
                             "Warning: " + rule.displayName() + ": A non-existent outbound was specified.",
                             long = true,
@@ -1505,7 +1632,7 @@ suspend fun buildConfig(
                     } else {
                         addRule()
                     }
-                } else if (ruleObj.action != SingBoxOptions.ACTION_ROUTE) {
+                } else if (ruleObj.action != SingBoxConstants.ACTION_ROUTE) {
                     addRule()
                 } else if (rule.domains.isBlank() && rule.ip.isBlank()) {
                     addRule()
@@ -1516,7 +1643,7 @@ suspend fun buildConfig(
         outbounds!!.add(
             Outbound_DirectOptions().apply {
                 tag = TAG_DIRECT
-                type = SingBoxOptions.TYPE_DIRECT
+                type = SingBoxConstants.TYPE_DIRECT
                 domain_resolver = DomainResolveOptions().apply {
                     server = if (forTest) {
                         TAG_DNS_LOCAL
@@ -1539,7 +1666,7 @@ suspend fun buildConfig(
                         tcp_keep_alive_interval = tcpKeepAliveInterval
                     }
                     if (networkPreferredInterfaces.isNotEmpty()) {
-                        network_type = networkPreferredInterfaces.toMutableList()
+                        network_type = networkPreferredInterfaces.toListable()
                         network_strategy = mapNetworkInterfaceStrategy(networkInterfaceStrategy)
                     }
                 }
@@ -1548,13 +1675,13 @@ suspend fun buildConfig(
         outbounds!!.add(
             Outbound().apply {
                 tag = TAG_BLOCK
-                type = SingBoxOptions.TYPE_BLOCK
+                type = SingBoxConstants.TYPE_BLOCK
             }.asKxsMap(),
         )
         if (!PlatformInfo.isAndroid && route!!.rules!!.any { it["outbound"] == TAG_BRIDGE }) outbounds!!.add(
             Outbound().apply {
                 tag = TAG_BRIDGE
-                type = SingBoxOptions.TYPE_BRIDGE
+                type = SingBoxConstants.TYPE_BRIDGE
             }.asKxsMap(),
         )
 
@@ -1562,7 +1689,7 @@ suspend fun buildConfig(
             inbounds!!.add(
                 0,
                 Inbound_DirectOptions().apply {
-                    type = SingBoxOptions.TYPE_DIRECT
+                    type = SingBoxConstants.TYPE_DIRECT
                     tag = TAG_DNS_IN
                     listen = bind
                     listen_port = it
@@ -1594,7 +1721,7 @@ suspend fun buildConfig(
             dns!!.servers!!.add(
                 buildDNSServer(
                     link,
-                    mainTag,
+                    mainRef,
                     tag,
                     DomainResolveOptions().apply {
                         server = TAG_DNS_DIRECT
@@ -1633,7 +1760,7 @@ suspend fun buildConfig(
         dns!!.servers!!.add(
             NewDNSServerOptions_LocalDNSServerOptions().apply {
                 tag = TAG_DNS_LOCAL
-                type = SingBoxOptions.DNS_TYPE_LOCAL
+                type = SingBoxConstants.DNS_TYPE_LOCAL
             },
         )
 
@@ -1645,7 +1772,7 @@ suspend fun buildConfig(
             dns!!.servers = mutableListOf(
                 NewDNSServerOptions_LocalDNSServerOptions().apply {
                     tag = TAG_DNS_LOCAL
-                    type = SingBoxOptions.DNS_TYPE_LOCAL
+                    type = SingBoxConstants.DNS_TYPE_LOCAL
                 },
             )
             dns!!.rules = mutableListOf()
@@ -1661,14 +1788,14 @@ suspend fun buildConfig(
                     0,
                     listOf(
                         Rule_Default().apply {
-                            network = mutableListOf(SingBoxOptions.NetworkUDP)
-                            port = mutableListOf(443)
-                            action = SingBoxOptions.ACTION_SNIFF
-                            sniffer = mutableListOf(SingBoxOptions.SNIFF_QUIC)
+                            network = listableOf(SingBoxConstants.NetworkUDP)
+                            port = listableOf(443)
+                            action = SingBoxConstants.ACTION_SNIFF
+                            sniffer = listableOf(SingBoxConstants.SNIFF_QUIC)
                         }.asKxsMap(),
                         Rule_Default().apply {
-                            protocol = mutableListOf(SingBoxOptions.SNIFF_QUIC)
-                            action = SingBoxOptions.ACTION_REJECT
+                            protocol = listableOf(SingBoxConstants.SNIFF_QUIC)
+                            action = SingBoxConstants.ACTION_REJECT
                             no_drop = true
                         }.asKxsMap(),
                     ),
@@ -1682,8 +1809,8 @@ suspend fun buildConfig(
                 route!!.rules!!.add(
                     0,
                     Rule_Default().apply {
-                        inbound = mutableListOf(TAG_DNS_IN)
-                        action = SingBoxOptions.ACTION_HIJACK_DNS
+                        inbound = listableOf(TAG_DNS_IN)
+                        action = SingBoxConstants.ACTION_HIJACK_DNS
                     }.asKxsMap(),
                 )
             }
@@ -1692,18 +1819,26 @@ suspend fun buildConfig(
             if (useFakeDns) {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_FakeIPDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_FAKEIP
+                        type = SingBoxConstants.DNS_TYPE_FAKEIP
                         tag = TAG_DNS_FAKE
                         inet4_range = fakeDNSRange4
                         inet6_range = fakeDNSRange6
                     },
                 )
+                // HTTPS/SVCB answers carry real IP hints that bypass FakeIP.
                 dns!!.rules!!.add(
                     DNSRule_Default().apply {
-                        inbound = mutableListOf(TAG_TUN)
+                        query_type = listableOf(DNSQueryType("HTTPS"), DNSQueryType("SVCB"))
+                        action = SingBoxConstants.ACTION_PREDEFINED
+                        rcode = DNSRCode(SingBoxConstants.RCODE_NOERROR)
+                    }.asKxsMap(),
+                )
+                dns!!.rules!!.add(
+                    DNSRule_Default().apply {
+                        inbound = listableOf(TAG_TUN)
                         server = TAG_DNS_FAKE
                         disable_cache = true
-                        query_type = DNS_QUERY_TYPE_ADDRESS.toMutableList()
+                        query_type = DNS_QUERY_TYPE_ADDRESS
                     }.asKxsMap(),
                 )
             }
@@ -1713,12 +1848,12 @@ suspend fun buildConfig(
 
             fun addPreferredDNSRule(
                 dnsServerTag: String,
-                queryType: MutableList<String>? = null,
+                queryType: Listable<DNSQueryType>? = null,
             ) {
                 dns!!.rules!!.add(
                     0,
                     DNSRule_Default().apply {
-                        preferred_by = mutableListOf(dnsServerTag)
+                        preferred_by = listableOf(dnsServerTag)
                         server = dnsServerTag
                         query_type = queryType
                     }.asKxsMap(),
@@ -1727,10 +1862,8 @@ suspend fun buildConfig(
 
             addPreferredDNSRule(
                 TAG_DNS_LOCAL,
-                if (localDNSSupportRaw) {
-                    null
-                } else {
-                    DNS_QUERY_TYPE_ADDRESS.toMutableList()
+                ifOrNull(!localDNSSupportRaw) {
+                    DNS_QUERY_TYPE_ADDRESS
                 },
             )
 
@@ -1739,7 +1872,7 @@ suspend fun buildConfig(
             for ([endpointTag, dnsType] in vpnWithPushDNS) {
                 val dnsTag = "dns-${endpointTag}"
                 val server = when (dnsType) {
-                    SingBoxOptions.DNS_TYPE_OPENCONNECT -> {
+                    SingBoxConstants.DNS_TYPE_OPENCONNECT -> {
                         SingBoxOptions.NewDNSServerOptions_OpenConnectDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1747,7 +1880,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_OPENVPN -> {
+                    SingBoxConstants.DNS_TYPE_OPENVPN -> {
                         SingBoxOptions.NewDNSServerOptions_OpenVPNDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1755,7 +1888,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_IKEV2 -> {
+                    SingBoxConstants.DNS_TYPE_IKEV2 -> {
                         SingBoxOptions.NewDNSServerOptions_IKEv2DNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1763,7 +1896,15 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_TAILSCALE -> {
+                    SingBoxConstants.DNS_TYPE_SSTP -> {
+                        SingBoxOptions.NewDNSServerOptions_SSTPDNSServerOptions().apply {
+                            type = dnsType
+                            tag = dnsTag
+                            endpoint = endpointTag
+                        }
+                    }
+
+                    SingBoxConstants.DNS_TYPE_TAILSCALE -> {
                         SingBoxOptions.NewDNSServerOptions_TailscaleDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1783,9 +1924,9 @@ suspend fun buildConfig(
             if (!resolveMDNSByLocal) {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_MDNSDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_MDNS
+                        type = SingBoxConstants.DNS_TYPE_MDNS
                         tag = TAG_DNS_MDNS
-                        `interface` = mDNSInterfaces?.toMutableList()
+                        `interface` = mDNSInterfaces?.toListable()
                     },
                 )
                 addPreferredDNSRule(TAG_DNS_MDNS)
@@ -1794,9 +1935,9 @@ suspend fun buildConfig(
             dnsHosts?.let {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_HostsDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_HOSTS
+                        type = SingBoxConstants.DNS_TYPE_HOSTS
                         tag = TAG_DNS_HOSTS
-                        predefined = it.toMutableMap()
+                        predefined = it.toListableMap()
                     },
                 )
                 addPreferredDNSRule(TAG_DNS_HOSTS)
@@ -1808,7 +1949,7 @@ suspend fun buildConfig(
                 dns!!.rules!!.addAll(remoteDNSGroup.routeRules {})
             }
         }
-        route!!.final_ = mainTag
+        route!!.final_ = mainRef
         if (!forTest) dns!!.final_ = remoteDNSGroup.primaryTag
 
         if (forExport) {
@@ -1819,7 +1960,7 @@ suspend fun buildConfig(
             http_clients = mutableListOf(
                 SingBoxOptions.HTTPClient().apply {
                     tag = TAG_HTTP_CLIENT_DEFAULT
-                    detour = mainTag
+                    detour = mainRef
                 },
             )
             route!!.default_http_client = TAG_HTTP_CLIENT_DEFAULT
@@ -1830,8 +1971,8 @@ suspend fun buildConfig(
             route!!.rules!!.add(
                 0,
                 Rule_Default().apply {
-                    action = SingBoxOptions.ACTION_ROUTE_OPTIONS
-                    inbound = inboundTags
+                    action = SingBoxConstants.ACTION_ROUTE_OPTIONS
+                    inbound = inboundTags.toListable()
                     override_address = serverInfo.first
                     override_port = serverInfo.second
                 }.asKxsMap(),
@@ -1842,18 +1983,16 @@ suspend fun buildConfig(
             route!!.rules!!.add(
                 0,
                 Rule_Default().apply {
-                    action = SingBoxOptions.ACTION_BYPASS
-                    process_path = bypassPluginPaths.toMutableList()
-                    outbound = TAG_DIRECT
+                    action = SingBoxConstants.ACTION_BYPASS
+                    process_path = bypassPluginPaths.toListable()
+                    outbound = OutboundReference(TAG_DIRECT)
                 }.asKxsMap(),
             )
         }
 
-        val ruleSetSource = (if (forExport) {
+        val ruleSetSource = ifOrNull(forExport) {
             exportRuleSetSource()
-        } else {
-            null
-        }) ?: RuleSetSource.Local(
+        } ?: RuleSetSource.Local(
             geoDir = routeGeoDir(repository.externalAssetsDir).invariantPathString(),
             customGeoDir = routeCustomGeoDir(repository.externalAssetsDir).invariantPathString(),
             assets = SagerDatabase.assetDao.getAll().first(),
@@ -1919,9 +2058,9 @@ fun MyOptions.partitionEndpoints() {
 }
 
 fun mapNetworkInterfaceStrategy(strategy: Int): String = when (strategy) {
-    NetworkInterfaceStrategy.DEFAULT -> SingBoxOptions.STRATEGY_DEFAULT
-    NetworkInterfaceStrategy.HYBRID -> SingBoxOptions.STRATEGY_HYBRID
-    NetworkInterfaceStrategy.FALLBACK -> SingBoxOptions.STRATEGY_FALLBACK
+    NetworkInterfaceStrategy.DEFAULT -> SingBoxConstants.STRATEGY_DEFAULT
+    NetworkInterfaceStrategy.HYBRID -> SingBoxConstants.STRATEGY_HYBRID
+    NetworkInterfaceStrategy.FALLBACK -> SingBoxConstants.STRATEGY_FALLBACK
     else -> throw IllegalStateException()
 }
 
@@ -1931,23 +2070,21 @@ internal fun buildExportCertificateOptions(
     isAndroid: Boolean = PlatformInfo.isAndroid,
 ): SingBoxOptions.CertificateOptions? {
     val storeName = when (certProvider) {
-        CertProvider.CHROME -> SingBoxOptions.CERTIFICATE_STORE_CHROME
-        CertProvider.MOZILLA -> SingBoxOptions.CERTIFICATE_STORE_MOZILLA
+        CertProvider.CHROME -> SingBoxConstants.CERTIFICATE_STORE_CHROME
+        CertProvider.MOZILLA -> SingBoxConstants.CERTIFICATE_STORE_MOZILLA
         else -> null
     }
-    val customCertificate = if (isAndroid) {
+    val customCertificate = ifOrNull(isAndroid) {
         externalAssetsDir.resolve(CUSTOM_CA_FILE)
             .takeIf { it.isRegularFile() }
             ?.readText()
             ?.blankAsNull()
-    } else {
-        null
     }
     if (storeName == null && customCertificate == null) return null
     return SingBoxOptions.CertificateOptions().apply {
         store = storeName
         if (customCertificate != null) {
-            certificate = customCertificate.lineSequence().toMutableList()
+            certificate = customCertificate.lines().toListable()
         }
     }
 }

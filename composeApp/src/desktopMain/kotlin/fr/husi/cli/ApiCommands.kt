@@ -22,6 +22,7 @@ import fr.husi.core.StunPhase
 import fr.husi.core.chainHops
 import fr.husi.core.failure
 import fr.husi.ktx.formatBytes
+import fr.husi.ktx.formatGoDurationSeconds
 import fr.husi.ktx.formatMemoryBytes
 import fr.husi.ktx.joinAddress
 import fr.husi.ktx.splitAddress
@@ -34,6 +35,8 @@ import fr.husi.proto.daemon.STUNTestProgress
 import fr.husi.proto.daemon.ServiceStatus
 import fr.husi.proto.daemon.Status
 import fr.husi.ui.log.logLevels
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENCONNECT
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENVPN
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -48,10 +51,9 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.format
-import kotlinx.datetime.offsetAt
 import java.util.Locale
 
 internal abstract class ApiClientCommand(name: String) : CliktCommand(name) {
@@ -172,9 +174,9 @@ class ApiCommand : CliktCommand("api") {
             ApiConnectionCommand(),
             ApiNetworkQualityCommand(),
             ApiStunCommand(),
-            ApiOpenVPNCommand(),
-            ApiOpenConnectCommand(),
-            ApiIKEv2Command(),
+            ApiVpnCommand("VPN", ""),
+            ApiVpnCommand("OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT),
+            ApiVpnCommand("OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN),
             ApiTailscaleCommand(),
         )
     }
@@ -935,43 +937,15 @@ private fun formatDelay(delay: Int): String = if (delay <= 0) "" else "$delay ms
 internal fun formatApiTime(millis: Long): String {
     if (millis == 0L) return ""
     val instant = Instant.fromEpochSeconds(Instant.fromEpochMilliseconds(millis).epochSeconds)
-    val offset = TimeZone.currentSystemDefault().offsetAt(instant)
+    val offset = TimeZoneContext.System.currentTimeZone().offsetAt(instant)
     return DateTimeComponents.Formats.ISO_DATE_TIME_OFFSET.format {
         setDateTimeOffset(instant, offset)
     }
 }
 
 /** Go's `time.Duration.String()` truncated to seconds (`1h2m3s`), no spaces. */
-internal fun formatGoDuration(duration: Duration): String {
-    val totalSeconds = duration.inWholeSeconds.coerceAtLeast(0)
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return buildString {
-        when {
-            hours > 0 -> {
-                append(hours)
-                append('h')
-                append(minutes)
-                append('m')
-                append(seconds)
-                append('s')
-            }
-
-            minutes > 0 -> {
-                append(minutes)
-                append('m')
-                append(seconds)
-                append('s')
-            }
-
-            else -> {
-                append(seconds)
-                append('s')
-            }
-        }
-    }
-}
+internal fun formatGoDuration(duration: Duration): String =
+    formatGoDurationSeconds(duration.inWholeSeconds.coerceAtLeast(0))
 
 private fun apiInboundLabel(connection: Connection): String {
     if (connection.inbound.isEmpty()) return connection.inboundType

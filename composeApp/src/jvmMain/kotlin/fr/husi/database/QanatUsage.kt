@@ -200,11 +200,8 @@ object QanatUsage {
             val upload = values.substringBefore(VALUE_SEPARATOR, "").toLongOrNull()
             val download = values.substringAfter(VALUE_SEPARATOR, "").toLongOrNull()
             val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
-            if (parsedDate == null || upload == null || download == null) {
-                null
-            } else {
-                DailyUsage(parsedDate, UsageBytes(upload, download))
-            }
+            if (parsedDate == null || upload == null || download == null) return@mapNotNull null
+            DailyUsage(parsedDate, UsageBytes(upload, download))
         }.sortedBy { it.date }
     }
 

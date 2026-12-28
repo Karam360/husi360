@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -165,9 +167,7 @@ internal class RemoteDashboardPresenter(
                         entry.widget !in
                         listOf(
                             DashboardWidget.Tailscale,
-                            DashboardWidget.OpenConnect,
-                            DashboardWidget.OpenVPN,
-                            DashboardWidget.IKEv2,
+                            DashboardWidget.VpnEndpoints,
                         )) &&
                         entry.widget != DashboardWidget.DirectSpeed &&
                         entry.widget != DashboardWidget.ExitIP &&
@@ -198,7 +198,7 @@ internal class RemoteDashboardPresenter(
     override suspend fun initialize(isConnected: Boolean) {
         if (!isConnected) selected = null
         paused = null
-        prepareTests()
+        val _ = prepareTests()
     }
 
     private fun prepareTests(): CoroutineScope? {
@@ -218,10 +218,8 @@ internal class RemoteDashboardPresenter(
     override suspend fun resolveProcessInfo(process: String?, uid: Int): ProcessInfo? = null
 
     override fun togglePause() {
-        paused = if (paused == null) {
+        paused = ifOrNull(paused == null) {
             state.dashboard
-        } else {
-            null
         }
     }
 
@@ -324,9 +322,11 @@ internal class RemoteDashboardPresenter(
         urlTestingTags[tag] = (urlTestingTags[tag] ?: 0) + 1
         try {
             if (session.backend == RemoteBackend.CLASH) {
-                session.testDelay(tag)
+                val _ = session.testDelay(tag)
             } else {
-                remoteUrlTest.test(tag) { session.testDelay(tag) }
+                remoteUrlTest.test(tag) {
+                    val _ = session.testDelay(tag)
+                }
             }
         } catch (failure: CancellationException) {
             throw failure

@@ -2,13 +2,14 @@ package fr.husi.database
 
 import androidx.room3.ColumnInfo
 import androidx.room3.ColumnTypeConverters
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Delete
 import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Update
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
@@ -42,22 +43,23 @@ data class RuleEntity(
 
     // Rule action
 
-    @ColumnInfo(defaultValue = "") var action: String = SingBoxOptions.ACTION_ROUTE,
+    @ColumnInfo(defaultValue = "") var action: String = SingBoxConstants.ACTION_ROUTE,
     @ColumnInfo(defaultValue = "0") var dnsOnly: Boolean = false,
 
     // action: route
     var outbound: Long = 0,
+    @ColumnInfo(defaultValue = "") var outboundParameters: String = "",
 
     // action: route-options
     @ColumnInfo(defaultValue = "") var overrideAddress: String = "",
     @ColumnInfo(defaultValue = "0") var overridePort: Int = 0,
-    @ColumnInfo(defaultValue = "0") var tlsFragment: Boolean = false,
-    @ColumnInfo(defaultValue = "0") var tlsRecordFragment: Boolean = false,
+    @ColumnInfo(defaultValue = "") var tlsFragment: String = "",
     @ColumnInfo(defaultValue = "") var tlsFragmentFallbackDelay: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoof: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoofMethod: String = "",
 
     // action: resolve
+    @ColumnInfo(defaultValue = "0") var resolveRouteOnly: Boolean = false,
     @ColumnInfo(defaultValue = "") var resolveStrategy: String = "",
     @ColumnInfo(defaultValue = "0") var resolveDisableCache: Boolean = false,
     @ColumnInfo(defaultValue = "-1") var resolveRewriteTTL: Int = -1,
@@ -87,7 +89,7 @@ data class RuleEntity(
         return name.takeIf { it.isNotBlank() } ?: "Rule $id"
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         /**

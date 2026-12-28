@@ -1,10 +1,13 @@
 package fr.husi.ui.settings
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import fr.husi.bg.SHIZUKU_PACKAGE
 import fr.husi.bg.ShizukuAvailability
 import fr.husi.bg.ShizukuState
@@ -18,9 +21,10 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceGroup
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.material3.Text
-import fr.husi.compose.preferenceGroup
 import fr.husi.resources.Res
 import fr.husi.resources.hotspot_about
 import fr.husi.resources.hotspot_about_sum
@@ -57,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val SHIZUKU_WEBSITE = "https://shizuku.rikka.app/"
 
 internal fun LazyListScope.hotspotSettings() {
-    preferenceGroup {
+    item(key = "hotspot") {
         HotspotSettingsGroup()
     }
 }
@@ -75,56 +79,68 @@ private fun HotspotSettingsGroup() {
     }
 
     val control = rememberHotspotControl()
-    SharingPreference(
-        method = SharingMethod.Hotspot,
-        control = control,
-        title = Res.string.hotspot_wifi,
-        icon = Res.drawable.wifi,
-        summary = when (control.status[SharingMethod.Hotspot]) {
-            HotspotPhase.Off -> Res.string.hotspot_off
-            HotspotPhase.Starting -> Res.string.hotspot_starting
-            HotspotPhase.On -> Res.string.hotspot_on
-            HotspotPhase.Stopping -> Res.string.hotspot_stopping
-        },
-    )
-    SharingPreference(
-        method = SharingMethod.Usb,
-        control = control,
-        title = Res.string.hotspot_usb,
-        icon = Res.drawable.usb,
-        summary = when (control.status[SharingMethod.Usb]) {
-            HotspotPhase.Off -> if (control.isUsbConnected) {
-                Res.string.hotspot_usb_off
-            } else {
-                Res.string.hotspot_problem_usb_not_connected
-            }
-            HotspotPhase.Starting -> Res.string.hotspot_usb_starting
-            HotspotPhase.On -> Res.string.hotspot_usb_on
-            HotspotPhase.Stopping -> Res.string.hotspot_usb_stopping
-        },
-    )
     val problem = control.status.problem
-    if (problem != null) {
-        val detail = control.status.detail
-        Preference(
-            title = { Text(stringResource(problem.message)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.warning,
-                    color = IconMaskColors.IconCoral,
-                    shape = IconMaskShapes.risk(),
+    val detail = control.status.detail
+    PreferenceGroup(modifier = Modifier.padding(vertical = 4.dp)) {
+        item("sharing_hotspot", PreferenceType.SWITCH) {
+            SharingPreference(
+                method = SharingMethod.Hotspot,
+                control = control,
+                title = Res.string.hotspot_wifi,
+                icon = Res.drawable.wifi,
+                summary = when (control.status[SharingMethod.Hotspot]) {
+                    HotspotPhase.Off -> Res.string.hotspot_off
+                    HotspotPhase.Starting -> Res.string.hotspot_starting
+                    HotspotPhase.On -> Res.string.hotspot_on
+                    HotspotPhase.Stopping -> Res.string.hotspot_stopping
+                },
+            )
+        }
+        item("sharing_usb", PreferenceType.SWITCH) {
+            SharingPreference(
+                method = SharingMethod.Usb,
+                control = control,
+                title = Res.string.hotspot_usb,
+                icon = Res.drawable.usb,
+                summary = when (control.status[SharingMethod.Usb]) {
+                    HotspotPhase.Off -> if (control.isUsbConnected) {
+                        Res.string.hotspot_usb_off
+                    } else {
+                        Res.string.hotspot_problem_usb_not_connected
+                    }
+                    HotspotPhase.Starting -> Res.string.hotspot_usb_starting
+                    HotspotPhase.On -> Res.string.hotspot_usb_on
+                    HotspotPhase.Stopping -> Res.string.hotspot_usb_stopping
+                },
+            )
+        }
+        if (problem != null) {
+            item("problem", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(problem.message)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.warning,
+                            color = IconMaskColors.IconCoral,
+                            shape = IconMaskShapes.risk(),
+                        )
+                    },
+                    summary = detail?.let { { Text(it) } },
                 )
-            },
-            summary = if (detail == null) null else { { Text(detail) } },
-        )
+            }
+        }
+        item("shizuku", PreferenceType.PREFERENCE) {
+            ShizukuPreference(control.shizuku)
+        }
+        addTilePreference(QuickSettingsTile.Hotspot)
+        item("hotspot_about", PreferenceType.PREFERENCE) {
+            Preference(
+                title = { Text(stringResource(Res.string.hotspot_about)) },
+                icon = { MaskedIcon(Res.drawable.info, color = IconMaskColors.IconWarmGray) },
+                summary = { Text(stringResource(Res.string.hotspot_about_sum)) },
+            )
+        }
     }
-    ShizukuPreference(control.shizuku)
-    AddTilePreference(QuickSettingsTile.Hotspot)
-    Preference(
-        title = { Text(stringResource(Res.string.hotspot_about)) },
-        icon = { MaskedIcon(Res.drawable.info, color = IconMaskColors.IconWarmGray) },
-        summary = { Text(stringResource(Res.string.hotspot_about_sum)) },
-    )
 }
 
 @Composable

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.log
 
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +23,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +30,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
@@ -60,8 +60,10 @@ import fr.husi.compose.SheetActionRow
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.ansiEscape
 import fr.husi.compose.fadingEdge
+import fr.husi.compose.material3.DropdownMenuGroup
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Text
 import fr.husi.compose.safeDrawingInsets
 import fr.husi.compose.scaffoldContentWindowInsets
@@ -121,7 +123,7 @@ fun <Level> LogcatContent(
     var expandMenu by remember { mutableStateOf(false) }
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val terminalSession = if (terminalMode) rememberLogcatTerminalSession() else null
+    val terminalSession = ifOrNull(terminalMode) { rememberLogcatTerminalSession() }
     val terminalState = rememberLogcatTerminalState()
     val queryLowerCase = remember(uiState.searchQuery) {
         uiState.searchQuery?.lowercase()
@@ -170,7 +172,7 @@ fun <Level> LogcatContent(
                 Icon(vectorResource(Res.drawable.search), null)
             },
             trailingIcon =
-                if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                     {
                         SimpleIconButton(
                             imageVector = vectorResource(Res.drawable.close),
@@ -181,8 +183,6 @@ fun <Level> LogcatContent(
                             },
                         )
                     }
-                } else {
-                    null
                 },
         )
     }

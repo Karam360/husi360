@@ -20,6 +20,8 @@ import fr.husi.bg.BackendState
 import fr.husi.bg.VpnService
 import fr.husi.compose.LinkPreference
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceGroup
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.database.DataStore
@@ -41,15 +43,21 @@ import org.jetbrains.compose.resources.stringResource
 actual fun QanatSystemShortcuts() {
     val context = LocalContext.current
     var hint by remember { mutableStateOf<ShortcutHint?>(null) }
-    KillSwitchPreference()
-    LinkPreference(
-        title = stringResource(Res.string.qanat_kill_switch_android),
-        onClick = { hint = ShortcutHint.AndroidKillSwitch },
-    )
-    LinkPreference(
-        title = stringResource(Res.string.qanat_battery),
-        onClick = { hint = ShortcutHint.Battery },
-    )
+    PreferenceGroup {
+        item("kill_switch", PreferenceType.SWITCH) { KillSwitchPreference() }
+        item("kill_switch_android", PreferenceType.PREFERENCE) {
+            LinkPreference(
+                title = stringResource(Res.string.qanat_kill_switch_android),
+                onClick = { hint = ShortcutHint.AndroidKillSwitch },
+            )
+        }
+        item("battery", PreferenceType.PREFERENCE) {
+            LinkPreference(
+                title = stringResource(Res.string.qanat_battery),
+                onClick = { hint = ShortcutHint.Battery },
+            )
+        }
+    }
 
     val shown = hint ?: return
     AlertDialog(

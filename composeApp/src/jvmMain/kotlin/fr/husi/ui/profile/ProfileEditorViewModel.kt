@@ -17,13 +17,18 @@ import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
 import fr.husi.fmt.AbstractBean
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.resources.Res
 import fr.husi.resources.mux_max_connections
 import fr.husi.resources.mux_max_streams
 import fr.husi.resources.mux_min_streams
+import fr.husi.resources.not_set
+import fr.husi.resources.tls_fragment_disorder
+import fr.husi.resources.tls_fragment_segment
+import fr.husi.resources.tls_record_fragment
+import org.jetbrains.compose.resources.stringResource
 import fr.husi.ui.StringOrRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -102,21 +107,33 @@ internal abstract class ProfileEditorViewModel<T : AbstractBean> : ViewModel() {
         }
     }
 
-    fun delete() = runOnIoDispatcher {
-        ProfileManager.deleteProfile(proxyEntity.groupId, editingId)
+    fun delete() {
+        runOnIoDispatcher {
+            ProfileManager.deleteProfile(proxyEntity.groupId, editingId)
+        }
     }
 
+    open suspend fun validateBeforeSave(): Boolean = true
+
+    suspend fun trySave(): Boolean {
+        val state = uiState.value
+        if (!validateBeforeSave() || state != uiState.value) return false
+        save()
+        return true
+    }
+
+    @IgnorableReturnValue
     fun save() = runOnIoDispatcher {
         if (isNew) {
             val editingGroup = DataStore.selectedGroupForImport()
             DataStore.selectedGroup.set(editingGroup)
             val bean = createBean()
             bean.loadFromUiState()
-            ProfileManager.createProfile(editingGroup, bean)
+            val _ = ProfileManager.createProfile(editingGroup, bean)
             return@runOnIoDispatcher
         }
         bean.loadFromUiState()
-        proxyEntity.putBean(bean)
+        val _ = proxyEntity.putBean(bean)
         ProfileManager.updateProfile(proxyEntity)
     }
 
@@ -128,11 +145,13 @@ internal abstract class ProfileEditorViewModel<T : AbstractBean> : ViewModel() {
             }
     }
 
-    fun move(to: Long) = runOnIoDispatcher {
-        val from = proxyEntity.groupId
-        proxyEntity.groupId = to
-        ProfileManager.updateProfile(proxyEntity)
-        DataStore.selectedGroup.set(to)
+    fun move(to: Long) {
+        runOnIoDispatcher {
+            val from = proxyEntity.groupId
+            proxyEntity.groupId = to
+            ProfileManager.updateProfile(proxyEntity)
+            DataStore.selectedGroup.set(to)
+        }
     }
 
     abstract fun setCustomConfig(config: String)
@@ -162,16 +181,16 @@ internal inline fun <reified VM : ProfileEditorViewModel<*>> profileEditorViewMo
 internal val fingerprints
     get() = listOf(
         "",
-        SingBoxOptions.FINGERPRINT_CHROME,
-        SingBoxOptions.FINGERPRINT_FIREFOX,
-        SingBoxOptions.FINGERPRINT_EDGE,
-        SingBoxOptions.FINGERPRINT_SAFARI,
-        SingBoxOptions.FINGERPRINT_360,
-        SingBoxOptions.FINGERPRINT_QQ,
-        SingBoxOptions.FINGERPRINT_IOS,
-        SingBoxOptions.FINGERPRINT_ANDROID,
-        SingBoxOptions.FINGERPRINT_RANDOM,
-        SingBoxOptions.FINGERPRINT_RANDOMIZED,
+        SingBoxConstants.FINGERPRINT_CHROME,
+        SingBoxConstants.FINGERPRINT_FIREFOX,
+        SingBoxConstants.FINGERPRINT_EDGE,
+        SingBoxConstants.FINGERPRINT_SAFARI,
+        SingBoxConstants.FINGERPRINT_360,
+        SingBoxConstants.FINGERPRINT_QQ,
+        SingBoxConstants.FINGERPRINT_IOS,
+        SingBoxConstants.FINGERPRINT_ANDROID,
+        SingBoxConstants.FINGERPRINT_RANDOM,
+        SingBoxConstants.FINGERPRINT_RANDOMIZED,
     )
 
 internal val congestionControls
@@ -198,11 +217,26 @@ internal val muxStrategies = listOf(
     Res.string.mux_max_streams,
 )
 
+val tlsFragmentMethods = listOf(
+    "",
+    SingBoxConstants.TLS_FRAGMENT_SEGMENT,
+    SingBoxConstants.TLS_FRAGMENT_DISORDER,
+    SingBoxConstants.TLS_FRAGMENT_RECORD,
+)
+
+@Composable
+fun tlsFragmentMethodLabel(method: String): String = when (method) {
+    SingBoxConstants.TLS_FRAGMENT_SEGMENT -> stringResource(Res.string.tls_fragment_segment)
+    SingBoxConstants.TLS_FRAGMENT_DISORDER -> stringResource(Res.string.tls_fragment_disorder)
+    SingBoxConstants.TLS_FRAGMENT_RECORD -> stringResource(Res.string.tls_record_fragment)
+    else -> stringResource(Res.string.not_set)
+}
+
 val tlsSpoofMethod = listOf(
     "",
-    SingBoxOptions.TLS_SPOOF_WRONG_SEQUENCE,
-    SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM,
-    SingBoxOptions.TLS_SPOOF_WRONG_ACK,
-    SingBoxOptions.TLS_SPOOF_WRONG_MD5,
-    SingBoxOptions.TLS_SPOOF_WRONG_TIMESTAMP,
+    SingBoxConstants.TLS_SPOOF_WRONG_SEQUENCE,
+    SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM,
+    SingBoxConstants.TLS_SPOOF_WRONG_ACK,
+    SingBoxConstants.TLS_SPOOF_WRONG_MD5,
+    SingBoxConstants.TLS_SPOOF_WRONG_TIMESTAMP,
 )

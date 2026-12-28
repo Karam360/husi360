@@ -2,27 +2,7 @@
 
 package fr.husi.fmt.v2ray
 
-import fr.husi.fmt.SingBoxOptions
-import fr.husi.fmt.SingBoxOptions.Outbound
-import fr.husi.fmt.SingBoxOptions.OutboundECHOptions
-import fr.husi.fmt.SingBoxOptions.OutboundRealityOptions
-import fr.husi.fmt.SingBoxOptions.OutboundTLSOptions
-import fr.husi.fmt.SingBoxOptions.OutboundUTLSOptions
-import fr.husi.fmt.SingBoxOptions.Outbound_HTTPOptions
-import fr.husi.fmt.SingBoxOptions.Outbound_TrojanOptions
-import fr.husi.fmt.SingBoxOptions.Outbound_VLESSOptions
-import fr.husi.fmt.SingBoxOptions.Outbound_VMessOptions
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_GRPC
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_HTTP
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_HTTPUPGRADE
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_QUIC
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_WS
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayGRPCOptions
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayHTTPOptions
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayHTTPUpgradeOptions
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayQUICOptions
-import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayWebsocketOptions
+import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.buildSingBoxMux
 import fr.husi.fmt.http.HttpBean
@@ -31,6 +11,30 @@ import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.parseHeader
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants.TRANSPORT_GRPC
+import fr.husi.fmt.singbox.SingBoxConstants.TRANSPORT_HTTP
+import fr.husi.fmt.singbox.SingBoxConstants.TRANSPORT_HTTPUPGRADE
+import fr.husi.fmt.singbox.SingBoxConstants.TRANSPORT_QUIC
+import fr.husi.fmt.singbox.SingBoxConstants.TRANSPORT_WS
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundECHOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundRealityOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundTLSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundUTLSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_HTTPOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_TrojanOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_VLESSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.Outbound_VMessOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions_V2RayGRPCOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions_V2RayHTTPOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions_V2RayHTTPUpgradeOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions_V2RayQUICOptions
+import fr.husi.fmt.singbox.SingBoxOptions.V2RayTransportOptions_V2RayWebsocketOptions
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.toListable
+import fr.husi.fmt.singbox.toListableMap
 import fr.husi.fmt.toECHOneLine
 import fr.husi.fmt.toECHPem
 import fr.husi.fmt.trojan.TrojanBean
@@ -45,8 +49,8 @@ import fr.husi.ktx.kxs
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.queryParameterNotBlank
 import fr.husi.ktx.readableMessage
-import fr.husi.net.HttpMethod
 import fr.husi.ktx.toJsonObjectKxs
+import fr.husi.net.HttpMethod
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.buildUrl
 import kotlinx.serialization.Serializable
@@ -414,11 +418,11 @@ fun buildSingBoxOutboundStreamSettings(bean: StandardV2RayBean): V2RayTransportO
         "ws" -> {
             return V2RayTransportOptions_V2RayWebsocketOptions().apply {
                 type = TRANSPORT_WS
-                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toMutableMap()
+                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toListableMap()
                     ?: mutableMapOf()
 
                 if (bean.host.isNotBlank()) {
-                    headers!!["Host"] = bean.host.listByLineOrComma().toMutableList()
+                    headers!!["Host"] = bean.host.listByLineOrComma().toListable()
                 }
 
                 runCatching {
@@ -454,11 +458,11 @@ fun buildSingBoxOutboundStreamSettings(bean: StandardV2RayBean): V2RayTransportO
                 method = bean.httpMethod.trim().uppercase().blankAsNull()
                 if (method == null && !bean.isTLS) method = HttpMethod.GET // v2ray tcp header
                 if (bean.host.isNotBlank()) {
-                    host = bean.host.listByLineOrComma().toMutableList()
+                    host = bean.host.listByLineOrComma().toListable()
                 }
                 path = bean.path.takeIf { it.isNotBlank() } ?: "/"
 
-                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toMutableMap()
+                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toListableMap()
             }
         }
 
@@ -481,7 +485,7 @@ fun buildSingBoxOutboundStreamSettings(bean: StandardV2RayBean): V2RayTransportO
                 host = bean.host.listByLineOrComma().firstOrNull()
                 path = bean.path
 
-                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toMutableMap()
+                headers = bean.headers.blankAsNull()?.let(::buildHeader)?.toListableMap()
             }
         }
     }
@@ -496,23 +500,22 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
         if (bean.allowInsecure) insecure = true
         if (bean.disableSNI) disable_sni = true
         if (bean.sni.isNotBlank()) server_name = bean.sni
-        alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-        certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+        alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+        certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
         certificate_sha256 = bean.certificateSha256
             .blankAsNull()
             ?.lines()
-            ?.toMutableList()
+            ?.toListable()
         certificate_public_key_sha256 = bean.certPublicKeySha256
             .blankAsNull()
             ?.lines()
-            ?.toMutableList()
-        client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
-        client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
-        if (bean.fragment) {
-            fragment = true
+            ?.toListable()
+        client_certificate = bean.clientCert.blankAsNull()?.lines()?.toListable()
+        client_key = bean.clientKey.blankAsNull()?.lines()?.toListable()
+        fragment = bean.fragment.blankAsNull()?.let(::TLSFragment)
+        if (bean.fragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
             fragment_fallback_delay = bean.fragmentFallbackDelay.blankAsNull()
         }
-        if (bean.recordFragment) record_fragment = true
         bean.tlsSpoof.blankAsNull()?.let {
             spoof = it
             spoof_method = bean.tlsSpoofMethod.blankAsNull()
@@ -535,7 +538,7 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
         if (bean.ech) {
             ech = OutboundECHOptions().apply {
                 enabled = true
-                config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                 query_server_name = bean.echQueryServerName.blankAsNull()
             }
         }
@@ -544,22 +547,25 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
 
 suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outbound = when (bean) {
     is HttpBean -> Outbound_HTTPOptions().apply {
-        type = SingBoxOptions.TYPE_HTTP
+        type = SingBoxConstants.TYPE_HTTP
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username
         password = bean.password
         version = bean.httpVersion
         disable_version_fallback = bean.disableVersionFallback
+        connection_rotation_interval = bean.connectionRotationInterval
+            .takeIf { bean.httpVersion != HttpVersion.HTTP_1 }
+            ?.blankAsNull()
         tls = buildSingBoxOutboundTLS(bean)
 
         val requestTarget = bean.buildRequestTarget()
         path = requestTarget.path
-        headers = requestTarget.headers
+        headers = requestTarget.headers?.toListableMap()
     }
 
     is VMessBean -> Outbound_VMessOptions().apply {
-        type = SingBoxOptions.TYPE_VMESS
+        type = SingBoxConstants.TYPE_VMESS
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid
@@ -579,7 +585,7 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
     }
 
     is VLESSBean -> Outbound_VLESSOptions().apply {
-        type = SingBoxOptions.TYPE_VLESS
+        type = SingBoxConstants.TYPE_VLESS
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid
@@ -596,7 +602,7 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
     }
 
     is TrojanBean -> Outbound_TrojanOptions().apply {
-        type = SingBoxOptions.TYPE_TROJAN
+        type = SingBoxConstants.TYPE_TROJAN
         server = bean.serverAddress
         server_port = bean.serverPort
         password = bean.password
@@ -614,17 +620,17 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
     var vless: VLESSBean? = null
     var trojan: TrojanBean? = null
     val bean = when (json["type"]!!.toString()) {
-        SingBoxOptions.TYPE_VMESS -> VMessBean().also {
+        SingBoxConstants.TYPE_VMESS -> VMessBean().also {
             v2ray = it
             vmess = it
         }
 
-        SingBoxOptions.TYPE_VLESS -> VLESSBean().also {
+        SingBoxConstants.TYPE_VLESS -> VLESSBean().also {
             v2ray = it
             vless = it
         }
 
-        SingBoxOptions.TYPE_TROJAN -> TrojanBean().also {
+        SingBoxConstants.TYPE_TROJAN -> TrojanBean().also {
             trojan = it
         }
 
@@ -711,9 +717,8 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
                 bean.clientCert = tls.client_certificate?.joinToString("\n").orEmpty()
                 bean.clientKey = tls.client_key?.joinToString("\n").orEmpty()
                 bean.utlsFingerprint = tls.utls?.fingerprint.orEmpty()
-                bean.fragment = tls.fragment == true
+                bean.fragment = tls.fragment?.method.orEmpty()
                 bean.fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                bean.recordFragment = tls.record_fragment == true
                 bean.tlsSpoof = tls.spoof.orEmpty()
                 bean.tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.ech?.let {
@@ -736,7 +741,7 @@ fun parseTransport(json: JSONMap): V2RayTransportOptions? = when (json["type"]?.
     TRANSPORT_WS -> V2RayTransportOptions_V2RayWebsocketOptions().apply {
         type = TRANSPORT_WS
         headers = (json["headers"] as? JSONMap)?.let {
-            parseHeader(it).toMutableMap()
+            parseHeader(it).toListableMap()
         } ?: mutableMapOf()
         path = json["path"]?.toString()
         max_early_data = json["max_early_data"]?.toString()?.toIntOrNull()
@@ -745,11 +750,11 @@ fun parseTransport(json: JSONMap): V2RayTransportOptions? = when (json["type"]?.
 
     TRANSPORT_HTTP -> V2RayTransportOptions_V2RayHTTPOptions().apply {
         type = TRANSPORT_HTTP
-        host = listable<String>(json["host"])
+        host = listable<String>(json["host"])?.toListable()
         path = json["path"]?.toString()
         method = json["method"]?.toString()
         headers = (json["headers"] as? JSONMap)?.let {
-            parseHeader(it).toMutableMap()
+            parseHeader(it).toListableMap()
         } ?: mutableMapOf()
     }
 
@@ -767,7 +772,7 @@ fun parseTransport(json: JSONMap): V2RayTransportOptions? = when (json["type"]?.
         host = json["host"]?.toString()
         path = json["path"]?.toString()
         headers = (json["headers"] as? JSONMap)?.let {
-            parseHeader(it).toMutableMap()
+            parseHeader(it).toListableMap()
         } ?: mutableMapOf()
     }
 

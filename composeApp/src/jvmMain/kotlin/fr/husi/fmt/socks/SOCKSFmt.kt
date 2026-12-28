@@ -1,6 +1,7 @@
 package fr.husi.fmt.socks
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxUot
 import fr.husi.ktx.JSONMap
@@ -44,7 +45,7 @@ fun SOCKSBean.toUri(): String = buildUrl("socks${protocolVersion()}") {
 
 fun buildSingBoxOutboundSocksBean(bean: SOCKSBean): SingBoxOptions.Outbound_SOCKSOptions {
     return SingBoxOptions.Outbound_SOCKSOptions().apply {
-        type = SingBoxOptions.TYPE_SOCKS
+        type = SingBoxConstants.TYPE_SOCKS
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username

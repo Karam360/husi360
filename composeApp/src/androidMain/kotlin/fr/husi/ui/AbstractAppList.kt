@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import android.content.pm.ApplicationInfo
@@ -28,11 +30,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
@@ -64,6 +64,7 @@ import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.material3.Card
+import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Switch
 import fr.husi.compose.material3.Text
@@ -182,40 +183,46 @@ internal abstract class BaseAppListViewModel : ViewModel() {
         updateApps(allApps, filteredApps, false)
     }
 
-    fun invertSections() = viewModelScope.launch(singleThreadContext) {
-        val current = ArraySet(proxiedUids)
-        val cachedApps = cachedApps
-        val allUids = ArraySet<Int>()
-        for ([_, packageInfo] in cachedApps) {
-            allUids.add(packageInfo.applicationInfo!!.uid)
+    fun invertSections() {
+        viewModelScope.launch(singleThreadContext) {
+            val current = ArraySet(proxiedUids)
+            val cachedApps = cachedApps
+            val allUids = ArraySet<Int>()
+            for ([_, packageInfo] in cachedApps) {
+                allUids.add(packageInfo.applicationInfo!!.uid)
+            }
+            proxiedUids.clear()
+            proxiedUids.ensureCapacity(cachedApps.size - current.size)
+            allUids.filter { it !in current }.forEach { proxiedUids.add(it) }
+            afterMutation()
         }
-        proxiedUids.clear()
-        proxiedUids.ensureCapacity(cachedApps.size - current.size)
-        allUids.filter { it !in current }.forEach { proxiedUids.add(it) }
-        afterMutation()
     }
 
-    fun clearSections() = viewModelScope.launch(singleThreadContext) {
-        proxiedUids.clear()
-        afterMutation()
+    fun clearSections() {
+        viewModelScope.launch(singleThreadContext) {
+            proxiedUids.clear()
+            afterMutation()
+        }
     }
 
-    fun import(raw: String?) = viewModelScope.launch(singleThreadContext) {
-        if (raw?.blankAsNull() == null) {
-            updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
-            return@launch
+    fun import(raw: String?) {
+        viewModelScope.launch(singleThreadContext) {
+            if (raw?.blankAsNull() == null) {
+                updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
+                return@launch
+            }
+            val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val bypass = lines.first().toBooleanStrictOrNull()
+            val apps = (if (bypass == null) lines else lines.drop(1)).toSet()
+            if (bypass == null && apps.none { it in cachedApps }) {
+                // Some other text was on the clipboard.
+                updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
+                return@launch
+            }
+            applyImport(bypass, apps)
+            updateSnackbar(StringOrRes.Res(Res.string.action_import_msg))
+            afterMutation()
         }
-        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val bypass = lines.first().toBooleanStrictOrNull()
-        val apps = (if (bypass == null) lines else lines.drop(1)).toSet()
-        if (bypass == null && apps.none { it in cachedApps }) {
-            // Some other text was on the clipboard.
-            updateSnackbar(StringOrRes.Res(Res.string.action_import_err))
-            return@launch
-        }
-        applyImport(bypass, apps)
-        updateSnackbar(StringOrRes.Res(Res.string.action_import_msg))
-        afterMutation()
     }
 
     /** [bypass] says whether [apps] are the ones left out. It is null if the text did not say. */
@@ -228,12 +235,14 @@ internal abstract class BaseAppListViewModel : ViewModel() {
         }
     }
 
-    fun onItemClick(app: ProxiedApp) = viewModelScope.launch(singleThreadContext) {
-        val newIsProxied = !proxiedUids.remove(app.uid)
-        if (newIsProxied) {
-            proxiedUids.add(app.uid)
+    fun onItemClick(app: ProxiedApp) {
+        viewModelScope.launch(singleThreadContext) {
+            val newIsProxied = !proxiedUids.remove(app.uid)
+            if (newIsProxied) {
+                proxiedUids.add(app.uid)
+            }
+            afterItemClick(app, newIsProxied)
         }
-        afterItemClick(app, newIsProxied)
     }
 }
 
@@ -345,7 +354,7 @@ internal fun AppListScaffold(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -356,8 +365,6 @@ internal fun AppListScaffold(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }
@@ -426,8 +433,6 @@ internal fun AppListScaffold(
                                 DropdownMenu(
                                     expanded = showMoreActions,
                                     onDismissRequest = { showMoreActions = false },
-                                    shape = MenuDefaults.standaloneGroupShape,
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
                                 ) {
                                     dropdownMenuItems { showMoreActions = false }
                                 }

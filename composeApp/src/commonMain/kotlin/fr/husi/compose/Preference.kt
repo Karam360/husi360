@@ -3,7 +3,6 @@ package fr.husi.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,12 +17,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -33,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -60,12 +61,10 @@ import fr.husi.resources.ok
 import fr.husi.resources.password
 import fr.husi.resources.wifi
 import kotlinx.coroutines.launch
-import me.zhanghai.compose.preference.PreferenceCategory
-import me.zhanghai.compose.preference.preferenceTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import me.zhanghai.compose.preference.ProvidePreferenceLocals as BaseProvidePreferenceLocals
+import me.zhanghai.compose.preference.ProvidePreferenceFlow
 
 object PreferenceType {
     const val CATEGORY = 0
@@ -74,6 +73,9 @@ object PreferenceType {
     const val TEXT_FIELD = 3
     const val MULTI_SELECT_LIST = 4
     const val COLOR_PICKER = 5
+    const val PREFERENCE = 6
+    const val SLIDER = 7
+    const val TWO_TARGET_SWITCH = 8
 }
 
 /**
@@ -84,10 +86,11 @@ fun PreferenceCategory(
     modifier: Modifier = Modifier,
     text: @Composable () -> Unit,
 ) {
-    PreferenceCategory(
-        title = text,
-        modifier = modifier,
-    )
+    Box(modifier = modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 8.dp)) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge, text)
+        }
+    }
 }
 
 @Composable
@@ -308,34 +311,78 @@ fun <T> OrderedMultiselectPreference(
 @Composable
 fun ProvidePreferenceLocals(content: @Composable () -> Unit) {
     Box(modifier = Modifier.background(PreferenceGroupDefaults.screenContainerColor)) {
-        BaseProvidePreferenceLocals(
-            theme = preferenceTheme(
-                categoryColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                categoryTextStyle = MaterialTheme.typography.labelLarge,
-                padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                titleTextStyle = MaterialTheme.typography.titleMedium,
-            ),
-            content = content,
-        )
+        ProvidePreferenceFlow(content = content)
+    }
+}
+
+class PreferenceGroupScope {
+    internal data class Entry(
+        val key: Any?,
+        val contentType: Any?,
+        val content: @Composable () -> Unit,
+    )
+
+    internal val entries = mutableListOf<Entry>()
+
+    fun item(
+        key: Any? = null,
+        contentType: Any? = null,
+        content: @Composable () -> Unit,
+    ) {
+        entries += Entry(key = key, contentType = contentType, content = content)
     }
 }
 
 /**
- * A group of preference rows, as wide as the page.
+ * A group of preference rows, as wide as the page, emitted as individual lazy items.
  */
 fun LazyListScope.preferenceGroup(
     key: Any? = null,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    content: PreferenceGroupScope.() -> Unit,
 ) {
-    item(key = key) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            verticalArrangement = PreferenceGroupDefaults.itemArrangement,
-            content = content,
-        )
+    val entries = PreferenceGroupScope().apply(content).entries
+    val count = entries.size
+    entries.forEachIndexed { index, entry ->
+        val itemKey = entry.key ?: key?.let { "$it:$index" }
+        item(key = itemKey, contentType = entry.contentType) {
+            Box(
+                modifier = modifier
+                    .animateItem()
+                    .fillMaxWidth()
+                    .padding(
+                        top = if (index == 0) {
+                            4.dp
+                        } else {
+                            PreferenceGroupDefaults.ItemSpacing
+                        },
+                        bottom = if (index == count - 1) {
+                            4.dp
+                        } else {
+                            0.dp
+                        },
+                    ),
+            ) {
+                entry.content()
+            }
+        }
+    }
+}
+
+/**
+ * Non-lazy preference group for dialogs, cards, and previews.
+ */
+@Composable
+fun PreferenceGroup(
+    modifier: Modifier = Modifier,
+    content: PreferenceGroupScope.() -> Unit,
+) {
+    val entries = PreferenceGroupScope().apply(content).entries
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = PreferenceGroupDefaults.itemArrangement,
+    ) {
+        for (entry in entries) entry.content()
     }
 }
 
@@ -427,33 +474,34 @@ private fun PreviewCustomPreference() {
 
             val keys = linkedSetOf("Server", "Port")
 
-            Column(
-                modifier = Modifier.clip(PreferenceGroupDefaults.groupShape),
-                verticalArrangement = PreferenceGroupDefaults.itemArrangement,
-            ) {
-                PasswordPreference(
-                    value = password,
-                    onValueChange = { password = it },
-                    enabled = true,
-                )
+            PreferenceGroup {
+                item {
+                    PasswordPreference(
+                        value = password,
+                        onValueChange = { password = it },
+                        enabled = true,
+                    )
+                }
 
-                MapPreference(
-                    value = mapValue,
-                    keys = keys,
-                    onValueChange = { mapValue = it },
-                    displayKey = { it },
-                    textToValue = { it },
-                    title = { Text("Connection Settings") },
-                    icon = {
-                        Icon(
-                            vectorResource(Res.drawable.wifi),
-                            contentDescription = null,
-                        )
-                    },
-                    summary = {
-                        Text(mapValue.entries.joinToString { "${it.key}: ${it.value}" })
-                    },
-                )
+                item {
+                    MapPreference(
+                        value = mapValue,
+                        keys = keys,
+                        onValueChange = { mapValue = it },
+                        displayKey = { it },
+                        textToValue = { it },
+                        title = { Text("Connection Settings") },
+                        icon = {
+                            Icon(
+                                vectorResource(Res.drawable.wifi),
+                                contentDescription = null,
+                            )
+                        },
+                        summary = {
+                            Text(mapValue.entries.joinToString { "${it.key}: ${it.value}" })
+                        },
+                    )
+                }
             }
         }
     }

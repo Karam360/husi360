@@ -1,6 +1,9 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.decodePemBlocks
 import fr.husi.ktx.emptyAsNull
@@ -9,13 +12,13 @@ import fr.husi.ktx.joinAddress
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toPortOrNull
+import java.io.IOException
 import okio.Buffer
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.bouncycastle.asn1.ASN1Encoding
 import org.bouncycastle.asn1.ASN1InputStream
 import org.bouncycastle.asn1.ASN1Sequence
-import java.io.IOException
 
 fun parseTrustTunnel(link: String): TrustTunnelBean {
     val url = TrustTunnelLink.parse(link)
@@ -51,7 +54,7 @@ fun TrustTunnelBean.toUri(): String {
 
 fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.Outbound_TrustTunnelOptions {
     return SingBoxOptions.Outbound_TrustTunnelOptions().apply {
-        type = SingBoxOptions.TYPE_TRUST_TUNNEL
+        type = SingBoxConstants.TYPE_TRUST_TUNNEL
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username
@@ -66,25 +69,23 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
             enabled = true
             server_name = bean.serverName.blankAsNull()
             if (bean.allowInsecure) insecure = true
-            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+            certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
             certificate_sha256 = bean.certificateSha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
+                ?.toListable()
             certificate_public_key_sha256 = bean.certPublicKeySha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
-            client_certificate = bean.clientCert.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            if (bean.tlsFragment) {
-                fragment = true
-                fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
-            } else if (bean.tlsRecordFragment) {
-                record_fragment = true
-            }
+                ?.toListable()
+            client_certificate = bean.clientCert.blankAsNull()?.listByLineOrComma()?.toListable()
+            client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toListable()
             if (!bean.quic) {
+                fragment = bean.tlsFragment.blankAsNull()?.let(::TLSFragment)
+                if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
+                    fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
+                }
                 bean.tlsSpoof.blankAsNull()?.let {
                     spoof = it
                     spoof_method = bean.tlsSpoofMethod.blankAsNull()
@@ -99,7 +100,7 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
             }
@@ -139,17 +140,17 @@ internal fun pemToCertificateChain(pem: String): ByteString {
 }
 
 private fun TrustTunnelTlsProfile?.toUtlsFingerprint(): String = when (this) {
-    TrustTunnelTlsProfile.CHROME, TrustTunnelTlsProfile.CHROME_CANARY -> SingBoxOptions.FINGERPRINT_CHROME
-    TrustTunnelTlsProfile.SAFARI -> SingBoxOptions.FINGERPRINT_SAFARI
-    TrustTunnelTlsProfile.FIREFOX -> SingBoxOptions.FINGERPRINT_FIREFOX
-    TrustTunnelTlsProfile.OKHTTP -> SingBoxOptions.FINGERPRINT_ANDROID
+    TrustTunnelTlsProfile.CHROME, TrustTunnelTlsProfile.CHROME_CANARY -> SingBoxConstants.FINGERPRINT_CHROME
+    TrustTunnelTlsProfile.SAFARI -> SingBoxConstants.FINGERPRINT_SAFARI
+    TrustTunnelTlsProfile.FIREFOX -> SingBoxConstants.FINGERPRINT_FIREFOX
+    TrustTunnelTlsProfile.OKHTTP -> SingBoxConstants.FINGERPRINT_ANDROID
     TrustTunnelTlsProfile.OPENSSL, TrustTunnelTlsProfile.BORINGSSL, null -> ""
 }
 
 private fun String.toTlsProfile(): TrustTunnelTlsProfile? = when (this) {
-    SingBoxOptions.FINGERPRINT_CHROME -> TrustTunnelTlsProfile.CHROME
-    SingBoxOptions.FINGERPRINT_SAFARI -> TrustTunnelTlsProfile.SAFARI
-    SingBoxOptions.FINGERPRINT_FIREFOX -> TrustTunnelTlsProfile.FIREFOX
-    SingBoxOptions.FINGERPRINT_ANDROID -> TrustTunnelTlsProfile.OKHTTP
+    SingBoxConstants.FINGERPRINT_CHROME -> TrustTunnelTlsProfile.CHROME
+    SingBoxConstants.FINGERPRINT_SAFARI -> TrustTunnelTlsProfile.SAFARI
+    SingBoxConstants.FINGERPRINT_FIREFOX -> TrustTunnelTlsProfile.FIREFOX
+    SingBoxConstants.FINGERPRINT_ANDROID -> TrustTunnelTlsProfile.OKHTTP
     else -> null
 }

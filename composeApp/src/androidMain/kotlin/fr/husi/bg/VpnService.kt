@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.bg
 
 import android.Manifest
@@ -18,7 +20,7 @@ import fr.husi.database.preference.setBlocking
 import fr.husi.fmt.ConfigMetadata
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.RuleApps
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
@@ -134,9 +136,9 @@ class VpnService : BaseVpnService(),
                 if (isRecovering) {
                     // Android ended the process while the VPN was up, and apps are online without it.
                     isArmed = true
-                    holdTraffic()
+                    val _ = holdTraffic()
                 }
-                super<BaseService.Interface>.onStartCommand(
+                val _ = super<BaseService.Interface>.onStartCommand(
                     intent ?: Intent(this, javaClass),
                     flags,
                     startId,
@@ -241,7 +243,7 @@ class VpnService : BaseVpnService(),
             fakeDnsRange4 = DataStore.fakeDNSRange4.getBlocking().blankAsNull(),
             fakeDnsRange6 = DataStore.fakeDNSRange6.getBlocking().blankAsNull(),
             appFilter = currentAppFilter(metadata),
-            httpProxyPort = if (hasHttpProxy) DataStore.mixedPort.getBlocking() else null,
+            httpProxyPort = ifOrNull(hasHttpProxy) { DataStore.mixedPort.getBlocking() },
             httpProxyBypass = DataStore.httpProxyBypass.getBlocking().listByLineIgnoringComments(),
             isMetered = DataStore.meteredNetwork.getBlocking(),
             isBypassAllowed = DataStore.allowAppsBypassVpn.getBlocking(),
@@ -268,12 +270,12 @@ class VpnService : BaseVpnService(),
 
     private fun Builder.addNetwork(settings: TunSettings) {
         when (settings.networkStrategy) {
-            SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+            SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                 addAddress(PRIVATE_VLAN4_CLIENT, 30)
                 addDnsServer(PRIVATE_VLAN4_ROUTER)
             }
 
-            SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+            SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                 addAddress(PRIVATE_VLAN6_CLIENT, 126)
                 addDnsServer(PRIVATE_VLAN6_ROUTER)
             }
@@ -296,14 +298,14 @@ class VpnService : BaseVpnService(),
             val fakeDNSRange4 by lazy { settings.fakeDnsRange4?.let { Subnet.fromString(it) } }
             val fakeDNSRange6 by lazy { settings.fakeDnsRange6?.let { Subnet.fromString(it) } }
             when (settings.networkStrategy) {
-                SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                     addRoute(PRIVATE_VLAN4_ROUTER, 32)
                     fakeDNSRange4?.let {
                         addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
                 }
 
-                SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                     // https://issuetracker.google.com/issues/149636790
                     addRoute("2000::", 3)
                     fakeDNSRange6?.let {
@@ -324,11 +326,11 @@ class VpnService : BaseVpnService(),
             }
         } else {
             when (settings.networkStrategy) {
-                SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                     addRoute("0.0.0.0", 0)
                 }
 
-                SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                     addRoute("::", 0)
                 }
 

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi
 
 import androidx.compose.runtime.DisposableEffect
@@ -334,7 +336,7 @@ class DesktopMain(
         // either: hosts do not share a socket, and the one under `core/` belongs
         // to whoever holds the single-instance lock.
         val repository = createDesktopRepository(
-            instanceId = if (many) DesktopRepository.currentInstanceId() else null,
+            instanceId = ifOrNull(many) { DesktopRepository.currentInstanceId() },
         )
 
         if (!many && !acquireSingleInstanceLock(repository, deepLinks)) {
@@ -380,7 +382,7 @@ class DesktopMain(
      * @return Exit code
      */
     private fun runTaskMode(taskId: String): Int {
-        DesktopTaskRegistry.require(taskId)
+        val _ = DesktopTaskRegistry.require(taskId)
         val repository = createDesktopRepository()
 
         val configuration = singleInstanceConfiguration(repository)
@@ -535,7 +537,7 @@ internal fun sendTaskRequest(
             // Nucleus watches for a created file, so the payload has to appear complete.
             payload.moveReplacing(PlatformFile(configuration.restoreRequestFilePath.toString()))
         } finally {
-            payload.deleteBlocking()
+            val _ = payload.deleteBlocking()
         }
         true
     } catch (e: Exception) {

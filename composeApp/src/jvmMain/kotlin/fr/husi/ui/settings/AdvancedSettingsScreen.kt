@@ -5,9 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import fr.husi.Key
 import fr.husi.compose.LinkPreference
-import fr.husi.compose.PreferenceSection
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
 import fr.husi.compose.preferenceGroup
+import fr.husi.compose.section
 import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
 import fr.husi.resources.cag_dns
@@ -46,27 +47,37 @@ fun AdvancedSettingsScreen(
         onBackPress = onBackPress,
     ) {
         preferenceGroup {
-            PreferenceSection(Res.string.qanat_connection)
+            section(Res.string.qanat_connection)
             for ([kind, title] in connectionPages) {
-                LinkPreference(title = stringResource(title), onClick = { openSettingsPage(kind) })
+                item("page_${kind.name}", PreferenceType.PREFERENCE) {
+                    LinkPreference(title = stringResource(title), onClick = { openSettingsPage(kind) })
+                }
             }
         }
         preferenceGroup {
-            PreferenceSection(Res.string.qanat_tools)
-            LinkPreference(
-                title = stringResource(Res.string.remote_control),
-                onClick = openRemoteControl,
-            )
-            LinkPreference(
-                title = stringResource(Res.string.tools_network),
-                onClick = { openTool(NavRoutes.ToolsPage.Network) },
-            )
-            LinkPreference(title = stringResource(Res.string.plugin), onClick = openPlugin)
-            if (debugFeature != null) {
+            section(Res.string.qanat_tools)
+            item("remote_control", PreferenceType.PREFERENCE) {
                 LinkPreference(
-                    title = "DEBUG",
-                    onClick = { openTool(NavRoutes.ToolsPage.Debug) },
+                    title = stringResource(Res.string.remote_control),
+                    onClick = openRemoteControl,
                 )
+            }
+            item("tools_network", PreferenceType.PREFERENCE) {
+                LinkPreference(
+                    title = stringResource(Res.string.tools_network),
+                    onClick = { openTool(NavRoutes.ToolsPage.Network) },
+                )
+            }
+            item("plugin", PreferenceType.PREFERENCE) {
+                LinkPreference(title = stringResource(Res.string.plugin), onClick = openPlugin)
+            }
+            if (debugFeature != null) {
+                item("debug", PreferenceType.PREFERENCE) {
+                    LinkPreference(
+                        title = "DEBUG",
+                        onClick = { openTool(NavRoutes.ToolsPage.Debug) },
+                    )
+                }
             }
         }
     }

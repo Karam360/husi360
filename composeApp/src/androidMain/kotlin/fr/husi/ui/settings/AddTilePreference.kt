@@ -17,6 +17,8 @@ import fr.husi.bg.hotspot.HotspotTileService
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceGroupScope
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.material3.Text
 import fr.husi.ktx.showToast
 import fr.husi.lib.R
@@ -48,9 +50,14 @@ internal enum class QuickSettingsTile(
 }
 
 /** Has Android offer to add a tile, which it does since Android 13. */
-@Composable
-internal fun AddTilePreference(tile: QuickSettingsTile) {
+internal fun PreferenceGroupScope.addTilePreference(tile: QuickSettingsTile) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    item("add_tile_${tile.name}", PreferenceType.PREFERENCE) { AddTilePreference(tile) }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun AddTilePreference(tile: QuickSettingsTile) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     Preference(

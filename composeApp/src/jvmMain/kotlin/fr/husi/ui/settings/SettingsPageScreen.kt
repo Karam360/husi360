@@ -3,14 +3,19 @@ package fr.husi.ui.settings
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import fr.husi.Key
 import fr.husi.bg.Executable
 import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.preferenceGroup
 import fr.husi.database.DataStore
 import fr.husi.database.SagerDatabase
 import fr.husi.ktx.restartApplication
 import fr.husi.ktx.runOnDefaultDispatcher
+import fr.husi.repository.LocalRepository
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.app_update_settings
@@ -35,6 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 @Composable
 fun SettingsPageScreen(
@@ -43,6 +49,11 @@ fun SettingsPageScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbar = LocalSnackbarEmitter.current
+    val repository = koinInject<LocalRepository>()
+    val debugListenFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.DEBUG_LISTEN)
+    val serviceModeValue by DataStore.serviceMode.collectAsStateWithLifecycle()
+    val rulesProviderValue by DataStore.rulesProvider.collectAsStateWithLifecycle()
+    val anchorSSIDFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.ANCHOR_SSID)
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -93,12 +104,14 @@ fun SettingsPageScreen(
     SettingsPage(title = title, modifier = modifier, onBackPress = onBackPress) {
         when (kind) {
             NavRoutes.SettingsPage.Kind.General -> preferenceGroup {
-                GeneralSettingsGroup(
+                generalSettingsGroup(
+                    repository = repository,
+                    debugListenEnabled = debugListenFeature != null,
                     needReload = { needReload() },
                     needRestart = { needRestart() },
                 )
             }
-            NavRoutes.SettingsPage.Kind.Daemon -> preferenceGroup {
+            NavRoutes.SettingsPage.Kind.Daemon -> item("daemon") {
                 PlatformDaemonSettingsGroup(
                     showMessage = { message ->
                         snackbar.show(StringOrRes.Direct(message))
@@ -106,33 +119,36 @@ fun SettingsPageScreen(
                 )
             }
             NavRoutes.SettingsPage.Kind.Route -> preferenceGroup {
-                RouteSettingsGroup(
+                routeSettingsGroup(
+                    isVpnMode = serviceModeValue == Key.MODE_VPN,
+                    rulesProviderValue = rulesProviderValue,
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Protocol -> preferenceGroup {
-                ProtocolSettingsGroup(
+                protocolSettingsGroup(
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Dns -> preferenceGroup {
-                DnsSettingsGroup(
+                dnsSettingsGroup(
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Inbound -> preferenceGroup {
-                InboundSettingsGroup(
+                inboundSettingsGroup(
+                    anchorSSIDEnabled = anchorSSIDFeature != null,
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Misc -> preferenceGroup {
-                MiscSettingsGroup(
+                miscSettingsGroup(
                     needReload = { needReload() },
                     needRestart = { needRestart() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Ntp -> preferenceGroup {
-                NtpSettingsGroup(
+                ntpSettingsGroup(
                     needReload = { needReload() },
                 )
             }
