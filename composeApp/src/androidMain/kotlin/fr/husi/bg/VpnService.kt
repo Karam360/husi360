@@ -115,9 +115,9 @@ class VpnService : BaseVpnService(),
                 if (isRecovering) {
                     // Android ended the process while the VPN was up, and apps are online without it.
                     isArmed = true
-                    holdTraffic()
+                    val _ = holdTraffic()
                 }
-                super<BaseService.Interface>.onStartCommand(
+                val _ = super<BaseService.Interface>.onStartCommand(
                     intent ?: Intent(this, javaClass),
                     flags,
                     startId,
