@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,6 +61,10 @@ object HotspotSharing {
 
     @Volatile
     private var session: HotspotSession? = null
+
+    /** Could not turn its hotspot off, so it keeps the hotspot's devices in a network without internet. */
+    @Volatile
+    private var leftover: HotspotSession? = null
 
     fun start() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
@@ -95,7 +101,7 @@ object HotspotSharing {
         session = current
         var ending: HotspotException? = null
         try {
-            current.share()
+            current.share(leftover)
         } catch (_: CancellationException) {
             // Turned off.
         } catch (e: Exception) {
@@ -104,11 +110,21 @@ object HotspotSharing {
         }
         withContext(NonCancellable) {
             status.value = HotspotStatus(HotspotPhase.Stopping)
-            val isHotspotOff = current.close()
+            val isHotspotOff = current.turnHotspotOff()
             session = null
+            if (isHotspotOff) current.release() else keepUntilHotspotIsOff(current)
             val problem = if (isHotspotOff) ending?.problem else HotspotProblem.HotspotLeftOn
             status.value = HotspotStatus(HotspotPhase.Off, problem, ending?.message)
             if (problem == HotspotProblem.HotspotLeftOn) HotspotNotifier.post(problem)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun keepUntilHotspotIsOff(abandoned: HotspotSession) {
+        leftover = abandoned
+        scope.launch {
+            abandoned.awaitHotspotOff()
+            abandoned.release()
         }
     }
 }
@@ -133,6 +149,10 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     private val keepAlive = ConnectivityManager.NetworkCallback()
     private var isKeptAlive = false
 
+    @Volatile
+    var isReleased = false
+        private set
+
     private val attachFailure = CompletableDeferred<HotspotException>()
 
     private lateinit var network: HotspotNetwork
@@ -141,13 +161,21 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     @Volatile
     private var tun: ParcelFileDescriptor? = null
 
-    /** Returns only by throwing: [HotspotException] when sharing had to end, or on cancellation. */
-    suspend fun share(): Unit = coroutineScope {
+    /**
+     * Returns only by throwing: [HotspotException] when sharing had to end, or on cancellation.
+     *
+     * [leftover] is an earlier session whose hotspot may still be on.
+     */
+    suspend fun share(leftover: HotspotSession?): Unit = coroutineScope {
         val tethering = monitor.states.stateIn(this)
         network = HotspotNetwork.of(ipv6 = DataStore.networkStrategy.get() != SingBoxOptions.STRATEGY_IPV4_ONLY)
 
         helper.connect()
         isHelperConnected = true
+        if (leftover?.isReleased == false) {
+            helper.close(tethering.value.tetheredTypes)
+            leftover.release()
+        }
         val opened = helper.open(owner, network)
         tun = opened.tun
         val sharedNetwork = awaitNetwork(opened.tunName)
@@ -216,17 +244,38 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         }
     }
 
-    /** Turns the hotspot off and lets go of everything. Returns false when it may still be on. */
-    suspend fun close(): Boolean {
+    /**
+     * Returns false when the hotspot may still be on. Until [release], its devices are then stuck in
+     * a network that leads nowhere instead of moving to the phone's own connection.
+     */
+    suspend fun turnHotspotOff(): Boolean {
         val isHotspotOff = !isHelperConnected || closeTethering()
         val _ = runCatching { repository.boxService?.detachHotspot() }
+        return isHotspotOff
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    suspend fun awaitHotspotOff() {
+        monitor.states
+            .map { it.tetheredTypes.isEmpty() }
+            .distinctUntilChanged()
+            .mapLatest { isOff ->
+                if (isOff) delay(HotspotRoute.NoHotspot.patience)
+                isOff
+            }
+            .first { it }
+    }
+
+    @Synchronized
+    fun release() {
+        if (isReleased) return
+        isReleased = true
         val _ = runCatching { tun?.close() }
         tun = null
         if (isKeptAlive) {
             val _ = runCatching { connectivity.unregisterNetworkCallback(keepAlive) }
         }
         helper.disconnect()
-        return isHotspotOff
     }
 
     private suspend fun closeTethering(): Boolean {

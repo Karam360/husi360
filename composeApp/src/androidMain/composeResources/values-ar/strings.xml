@@ -46,6 +46,6 @@
     <string name="hotspot_problem_not_routed">أُوقفت لأن الأجهزة المتصلة بنقطة الاتصال لم تكن تمر عبر قناة</string>
     <string name="hotspot_problem_turned_off">متوقفة لأن نقطة الاتصال أُغلقت</string>
     <string name="hotspot_problem_shizuku_stopped">تعمل، لكن Shizuku توقف. ما زالت الأجهزة تمر عبر قناة. شغّل Shizuku من جديد قبل إيقاف المشاركة، أو أغلق نقطة الاتصال من إعدادات أندرويد أولًا</string>
-    <string name="hotspot_problem_left_on">لم تتمكن قناة من إغلاق نقطة الاتصال، ولم تعد أجهزتها تمر عبر قناة. أغلقها من إعدادات أندرويد</string>
+    <string name="hotspot_problem_left_on">لم تتمكن قناة من إغلاق نقطة الاتصال. أغلقها من إعدادات أندرويد حتى لا تتصل أجهزتها بالإنترنت من دون قناة</string>
     <string name="hotspot_problem_unknown">توقفت المشاركة بسبب خطأ</string>
 </resources>

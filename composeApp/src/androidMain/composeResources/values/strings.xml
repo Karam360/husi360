@@ -118,6 +118,6 @@
     <string name="hotspot_problem_not_routed">Turned off, because devices on the hotspot were not going through Qanat</string>
     <string name="hotspot_problem_turned_off">Off, because the hotspot was turned off</string>
     <string name="hotspot_problem_shizuku_stopped">On, but Shizuku stopped. Devices still go through Qanat. Start Shizuku again before you turn this off, or turn off the hotspot in Android’s settings first</string>
-    <string name="hotspot_problem_left_on">Qanat could not turn off the hotspot. Its devices no longer go through Qanat. Turn it off in Android’s settings</string>
+    <string name="hotspot_problem_left_on">Qanat could not turn off the hotspot. Turn it off in Android’s settings, so that its devices don’t get online without Qanat</string>
     <string name="hotspot_problem_unknown">Sharing stopped because of an error</string>
 </resources>
