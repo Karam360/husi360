@@ -50,7 +50,6 @@ class LookReceiver : BroadcastReceiver() {
                     bytesUsed = 18 * gigabyte
                     bytesRemaining = 32 * gigabyte
                     expiryDate = System.currentTimeMillis() / 1000 + 12 * 24 * 3600
-                    applyDefaultValues()
                 },
             ),
         )
