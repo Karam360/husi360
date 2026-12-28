@@ -19,7 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -165,10 +165,10 @@ fun AboutScreenContent(
                 contentPadding = contentPadding,
             ) {
                 item("versions_card") {
-                    OutlinedCard(
+                    ElevatedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Column(
                             modifier = Modifier
@@ -247,10 +247,10 @@ fun AboutScreenContent(
                 }
 
                 item("project_card") {
-                    OutlinedCard(
+                    ElevatedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         Column(
                             modifier = Modifier

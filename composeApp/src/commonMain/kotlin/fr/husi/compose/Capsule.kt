@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -48,7 +49,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
@@ -66,6 +66,18 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.material3.Material3
 
+/** True inside a [CapsuleHeader], which paints the ground for the bar in it. */
+private val LocalInsideCapsuleHeader = compositionLocalOf { false }
+
+private const val BLUR_TINT_ALPHA = 0.85f
+
+/** Lines up the icons at the edges of a bar, and a title without one, with the 16 dp of a page. */
+private val BarEdgePadding = 8.dp
+
+/**
+ * The bars are flat, like Shizzi's: a large title and plain icons on the page's own colour, with
+ * the content showing faintly through while it scrolls under them. Only the search field is filled.
+ */
 object CapsuleDefaults {
     val Size: Dp get() = 44.dp
     val Shape: Shape get() = RoundedCornerShape(Size / 2)
@@ -77,12 +89,12 @@ object CapsuleDefaults {
         @Composable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     val containerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.75f)
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
 
     @Composable
     fun blurStyle(tintColor: Color = MaterialTheme.colorScheme.surfaceContainer): HazeBlurStyle {
         return HazeBlurStyle.Material3(containerColor = MaterialTheme.colorScheme.surface) {
-            colorEffects(listOf(HazeColorEffect.tint(tintColor.copy(alpha = 0.5f))))
+            colorEffects(listOf(HazeColorEffect.tint(tintColor.copy(alpha = BLUR_TINT_ALPHA))))
             fallbackColorEffect(HazeColorEffect.tint(tintColor.copy(alpha = 1f)))
         }
     }
@@ -92,7 +104,6 @@ private val CapsuleBarHeight get() = CapsuleDefaults.Size + CapsuleDefaults.Vert
 
 class CapsuleActionsScope internal constructor(
     rowScope: RowScope,
-    private val hazeState: HazeState?,
 ) : RowScope by rowScope {
 
     @Composable
@@ -100,9 +111,9 @@ class CapsuleActionsScope internal constructor(
         modifier: Modifier = Modifier,
         content: @Composable () -> Unit,
     ) {
-        CapsuleSurface(
+        Box(
             modifier = modifier.size(CapsuleDefaults.Size),
-            hazeState = hazeState,
+            contentAlignment = Alignment.Center,
         ) {
             content()
         }
@@ -112,54 +123,35 @@ class CapsuleActionsScope internal constructor(
 @Composable
 fun CapsuleSurface(
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
     shape: Shape = CapsuleDefaults.Shape,
-    borderColor: Color = CapsuleDefaults.borderColor,
+    borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val fillColor = if (hazeState != null) {
-        Color.Transparent
-    } else {
-        CapsuleDefaults.containerColor
+    val fill: @Composable () -> Unit = {
+        Box(
+            contentAlignment = Alignment.Center,
+            content = content,
+        )
     }
-    Surface(
-        modifier = modifier.then(
-            if (hazeState != null) {
-                Modifier
-                    .clip(shape)
-                    .hazeBlur(
-                        input = HazeInput.Backdrop(hazeState),
-                        style = CapsuleDefaults.blurStyle(),
-                    )
-            } else {
-                Modifier
-            },
-        ),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(width = 1.dp, color = borderColor),
-    ) {
-        val fill: @Composable () -> Unit = {
-            Box(
-                contentAlignment = Alignment.Center,
-                content = content,
-            )
-        }
-        if (onClick != null) {
-            Surface(
-                onClick = onClick,
-                shape = shape,
-                color = fillColor,
-                content = fill,
-            )
-        } else {
-            Surface(
-                shape = shape,
-                color = fillColor,
-                content = fill,
-            )
-        }
+    val border = borderColor?.let { BorderStroke(width = 1.dp, color = it) }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier,
+            shape = shape,
+            color = CapsuleDefaults.containerColor,
+            border = border,
+            content = fill,
+        )
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = CapsuleDefaults.containerColor,
+            border = border,
+            content = fill,
+        )
     }
 }
 
@@ -184,10 +176,12 @@ fun CapsuleTopBar(
         actions = actions,
     ) {
         if (title != null) {
-            Box(modifier = Modifier.weight(1f)) {
-                PillCapsule(hazeState = hazeState) {
-                    title()
-                }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = if (navigationIcon == null) BarEdgePadding else 0.dp),
+            ) {
+                BarTitle(title)
             }
         } else {
             Spacer(modifier = Modifier.weight(1f))
@@ -207,25 +201,34 @@ private fun CapsuleBarLayout(
     center: @Composable RowScope.() -> Unit,
 ) {
     SetHeightOffsetLimit(scrollBehavior)
+    val ground = if (hazeState != null && !LocalInsideCapsuleHeader.current) {
+        Modifier.hazeBlur(
+            input = HazeInput.Backdrop(hazeState),
+            style = CapsuleDefaults.blurStyle(tintColor = MaterialTheme.colorScheme.surface),
+        )
+    } else {
+        Modifier
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .then(ground)
             .windowInsetsPadding(windowInsets),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
-                    horizontal = CapsuleDefaults.HorizontalPadding,
+                    horizontal = BarEdgePadding,
                     vertical = CapsuleDefaults.VerticalPadding,
                 ),
             horizontalArrangement = Arrangement.spacedBy(capsuleSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (navigationIcon != null) {
-                CapsuleSurface(
+                Box(
                     modifier = Modifier.size(CapsuleDefaults.Size),
-                    hazeState = hazeState,
+                    contentAlignment = Alignment.Center,
                 ) {
                     navigationIcon()
                 }
@@ -237,30 +240,16 @@ private fun CapsuleBarLayout(
                 horizontalArrangement = Arrangement.spacedBy(capsuleSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CapsuleActionsScope(this, hazeState).actions()
+                CapsuleActionsScope(this).actions()
             }
         }
     }
 }
 
 @Composable
-private fun PillCapsule(
-    hazeState: HazeState?,
-    content: @Composable () -> Unit,
-) {
-    CapsuleSurface(
-        modifier = Modifier.height(CapsuleDefaults.Size),
-        hazeState = hazeState,
-        onClick = {},
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            MarqueeWithFadingEdges {
-                content()
-            }
-        }
+private fun BarTitle(content: @Composable () -> Unit) {
+    MarqueeWithFadingEdges {
+        ProvideTextStyle(MaterialTheme.typography.titleLarge, content)
     }
 }
 
@@ -287,8 +276,9 @@ fun CapsuleSearchTopBar(
         actions = actions,
     ) {
         CapsuleSearchPill(
-            modifier = Modifier.weight(1f),
-            hazeState = hazeState,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (navigationIcon == null) BarEdgePadding else 0.dp),
             onClick = onSearchPillClick,
             onLongClick = onSearchPillLongPress,
         ) {
@@ -321,8 +311,11 @@ fun CapsuleHeader(
                 input = HazeInput.Backdrop(hazeState),
                 style = CapsuleDefaults.blurStyle(tintColor = appBarContainerColor),
             ),
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalInsideCapsuleHeader provides true) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -395,7 +388,6 @@ fun CapsuleSearchInputField(
 @Composable
 private fun CapsuleSearchPill(
     modifier: Modifier = Modifier,
-    hazeState: HazeState? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -404,7 +396,6 @@ private fun CapsuleSearchPill(
     val currentOnLongClick = rememberUpdatedState(onLongClick)
     CapsuleSurface(
         modifier = modifier.height(CapsuleDefaults.Size),
-        hazeState = hazeState,
     ) {
         content()
         if (onClick != null || onLongClick != null) {

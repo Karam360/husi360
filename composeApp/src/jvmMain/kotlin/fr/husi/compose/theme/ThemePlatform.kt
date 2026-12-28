@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 
 internal expect fun isDynamicThemeSupported(): Boolean
 
-val DEFAULT get() = if (isDynamicThemeSupported()) DYNAMIC else RED
+const val DEFAULT = QANAT
 
 @Composable
 internal expect fun rememberDynamicColorScheme(isDarkMode: Boolean): ColorScheme?

@@ -2,8 +2,8 @@ package fr.husi.compose.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.oikvpqya.compose.fastscroller.ScrollbarStyle
@@ -16,10 +16,11 @@ import io.github.oikvpqya.compose.fastscroller.TrackStyle
  */
 object HusiScrollbarDefaults {
     @Composable
-    fun style(thickness: Dp = 12.dp): ScrollbarStyle {
+    fun style(thickness: Dp = 6.dp): ScrollbarStyle {
         val colorScheme = MaterialTheme.colorScheme
-        val thumbColor = colorScheme.primary
-        val trackColor = colorScheme.surfaceColorAtElevation(8.dp)
+        // Quiet, because it is always there.
+        val thumbColor = colorScheme.outlineVariant
+        val trackColor = Color.Transparent
         val shape = RoundedCornerShape(4.dp)
         return ScrollbarStyle(
             minimalHeight = 52.dp,

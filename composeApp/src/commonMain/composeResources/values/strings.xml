@@ -345,9 +345,7 @@
     <string name="usage_alert_title">Monthly data limit reached</string>
     <string name="usage_alert_text">You have used %1$s through Qanat this month.</string>
     <string name="home">Home</string>
-    <string name="qanat_tap_to_connect">Tap to connect</string>
     <string name="qanat_connecting">Connecting…</string>
-    <string name="qanat_connected_via">Connected via %1$s</string>
     <string name="qanat_disconnected">Not connected</string>
     <string name="qanat_speed">↑ %1$s/s   ↓ %2$s/s</string>
     <string name="qanat_core_memory">Engine memory: %1$s</string>
@@ -357,13 +355,11 @@
     <string name="usage_session">This connection</string>
     <string name="usage_reset_title">Reset total usage?</string>
     <string name="usage_reset_message">The total goes back to zero. The monthly history is kept.</string>
-    <string name="usage_monthly_title">Monthly usage</string>
     <string name="usage_last_month">Last month</string>
     <string name="usage_last_30_days">Last 30 days</string>
     <string name="usage_alert_limit">Alert me after this many GB a month (empty = off)</string>
     <string name="qanat_kill_switch">Kill switch</string>
-    <string name="qanat_kill_switch_hint">Android has its own switch, which also covers Qanat being force-stopped and the phone restarting. Open VPN settings, tap the gear next to Qanat, and turn on \"Always-on VPN\" and \"Block connections without VPN\". It also keeps the apps you left out of Qanat offline.</string>
-    <string name="qanat_kill_switch_drop">Block the internet if Qanat drops</string>
+    <string name="qanat_kill_switch_hint">Android has its own switch, which also covers Qanat being force-stopped and the phone restarting. Open VPN settings, tap the gear next to Qanat, and turn on “Always-on VPN” and “Block connections without VPN”. It also keeps the apps you left out of Qanat offline.</string>
     <string name="qanat_kill_switch_drop_sum">If the connection breaks, the apps that use Qanat stay offline until you reconnect or unblock them.</string>
     <string name="qanat_blocked">Internet blocked</string>
     <string name="qanat_blocked_text">Qanat stopped, so the kill switch keeps your apps offline.</string>
@@ -373,4 +369,26 @@
     <string name="qanat_battery_hint">See how much battery Qanat uses. If your phone closes Qanat in the background, set its battery use to Unrestricted there.</string>
     <string name="qanat_open_settings">Open settings</string>
     <string name="qanat_fallback_switched">%1$s did not answer, switched to %2$s</string>
+    <string name="themes_qanat">Qanat</string>
+    <string name="qanat_connect">Connect</string>
+    <string name="qanat_disconnect">Disconnect</string>
+    <string name="qanat_status">Status</string>
+    <string name="qanat_status_connected">Connected</string>
+    <string name="qanat_disconnecting">Disconnecting…</string>
+    <string name="qanat_no_connection">Add a connection in the list below</string>
+    <string name="qanat_left">%1$s left</string>
+    <string name="qanat_sharing">Sharing</string>
+    <string name="qanat_sharing_row">Hotspot and USB</string>
+    <string name="qanat_sharing_row_sum">Share Qanat with your other devices</string>
+    <string name="qanat_general">General</string>
+    <string name="qanat_appearance">Appearance</string>
+    <string name="qanat_advanced">Advanced</string>
+    <string name="qanat_advanced_settings">Advanced settings</string>
+    <string name="qanat_advanced_settings_sum">Connection, routes, DNS, plugins and logs</string>
+    <string name="qanat_about">About Qanat</string>
+    <string name="qanat_connection">Connection</string>
+    <string name="qanat_display">Display</string>
+    <string name="qanat_tools">Tools</string>
+    <string name="qanat_protection">Protection</string>
+    <string name="qanat_kill_switch_android">Android’s own kill switch</string>
 </resources>

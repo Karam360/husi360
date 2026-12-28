@@ -28,8 +28,8 @@ class QanatWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val COLOR_CONNECTED = 0xFFF5A524.toInt()
-        private const val COLOR_IDLE = 0x80F5E6C8.toInt()
+        private const val COLOR_CONNECTED = 0xFF2DD4BF.toInt()
+        private const val COLOR_IDLE = 0x80A8A29E.toInt()
 
         /** Redraws every Qanat widget; cheap no-op when none is placed. */
         fun refresh(context: Context, state: ServiceState, profileName: String?) {

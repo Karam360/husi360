@@ -7,7 +7,6 @@ import fr.husi.Key
 import fr.husi.NetworkInterfaceStrategy
 import fr.husi.RuleProvider
 import fr.husi.compose.DurationTextField
-import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.LinkOrContentTextField
 import fr.husi.compose.ListPreference
@@ -15,6 +14,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultiSelectListPreference
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
 import fr.husi.database.preference.setBlocking
@@ -50,7 +50,6 @@ import fr.husi.resources.tcp_keep_alive_idle
 import fr.husi.resources.tcp_keep_alive_interval
 import fr.husi.resources.timer
 import fr.husi.ui.PlatformRouteOptions
-import fr.husi.ui.ProxyAppsPreferences
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.stringOrRes
 import me.zhanghai.compose.preference.ListPreferenceType
@@ -60,11 +59,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RouteSettingsGroup(
     needReload: () -> Unit,
-    openAppManager: () -> Unit,
 ) {
     val serviceModeState by DataStore.serviceMode.collectAsStateWithLifecycle()
-
-    ProxyAppsPreferences(openAppManager)
 
     PlatformRouteOptions(
         needReload = needReload,

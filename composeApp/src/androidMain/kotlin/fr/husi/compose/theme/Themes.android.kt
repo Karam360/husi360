@@ -48,6 +48,7 @@ fun Context.getPrimaryColor(): Int {
         GREY -> if (isDark) Grey.primaryDark else Grey.primaryLight
         BLUE_GREY -> if (isDark) BlueGrey.primaryDark else BlueGrey.primaryLight
         BLACK -> if (isDark) Black.primaryDark else Black.primaryLight
+        QANAT -> if (isDark) Qanat.accentDark else Qanat.accentLight
         else -> if (isDark) Red.primaryDark else Red.primaryLight
     }
     return color.toArgb()
