@@ -6,6 +6,7 @@ import android.content.Intent
 import fr.husi.database.DataStore
 import fr.husi.ktx.Logs
 import fr.husi.ktx.runOnIoDispatcher
+import fr.husi.repository.resolveRepository
 import fr.husi.utils.AppScanner
 import fr.husi.utils.PackageCache
 
@@ -25,11 +26,11 @@ class AppChangeReceiver : BroadcastReceiver() {
 
     private suspend fun checkUpdate(intent: Intent) {
         if (!DataStore.proxyApps.get()) {
-            Logs.d("should not check in bypass mode")
+            Logs.d("per app proxy disabled")
             return
         }
         if (!DataStore.updateProxyAppsWhenInstall.get()) {
-            Logs.d("per app proxy disabled")
+            Logs.d("adding installed apps disabled")
             return
         }
         if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) {
@@ -43,12 +44,11 @@ class AppChangeReceiver : BroadcastReceiver() {
         }
         val isChinaApp = AppScanner.isChinaApp(packageName, PackageCache.packageManager)
         Logs.d("scan china app result for $packageName: $isChinaApp")
-        val bypassMode = DataStore.bypassMode.get()
-        if (isChinaApp && bypassMode) {
-            DataStore.packages.update { it + packageName }
-        } else if (!isChinaApp && !bypassMode) {
-            DataStore.packages.update { it + packageName }
-        }
+        val isAlreadyListed = packageName in DataStore.packages.get()
+        if (isChinaApp != DataStore.bypassMode.get() || isAlreadyListed) return
+        DataStore.packages.update { it + packageName }
+        // A running VPN keeps the apps that it started with.
+        if (DataStore.serviceState.connected) resolveRepository().reloadService()
     }
 
 }
