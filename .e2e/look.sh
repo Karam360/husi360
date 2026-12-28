@@ -51,11 +51,17 @@ case "${1:-1}" in
 2)
   dark no; start
   tap Settings 3; shot 24-settings
-  tap "App Settings" 3; shot 25-app-settings; back
-  tap "DNS Settings" 3; shot 26-dns; back
-  adb shell input swipe 540 1700 540 500 300; sleep 1; shot 27-settings-end
-  tap "Hotspot sharing" 3; shot 28-hotspot; back
-  tap About 3; shot 29-about; back; back
+  adb shell input swipe 540 1700 540 300 300; sleep 2; shot 27-settings-end
+  tap "Advanced settings" 3; shot 25-advanced
+  tap "App Settings" 3; shot 26-app-settings; back
+  tap "DNS Settings" 3; shot 31-dns; back; back
+  tap "About Qanat" 3; shot 29-about; back; back; back
+  dark yes; start; tap Settings 3; shot 32-settings-dark
+  tap "Hotspot and USB" 3; shot 28-hotspot-dark; back
+  tap "Kill switch" 1; shot 33-kill-switch-on-dark; tap "Kill switch" 1
+  tap "Android’s own kill switch" 2; shot 36-hint-dark; back
+  adb shell input swipe 540 1700 540 300 300; sleep 2; shot 37-settings-end-dark; back
+  dark no
   adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 1; start; shot 14-home-ar
   tap إعدادات 3; shot 15-settings-ar; back
   adb shell input swipe 540 1400 540 300 300; sleep 2; shot 30-connections-ar; back
@@ -78,13 +84,14 @@ case "${1:-1}" in
   ;;
 4)
   dark no; start; tap Settings 3
-  adb shell input swipe 540 1700 540 500 300; sleep 2; shot 27-settings-end
-  tap "Hotspot sharing" 3; shot 28-hotspot; back
+  tap Theme 3; shot 34-theme; back
   adb shell input swipe 540 1700 540 300 300; sleep 2
-  tap About 3; shot 29-about; back
-  tap Network 3; shot 32-network; back
   tap Backup 3; shot 33-backup; back
-  start; tap Settings 3; tap "App Settings" 3; tap Theme 3; shot 34-theme; back
+  tap "App Update" 3; shot 35-app-update; back
+  tap "Advanced settings" 3
+  for page in "Route Options" "Protocol Settings" "Inbound Settings" "Misc Settings" "NTP Client Settings" "Remote control" Network Plugin; do
+    tap "$page" 3; shot "5-$(echo $page | tr ' ' -)"; back
+  done
   ;;
 esac
 echo "=== crashes"
