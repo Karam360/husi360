@@ -1,7 +1,7 @@
 # Kill switch (Android)
 
 Keeps apps offline when Qanat's VPN ends by itself. It is off until the user turns it on, behind the
-**Kill switch** button on the home page.
+**Kill switch** switch under **Settings > Protection**.
 
 ## How it works
 
