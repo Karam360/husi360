@@ -5,6 +5,7 @@ app=io.github.karam360.qanat.hotspottest
 shizuku=moe.shizuku.privileged.api
 out=out; mkdir -p $out
 failures=0
+door=198.51.100.7
 say() { echo; echo "=== $*"; }
 check() { # name, expected exit status 0 or 1, command
   local name="$1" want="$2" got=0; shift 2
@@ -31,7 +32,11 @@ tap() { # visible text
 
 prepare() {
 say "server on this machine"
-microsocks -i 127.0.0.1 -p 1080 > $out/socks.log 2>&1 &
+# A public address that is really this machine. Whoever gets there did not come through the server,
+# which runs as a user who may not go there.
+sudo ip addr add $door/32 dev lo
+sudo iptables -I OUTPUT -d $door -m owner --uid-owner nobody -j REJECT
+sudo -u nobody microsocks -i 127.0.0.1 -p 1080 > $out/socks.log 2>&1 &
 (cd .e2e/client && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../../client.bin .)
 
 say "Shizuku, as the shell user"
@@ -85,6 +90,6 @@ for picture in $out/*.png; do
   convert "$picture" -resize 400x -quality 45 jpg:- | base64 -w 6000
 done
 echo; echo "$failures failures"
-kill $(jobs -p) 2>/dev/null
+sudo pkill microsocks; kill $(jobs -p) 2>/dev/null
 [ "$failures" = 0 ]
 }

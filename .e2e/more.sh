@@ -5,6 +5,9 @@ prepare
 python3 .e2e/leaks.py >/dev/null 2>&1 </dev/null &
 touch $out/leaks.txt
 adb root >/dev/null; sleep 3; adb wait-for-device
+adb shell "su 2000 ${lib}lib/x86_64/libshizuku.so" | tail -1 # the last one ended with adb's shell
+# Android 15 takes the network from apps in the background, and these only pretend to be running.
+adb shell dumpsys deviceidle whitelist +$shizuku +com.android.chrome
 adb push client.bin /data/local/tmp/client >/dev/null; adb shell chmod 755 /data/local/tmp/client
 uid() { adb shell pm list packages -U "$1" | sed -nE "s/^package:$1 uid:([0-9]+).*/\1/p" | head -1; }
 inside=$(uid $shizuku); outside=$(uid com.android.chrome)
@@ -12,8 +15,8 @@ echo "app inside the VPN: $inside, app outside: $outside"
 page() { adb shell "su $1 /data/local/tmp/client 8.8.8.8 http://example.com/; echo status \$?" | tee $out/page.txt; grep -q "status 0" $out/page.txt; }
 served() { grep -c "example.com\|:80" $out/socks.log; }
 # An app that knocks at this machine all the time. Behind the VPN nobody answers there.
-knock() { adb shell "su $1 sh -c 'while :; do echo $2 | timeout 1 nc 10.0.2.2 9099; sleep 0.1; done'" >/dev/null 2>&1 </dev/null & }
-quiet() { adb shell 'pkill -9 -f 10.0.2.2' </dev/null; sleep 1; }
+knock() { adb shell "su $1 sh -c 'while :; do echo $2 | timeout 1 nc $door 9099; sleep 0.1; done'" >/dev/null 2>&1 </dev/null & }
+quiet() { adb shell 'pkill -9 -f 9099' </dev/null; sleep 1; }
 leaks() { grep -c " $1$" $out/leaks.txt; }
 vpn() { adb shell dumpsys connectivity | grep -E "ni\{VPN CONNECTED" | grep -q .; }
 within() { local s="$1"; shift; for _ in $(seq "$s"); do "$@" && return 0; sleep 1; done; return 1; }
@@ -47,7 +50,7 @@ check "the user is told" 0 blocked
 adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 4; shot 1-blocked
 check "the home page says so" 0 tap "Internet blocked"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 2-notification
-tap Reconnect; adb shell cmd statusbar collapse; sleep 10
+tap Reconnect || { tap Expand; tap Reconnect; }; adb shell cmd statusbar collapse; sleep 10
 check "Reconnect brings it back" 0 page "$inside"
 check "nothing went out meanwhile" 0 test "$(leaks on-fail)" = 0
 check "the notice is gone" 1 blocked
@@ -79,7 +82,7 @@ step killswitch --es value off
 say "USB"
 step connect; sleep 8; leave_wifi
 adb shell "ip link del rndis0; ip netns del usbpc; ip netns add usbpc; ip link add rndis0 type veth peer name pc0; ip link set pc0 netns usbpc; ip netns exec usbpc ip link set lo up; ip netns exec usbpc ip link set pc0 up" 2>/dev/null
-step share --es method Usb; sleep 4
+adb shell "ps -A | grep -i shizuku"; step share --es method Usb; sleep 4
 usb() { adb shell am broadcast -a android.hardware.usb.action.USB_STATE --ez connected "$1" --ez configured "$1" --ez rndis "$1" --ez host_connected false >/dev/null; }
 usb true
 check "USB sharing turns on" 0 await "Usb=On" 40
