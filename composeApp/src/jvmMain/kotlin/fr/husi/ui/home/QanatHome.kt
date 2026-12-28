@@ -56,13 +56,15 @@ fun QanatHome(
             ),
     ) {
         val height = maxHeight
+        val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         if (maxWidth >= WideLayoutMinWidth || maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 QanatHomePage(
-                    minHeight = height,
+                    minHeight = (height - navigationBarHeight).coerceAtLeast(0.dp),
                     onOpenSettings = onOpenSettings,
                     onOpenHotspotPage = onOpenHotspotPage,
                     modifier = Modifier.weight(1f),
+                    bottomPadding = navigationBarHeight,
                 )
                 Surface(
                     modifier = Modifier
@@ -78,6 +80,7 @@ fun QanatHome(
         } else {
             HomeWithSheet(
                 height = height,
+                peekHeight = SheetPeekHeight + navigationBarHeight,
                 onOpenSettings = onOpenSettings,
                 onOpenHotspotPage = onOpenHotspotPage,
                 connections = connections,
@@ -89,6 +92,7 @@ fun QanatHome(
 @Composable
 private fun HomeWithSheet(
     height: Dp,
+    peekHeight: Dp,
     onOpenSettings: () -> Unit,
     onOpenHotspotPage: () -> Unit,
     connections: @Composable () -> Unit,
@@ -99,8 +103,6 @@ private fun HomeWithSheet(
     BackHandler(enabled = sheetState.targetValue == SheetValue.Expanded) {
         scope.launch { sheetState.partialExpand() }
     }
-    val peekHeight = SheetPeekHeight +
-        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     BottomSheetScaffold(
         scaffoldState = scaffoldState,
