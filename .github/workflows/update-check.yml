@@ -1,0 +1,26 @@
+name: Update over the old build
+
+# On the throwaway branch only: installs the last two releases one over the other. Read-only token.
+on:
+  push:
+    branches: ['test/bypass-fixed']
+    paths: ['.e2e/update-runs/**']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: grep -E '^(OLD|NEW)_RUN=[0-9]+$' .e2e/update-runs/runs.env >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
+        with: { name: qanat-android, path: old, run-id: '${{ env.OLD_RUN }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v7
+        with: { name: qanat-android, path: new, run-id: '${{ env.NEW_RUN }}', github-token: '${{ github.token }}' }
+      - run: sudo apt-get install -y imagemagick >/dev/null
+      - run: .e2e/boot.sh 34
+      - run: .e2e/update.sh
