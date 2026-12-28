@@ -87,7 +87,7 @@ status
 adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p'
 adb shell dumpsys tethering | sed -n '/  Log:/,$p' | tail -15 | cut -c1-200
 usbgate=$(adb shell ip -4 addr show rndis0 | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/p' | head -1)
-adb shell "ip netns exec usbpc ip addr add ${usbgate%.*}.77/24 dev pc0; ip netns exec usbpc ip route add default via $usbgate" 2>/dev/null
+adb shell "ip netns exec usbpc ip addr add ${usbgate%.*}.$([ "${usbgate##*.}" = 77 ] && echo 78 || echo 77)/24 dev pc0; ip netns exec usbpc ip route add default via $usbgate" 2>/dev/null
 computer() { adb shell "ip netns exec usbpc /data/local/tmp/client $usbgate http://example.com/; echo status \$?" | tee $out/page.txt; grep -q "status 0" $out/page.txt; }
 n=$(served)
 check "the computer opens a page" 0 computer

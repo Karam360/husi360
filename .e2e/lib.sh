@@ -71,7 +71,7 @@ plug() { # a device: another network namespace whose cable ends in the hotspot's
     tc filter add dev $iface egress protocol all prio 1 matchall action mirred egress redirect dev guest0
     ip netns exec guest ip link set lo up
     ip netns exec guest ip link set cable0 up
-    ip netns exec guest ip addr add ${gateway%.*}.77/24 dev cable0
+    ip netns exec guest ip addr add ${gateway%.*}.$([ "${gateway##*.}" = 77 ] && echo 78 || echo 77)/24 dev cable0
     ip netns exec guest ip route add default via $gateway
     ip netns exec guest ping -c 1 -W 2 $gateway" 2>/dev/null | grep received
 }
