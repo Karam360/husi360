@@ -84,10 +84,9 @@ case "${1:-1}" in
   ;;
 4)
   dark no; start; tap Settings 3
-  tap Theme 3; shot 34-theme; back
   adb shell input swipe 540 1700 540 300 300; sleep 2
+  tap Theme 3; shot 34-theme; back
   tap Backup 3; shot 33-backup; back
-  tap "App Update" 3; shot 35-app-update; back
   tap "Advanced settings" 3
   for page in "Route Options" "Protocol Settings" "Inbound Settings" "Misc Settings" "NTP Client Settings" "Remote control" Network Plugin; do
     tap "$page" 3; shot "5-$(echo $page | tr ' ' -)"; back

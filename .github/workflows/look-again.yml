@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [3, 4]
+        part: [4]
     steps:
       - uses: actions/checkout@v7
       - run: grep "^BUILD_RUN=[0-9]*$" .e2e/reuse/run.env >> "$GITHUB_ENV"
