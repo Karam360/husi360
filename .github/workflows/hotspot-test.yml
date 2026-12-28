@@ -16,6 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      matrix:
+        for: [phone, emulator]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,7 +30,7 @@ jobs:
       - uses: ./.github/actions/gradle-cache
         with:
           read-only: 'false'
-          build-cache-name: hotspot-test
+          build-cache-name: hotspot-test-${{ matrix.for }}
       - uses: actions/setup-go@v7
         with:
           go-version: ${{ env.GO_VERSION }}
@@ -66,23 +69,23 @@ jobs:
           sed -i -E 's|(<string name="app_name">)[^<]*|\1Qanat test|' \
             composeApp/src/androidMain/res/values/strings.xml composeApp/src/androidMain/res/values-ar/strings.xml
           make aboutlibraries_go aboutlibraries_android
+          if [ "${{ matrix.for }}" = emulator ]; then
+            # The emulator gets a button for a script to press; the phone's app has none.
+            cp .e2e/HotspotE2eReceiver.kt composeApp/src/androidMain/kotlin/fr/husi/bg/hotspot/
+            sed -i 's|</application>|<receiver android:name=".bg.hotspot.HotspotE2eReceiver" android:exported="true" android:process=":bg" /></application>|' \
+              androidApp/src/main/AndroidManifest.xml
+          fi
           make apk
-          mkdir -p dist/phone dist/emulator
-          find androidApp/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} dist/phone/qanat-hotspot-test.apk \;
-          # The emulator gets a button for a script to press; the phone's app has none.
-          cp .e2e/HotspotE2eReceiver.kt composeApp/src/androidMain/kotlin/fr/husi/bg/hotspot/
-          sed -i 's|</application>|<receiver android:name=".bg.hotspot.HotspotE2eReceiver" android:exported="true" android:process=":bg" /></application>|' \
-            androidApp/src/main/AndroidManifest.xml
-          make apk
-          find androidApp/build/outputs/apk -name '*x86_64*.apk' -exec cp {} dist/emulator/qanat-e2e.apk \;
-          ls -l dist/*
+          mkdir -p dist
+          if [ "${{ matrix.for }}" = emulator ]; then
+            find androidApp/build/outputs/apk -name '*x86_64*.apk' -exec cp {} dist/qanat-e2e.apk \;
+          else
+            find androidApp/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} dist/qanat-hotspot-test.apk \;
+          fi
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump badging dist/*.apk | grep -E "^package|application-label:|native-code|sdkVersion"
+          unzip -l dist/*.apk | grep -E "\.so$"
       - uses: actions/upload-artifact@v7
         with:
-          name: qanat-hotspot-test
-          path: dist/phone/*.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: qanat-e2e
-          path: dist/emulator/*.apk
+          name: ${{ matrix.for == 'phone' && 'qanat-hotspot-test' || 'qanat-e2e' }}
+          path: dist/*.apk
           if-no-files-found: error
