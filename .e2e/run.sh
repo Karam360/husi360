@@ -49,6 +49,10 @@ step connect; sleep 10; shot 2-connected
 adb shell dumpsys connectivity | grep -E "VPN CONNECTED|VPN\[" | cut -c1-200 | head -3
 
 say "share"
+# The hotspot takes this emulator's Wi-Fi, so the phone itself needs mobile data to stay online.
+adb shell svc data enable
+for _ in $(seq 60); do adb shell dumpsys connectivity | grep -q "ni{MOBILE.* CONNECTED\|ni{.*LTE.*CONNECTED\|Transports: CELLULAR.*VALIDATED" && break; sleep 1; done
+adb shell dumpsys connectivity | grep -oE "ni\{[A-Z_]+[^}]{0,40}|^Active default network: .*"
 adb shell cmd wifi status | head -4
 step share
 check "sharing turns on" 0 await "phase=On" 60
@@ -97,8 +101,10 @@ adb shell "ip rule | grep testtun; ip addr | grep -A3 -E ' (test)?tun[0-9]+:'"
 say "a device joins"
 plug
 guest() { adb shell "ip netns exec guest /data/local/tmp/client $gateway $1; echo status \$?" | tee $out/client.txt; grep -q "status 0" $out/client.txt; }
+networks() { adb shell dumpsys connectivity | grep -oE "ni\{[A-Z_]+[^}]{0,40}|^Active default network: .*"; }
 why() {
   echo "--- why"
+  networks; adb shell "ping -c 1 -W 2 10.0.2.2 | tail -2"
   adb shell "ip netns exec guest /data/local/tmp/client 192.0.2.1 http://example.com/?direct
     ip netns exec guest /data/local/tmp/client 8.8.8.8 http://example.com/?google
     ip route show table testtun0; ip -s link show testtun0; ps -A | grep dnsmasq; ndc tether status; ndc tether dns list
