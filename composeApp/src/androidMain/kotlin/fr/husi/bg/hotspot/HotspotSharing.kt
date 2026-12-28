@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -157,6 +158,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     private companion object {
         val NETWORK_TIMEOUT = 10.seconds
         val ROUTE_TIMEOUT = 15.seconds
+        val STOP_TIMEOUT = 10.seconds
         val RESTART_PATIENCE = 5.seconds
         val POLL_INTERVAL = 200.milliseconds
     }
@@ -181,6 +183,9 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     private val attachFailure = CompletableDeferred<HotspotException>()
 
     private var isHelperConnected = false
+
+    /** Also the ones that Android may not report as running yet. */
+    private val startedTypes = ConcurrentHashMap.newKeySet<Int>()
 
     @Volatile
     private var tun: ParcelFileDescriptor? = null
@@ -264,7 +269,10 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     private suspend fun add(method: SharingMethod, tethering: StateFlow<TetheringState>) {
         val failure = try {
             // Already on when the user turned it on in Android's settings, and then routed here too.
-            if (!tethering.value.isRunning(method)) liveHelper().start(owner, method, typesToStop = emptySet())
+            if (!tethering.value.isRunning(method)) {
+                startedTypes.add(method.type)
+                liveHelper().start(owner, method, typesToStop = emptySet())
+            }
             val running = withTimeoutOrNull(ROUTE_TIMEOUT) { tethering.first { it.isRunning(method) } }
             if (running == null) HotspotException(method.notStarted, "${tethering.value}") else null
         } catch (e: HotspotException) {
@@ -280,12 +288,17 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
 
     private suspend fun remove(method: SharingMethod, tethering: StateFlow<TetheringState>) {
         try {
-            method.reportedTypes.filter(tethering.value.tetheredTypes::contains).forEach { liveHelper().stop(it) }
+            val runningTypes = method.reportedTypes.intersect(tethering.value.tetheredTypes)
+            (runningTypes + method.type).forEach { liveHelper().stop(it) }
+            val stopped = withTimeoutOrNull(STOP_TIMEOUT) { tethering.first { !it.isRunning(method) } }
+            if (stopped == null) throw HotspotException(HotspotProblem.HotspotLeftOn, "${tethering.value}")
+            startedTypes.remove(method.type)
             status.update { it.with(HotspotPhase.Off, method) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Logs.w("stop sharing over $method", e)
-            status.update { it.with(HotspotPhase.On, method).copy(problem = HotspotProblem.ShizukuStopped) }
+            val problem = if (e is HotspotException) e.problem else HotspotProblem.ShizukuStopped
+            status.update { it.with(HotspotPhase.On, method).copy(problem = problem, detail = e.message) }
         }
     }
 
@@ -322,6 +335,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
     }
 
     private suspend fun startFirst(method: SharingMethod, tethering: StateFlow<TetheringState>) {
+        startedTypes.add(method.type)
         try {
             helper.start(owner, method, typesToStop = tethering.value.tetheredTypes)
         } catch (e: RemoteException) {
@@ -417,9 +431,12 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         }
     }
 
+    /** The network goes last: without it, Android would move the devices to the phone's own connection. */
     private suspend fun tryClose(client: HotspotHelperClient, runningTypes: Set<Int>): Boolean = try {
-        client.close(runningTypes)
-        true
+        (runningTypes + startedTypes).forEach { client.stop(it) }
+        val isOff = withTimeoutOrNull(STOP_TIMEOUT) { monitor.states.first { it.tetheredTypes.isEmpty() } } != null
+        if (isOff) client.close(runningTypes = emptySet())
+        isOff
     } catch (e: Exception) {
         Logs.w("turn the hotspot off", e)
         false
