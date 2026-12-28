@@ -14,8 +14,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -40,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +66,6 @@ import fr.husi.compose.theme.LocalAccentColors
 import fr.husi.compose.theme.raisedSurface
 import fr.husi.compose.theme.shimmer
 import fr.husi.database.DataStore
-import fr.husi.ktx.formatBytes
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
@@ -94,12 +98,10 @@ private val ButtonWidth = 200.dp
 private val ButtonHeight = 56.dp
 private val ContentMaxWidth = 480.dp
 
-/** The mark takes this share of the page's height, within its limits. */
-private const val MARK_HEIGHT_SHARE = 0.34f
 private val MarkMinSize = 96.dp
 private val MarkMaxSize = 240.dp
 
-private const val INACTIVE_MARK_ALPHA = 0.12f
+private const val INACTIVE_MARK_ALPHA = 0.16f
 private const val ARRIVAL_SCALE = 1.08f
 
 /**
@@ -123,22 +125,16 @@ internal fun QanatHomePage(
     val selectedName by remember { selectedConnectionNameFlow() }.collectAsStateWithLifecycle(null)
     var showUsage by remember { mutableStateOf(false) }
 
-    Column(
+    PageLayout(
+        minHeight = minHeight,
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(bottom = bottomPadding)
-            .heightIn(min = minHeight),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(bottom = bottomPadding),
+        header = { HomeHeader(onOpenSettings) },
+        mark = { QanatMark(state = state, isBlocked = isBlocked) },
     ) {
-        HomeHeader(onOpenSettings)
-        Spacer(Modifier.weight(1f))
-        QanatMark(
-            state = state,
-            isBlocked = isBlocked,
-            size = (minHeight * MARK_HEIGHT_SHARE).coerceIn(MarkMinSize, MarkMaxSize),
-        )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(12.dp))
         ConnectButton(state)
         if (isBlocked) {
             BlockedNotice()
@@ -149,7 +145,6 @@ internal fun QanatHomePage(
                 connectionName = status.profileName?.takeIf { state.started } ?: selectedName,
             )
         }
-        Spacer(Modifier.weight(1f))
         Column(
             modifier = Modifier
                 .widthIn(max = ContentMaxWidth)
@@ -166,6 +161,41 @@ internal fun QanatHomePage(
 
     if (showUsage) {
         UsageSheet(usage = usage, onDismiss = { showUsage = false })
+    }
+}
+
+/**
+ * The [mark] gets the height that the [header] and the [content] leave free, so that everything
+ * fits on one page. When that is too little, the page is taller than [minHeight] and scrolls.
+ */
+@Composable
+private fun PageLayout(
+    minHeight: Dp,
+    header: @Composable () -> Unit,
+    mark: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            Box { header() }
+            Box(contentAlignment = Alignment.Center) { mark() }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val anyHeight = Constraints(minWidth = width, maxWidth = width)
+        val headerPlaceable = measurables[0].measure(anyHeight)
+        val contentPlaceable = measurables[2].measure(anyHeight)
+        val markHeight = (minHeight.roundToPx() - headerPlaceable.height - contentPlaceable.height)
+            .coerceAtLeast(MarkMinSize.roundToPx())
+        val markPlaceable = measurables[1].measure(Constraints.fixed(width, markHeight))
+        layout(width, headerPlaceable.height + markHeight + contentPlaceable.height) {
+            headerPlaceable.placeRelative(0, 0)
+            markPlaceable.placeRelative(0, headerPlaceable.height)
+            contentPlaceable.placeRelative(0, headerPlaceable.height + markHeight)
+        }
     }
 }
 
@@ -189,7 +219,7 @@ private fun HomeHeader(onOpenSettings: () -> Unit) {
 
 /** Qanat's mark: faint while off, a moving light while connecting, and the accent colour when on. */
 @Composable
-private fun QanatMark(state: ServiceState, isBlocked: Boolean, size: Dp) {
+private fun QanatMark(state: ServiceState, isBlocked: Boolean) {
     val isConnected = state == ServiceState.Connected
     val tint by animateColorAsState(
         targetValue = when {
@@ -212,7 +242,9 @@ private fun QanatMark(state: ServiceState, isBlocked: Boolean, size: Dp) {
         contentDescription = null,
         tint = tint,
         modifier = Modifier
-            .size(size)
+            .heightIn(max = MarkMaxSize)
+            .fillMaxHeight()
+            .aspectRatio(1f, matchHeightConstraintsFirst = true)
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
@@ -381,15 +413,15 @@ private fun UsageCard(usage: HomeUsage, onClick: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             UsageFigure(
                 label = stringResource(Res.string.usage_this_month),
-                value = usage.thisMonth.total.formatBytes(),
+                value = usage.thisMonth.total.bytesText(),
                 modifier = Modifier.weight(1f),
             )
             if (plan != null) {
                 UsageFigure(
                     label = plan.daysText() ?: stringResource(Res.string.qanat_plan),
                     value = plan.remaining
-                        ?.let { stringResource(Res.string.qanat_left, it.formatBytes()) }
-                        ?: plan.used.formatBytes(),
+                        ?.let { stringResource(Res.string.qanat_left, it.bytesText()) }
+                        ?: plan.used.bytesText(),
                     isWarning = plan.isRunningOut(),
                     modifier = Modifier.weight(1f),
                 )
@@ -468,8 +500,8 @@ private fun StatusRow(state: ServiceState, isBlocked: Boolean, usage: HomeUsage)
                 append(
                     stringResource(
                         Res.string.qanat_speed,
-                        speed.upload.formatBytes(),
-                        speed.download.formatBytes(),
+                        speed.upload.bytesText(),
+                        speed.download.bytesText(),
                     ),
                 )
             },
