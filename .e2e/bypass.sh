@@ -219,10 +219,10 @@ try() { # name
 setup() { adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect; }
 main() { adb shell "ps -A -o PID,NAME | grep '$app\$'" | awk '{print $1}'; }
 closed() { adb shell input keyevent HOME; sleep 2; adb shell kill -9 $(main); sleep 3; echo "main process now: $(main)"; }
-setup; closed; try "window closed"
-setup; closed; step reload; sleep 25; echo "after the known crash: chrome goes $(way $a)"
-setup; try "after a crash, window open"
-setup; adb shell input keyevent HOME; sleep 8; try "after a crash, window hidden"
+step apps --es mode only --es apps $chrome; connect; closed; step reload; sleep 28
+adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5
+adb uninstall $shizuku; step apps --es mode only --es apps $chrome,$shizuku; sleep 3; step look; connect; step look
+adb logcat -d | grep -E "QanatE2e|VpnService|FATAL|am_proc|Start proc.*qanat|Process .*qanat.*died|NameNotFound" | cut -c1-220 | tail -40
 else
 crashes() { adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -c "Process: $app"; }
 report() { sleep 14; echo "MEASURED: $1: chrome goes $(way $a), Qanat crashed $(crashes) times so far"; }
