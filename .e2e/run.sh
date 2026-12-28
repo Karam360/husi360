@@ -52,6 +52,9 @@ say "share"
 # The hotspot takes this emulator's Wi-Fi, so the phone itself needs mobile data to stay online.
 adb shell svc data enable
 for _ in $(seq 60); do adb shell dumpsys connectivity | grep -q "ni{MOBILE.* CONNECTED\|ni{.*LTE.*CONNECTED\|Transports: CELLULAR.*VALIDATED" && break; sleep 1; done
+# Its only Wi-Fi device cannot be a client and a hotspot, and now and then it goes back to its
+# access point while the hotspot starts. That breaks any hotspot, so it leaves Wi-Fi first.
+adb shell svc wifi disable; sleep 6
 adb shell dumpsys connectivity | grep -oE "ni\{[A-Z_]+[^}]{0,40}|^Active default network: .*"
 adb shell cmd wifi status | head -4
 step share
