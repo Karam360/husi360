@@ -1,0 +1,42 @@
+name: Check a fix branch
+
+# On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
+on:
+  push:
+    branches: ['test/battery-probe']
+    paths: ['.github/workflows/fix-test.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  kotlin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: fix/direct-keepalive
+          submodules: recursive
+      - uses: ./.github/actions/load-build-versions
+      - uses: ./.github/actions/setup-jbr
+      - uses: ./.github/actions/gradle-cache
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Build husi-core
+        run: make core_desktop
+      - name: Test Kotlin
+        run: ./gradlew :composeApp:desktopTest --build-cache
+      - if: always()
+        run: |
+          python3 - <<'P'
+          import glob, xml.etree.ElementTree as E
+          t = f = 0
+          for p in glob.glob("composeApp/build/test-results/**/*.xml", recursive=True):
+              r = E.parse(p).getroot(); t += int(r.get("tests", 0)); f += int(r.get("failures", 0)) + int(r.get("errors", 0))
+              for c in r.iter("testcase"):
+                  if "keepalive" in c.get("name"): print(c.get("name"), "FAILED" if c.find("failure") is not None else "passed")
+          print("tests", t, "failed", f)
+          P

@@ -4,6 +4,7 @@ name: Battery probe
 on:
   push:
     branches: ['test/battery-probe']
+    paths: ['.e2e/**']
 
 permissions:
   contents: read
