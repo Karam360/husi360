@@ -61,6 +61,7 @@ echo "chrome $a, maps $b, youtube $c, shizuku $s, qanat $q"
 step server; step apps --es mode off
 expect "with Qanat off an app goes straight out" around "$(way $a)"
 
+if [ "${1:-1}" = 1 ]; then
 say "the list is off"
 connect
 expect "every app uses Qanat" qanat "$(way $a)"
@@ -126,6 +127,7 @@ adb install -g shizuku.apk >/dev/null; sleep 12; s=$(uid $shizuku); adb shell du
 step look; echo "MEASURED, Bypass: $(state); the new app goes $(way $s)"
 step autoadd --es value off
 
+else
 say "rules"
 step apps --es mode off
 step rule --es app $chrome --es to direct; step rule --es domain full:$door.nip.io --es to direct; connect
@@ -158,8 +160,9 @@ step lan --es value outside
 say "IPv4 only"
 step strategy --es value ipv4_only; step apps --es mode skip --es apps $chrome; connect
 adb shell "ip -6 route get 2001:4860:4860::8888 uid $a; ip -6 route get 2001:4860:4860::8888 uid $b; ip -6 rule | grep -vE 'local|main' | head -30" 2>&1
-step strategy --es value auto
+step strategy --es value '""'
 
+connect; adb shell "ip rule | grep -c tun0"
 say "the kill switch"
 step killswitch --es value on; step apps --es mode skip --es apps $chrome; connect
 step fail; sleep 4
@@ -203,6 +206,7 @@ adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 2
 adb shell am force-stop $app; adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 tap إعدادات; shot 7-settings-ar; tap "اختيار التطبيقات"; sleep 4; shot 8-bypass-ar
 
+fi
 adb logcat -d > $out/logcat.txt
 grep -E "QanatE2e.*failed|FATAL EXCEPTION" -A6 $out/logcat.txt | cut -c1-250 | head -40
 for picture in $out/*.png; do
