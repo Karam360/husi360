@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuProvider
+import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
 
 internal class HotspotException(val problem: HotspotProblem, message: String?) : Exception(message)
@@ -40,7 +41,8 @@ internal class HotspotHelperClient(private val onHelperGone: () -> Unit) {
         ComponentName(context.packageName, HotspotHelper::class.java.name),
     )
         .daemon(false)
-        .tag("hotspot")
+        // Shizuku tells helpers apart by this, and an old client must not end a new one's helper.
+        .tag("hotspot-${UUID.randomUUID()}")
         .processNameSuffix("hotspot")
         .version(BuildConfig.VERSION_CODE)
 
