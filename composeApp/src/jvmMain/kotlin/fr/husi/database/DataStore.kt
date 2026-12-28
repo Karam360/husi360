@@ -258,6 +258,15 @@ object DataStore : ApplicationPreferences(
 
     val persistAcrossReboot = configurationStore.boolean(Key.PERSIST_ACROSS_REBOOT) { false }
 
+    /** Blocks the internet when the VPN drops. Android only. */
+    val killSwitch = configurationStore.boolean(Key.KILL_SWITCH) { false }
+
+    /** The VPN was up and the user has not turned it off since, so its end is a drop. */
+    val isKillSwitchArmed = configurationStore.boolean(Key.KILL_SWITCH_ARMED) { false }
+
+    /** The kill switch is holding apps offline right now. */
+    val isInternetBlocked = configurationStore.boolean(Key.INTERNET_BLOCKED) { false }
+
     // Desktop window size in dp; 0 means nothing has been recorded yet.
     val rememberWindowSize = configurationStore.boolean(Key.REMEMBER_WINDOW_SIZE) { false }
     val windowWidth = configurationStore.int(Key.WINDOW_WIDTH)

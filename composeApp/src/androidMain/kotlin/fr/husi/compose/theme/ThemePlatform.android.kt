@@ -4,7 +4,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -41,9 +40,7 @@ internal object TvPlatformThemeApi : PlatformThemeApi {
         val tvColorScheme = remember(colorScheme, isDarkMode) {
             colorScheme.toTvColorScheme(isDarkMode)
         }
-        MaterialTheme(
-            colorScheme = colorScheme,
-        ) {
+        QanatMaterialTheme(colorScheme = colorScheme) {
             TvMaterialTheme(
                 colorScheme = tvColorScheme,
                 content = {

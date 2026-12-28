@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.Key
 import fr.husi.bg.Executable
 import fr.husi.compose.LocalSnackbarEmitter
@@ -24,6 +23,7 @@ import fr.husi.resources.apply
 import fr.husi.resources.cag_dns
 import fr.husi.resources.cag_misc
 import fr.husi.resources.general_settings
+import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.inbound_settings
 import fr.husi.resources.need_reload
 import fr.husi.resources.need_restart
@@ -35,9 +35,7 @@ import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.platformAppUpdateSettings
-import fr.husi.ui.rememberAppLanguageController
-import fr.husi.ui.rememberApplyNightMode
-import fr.husi.ui.rememberThemeExtraColors
+import fr.husi.ui.platformHotspotSettings
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,17 +46,10 @@ import org.koin.compose.koinInject
 fun SettingsPageScreen(
     kind: NavRoutes.SettingsPage.Kind,
     onBackPress: () -> Unit,
-    openAppManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = LocalSnackbarEmitter.current
     val repository = koinInject<LocalRepository>()
-    val applyNightMode = rememberApplyNightMode()
-    val extraColors = rememberThemeExtraColors()
-    val languageController = rememberAppLanguageController(defaultTag = "")
-    val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
-    val nightTheme by DataStore.nightTheme.collectAsStateWithLifecycle()
-    val appLanguage by languageController.flow.collectAsStateWithLifecycle(languageController.value)
     val debugListenFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.DEBUG_LISTEN)
     val serviceModeValue by DataStore.serviceMode.collectAsStateWithLifecycle()
     val rulesProviderValue by DataStore.rulesProvider.collectAsStateWithLifecycle()
@@ -107,6 +98,7 @@ fun SettingsPageScreen(
         NavRoutes.SettingsPage.Kind.Misc -> Res.string.cag_misc
         NavRoutes.SettingsPage.Kind.Ntp -> Res.string.ntp_category
         NavRoutes.SettingsPage.Kind.AppUpdate -> Res.string.app_update_settings
+        NavRoutes.SettingsPage.Kind.Hotspot -> Res.string.hotspot_sharing
     }
 
     SettingsPage(title = title, modifier = modifier, onBackPress = onBackPress) {
@@ -114,18 +106,9 @@ fun SettingsPageScreen(
             NavRoutes.SettingsPage.Kind.General -> preferenceGroup {
                 generalSettingsGroup(
                     repository = repository,
-                    appTheme = appTheme,
-                    nightTheme = nightTheme,
-                    appLanguage = appLanguage,
-                    extraColors = extraColors,
-                    applyNightMode = applyNightMode,
-                    onAppLanguageChange = { languageController.value = it },
                     debugListenEnabled = debugListenFeature != null,
                     needReload = { needReload() },
                     needRestart = { needRestart() },
-                    showMessage = { message ->
-                        snackbar.show(StringOrRes.Direct(message))
-                    },
                 )
             }
             NavRoutes.SettingsPage.Kind.Daemon -> item("daemon") {
@@ -140,7 +123,6 @@ fun SettingsPageScreen(
                     isVpnMode = serviceModeValue == Key.MODE_VPN,
                     rulesProviderValue = rulesProviderValue,
                     needReload = { needReload() },
-                    openAppManager = openAppManager,
                 )
             }
             NavRoutes.SettingsPage.Kind.Protocol -> preferenceGroup {
@@ -171,6 +153,7 @@ fun SettingsPageScreen(
                 )
             }
             NavRoutes.SettingsPage.Kind.AppUpdate -> platformAppUpdateSettings()
+            NavRoutes.SettingsPage.Kind.Hotspot -> platformHotspotSettings()
         }
     }
 }

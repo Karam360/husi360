@@ -3,6 +3,8 @@ package fr.husi.compose
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
@@ -10,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import me.zhanghai.compose.preference.ListPreferenceType
 import me.zhanghai.compose.preference.PreferenceAlertDialogDefaults
-import me.zhanghai.compose.preference.SwitchPreferenceDefaults
 import me.zhanghai.compose.preference.ListPreference as BaseListPreference
 import me.zhanghai.compose.preference.MultiSelectListPreference as BaseMultiSelectListPreference
 import me.zhanghai.compose.preference.Preference as BasePreference
@@ -29,14 +30,23 @@ object PreferenceTextFieldDefaults {
 }
 
 @Composable
-private fun currentPreferenceShapes(): ListItemShapes =
-    LocalPreferenceItemShapes.current ?: ListItemDefaults.segmentedShapes(index = 0, count = 1)
+private fun preferenceShapes(): ListItemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 1)
 
+/** The title of a row, a little stronger than husi's. */
+private fun rowTitle(title: @Composable () -> Unit): @Composable () -> Unit = {
+    ProvideTextStyle(MaterialTheme.typography.titleMedium, title)
+}
+
+/**
+ * The rows of this file show text only, like the rows of Shizzi's settings. They still take an
+ * icon, so that the many call sites stay the same as husi's, and leave it out.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun Preference(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
@@ -44,67 +54,68 @@ fun Preference(
     onClick: (() -> Unit)? = null,
 ) = BasePreference(
     shapes = shapes,
-    title = title,
+    colors = PreferenceGroupDefaults.itemColors,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     widget = widgetContainer,
     onClick = onClick,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SwitchPreference(
     value: Boolean,
     onValueChange: (Boolean) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
-    thumbContent: @Composable (() -> Unit)? = {
-        SwitchPreferenceDefaults.IconThumbContent(value)
-    },
+    thumbContent: @Composable (() -> Unit)? = null,
 ) = BaseSwitchPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
-    title = title,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     thumbContent = thumbContent,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun TwoTargetSwitchPreference(
     value: Boolean,
     onValueChange: (Boolean) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     switchEnabled: Boolean = enabled,
-    thumbContent: @Composable ((Boolean) -> Unit)? = SwitchPreferenceDefaults.IconThumbContent,
+    thumbContent: @Composable ((Boolean) -> Unit)? = null,
     onClick: () -> Unit,
 ) = BaseTwoTargetSwitchPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
-    title = title,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     switchEnabled = switchEnabled,
     thumbContent = thumbContent,
     onClick = onClick,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> ListPreference(
     value: T,
@@ -112,7 +123,7 @@ fun <T> ListPreference(
     values: List<T>,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
@@ -122,19 +133,20 @@ fun <T> ListPreference(
         PreferenceAlertDialogDefaults.AlertDialogOutlinedDismissButton,
 ) = BaseListPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
     values = values,
-    title = title,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     type = type,
     valueToText = valueToText,
     alertDialogDismissButton = alertDialogDismissButton,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> MultiSelectListPreference(
     value: Set<T>,
@@ -142,7 +154,7 @@ fun <T> MultiSelectListPreference(
     values: List<T>,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
@@ -153,19 +165,20 @@ fun <T> MultiSelectListPreference(
         PreferenceAlertDialogDefaults.AlertDialogOutlinedDismissButton,
 ) = BaseMultiSelectListPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
     values = values,
-    title = title,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     valueToText = valueToText,
     alertDialogConfirmButton = alertDialogConfirmButton,
     alertDialogDismissButton = alertDialogDismissButton,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun <T> TextFieldPreference(
     value: T,
@@ -173,7 +186,7 @@ fun <T> TextFieldPreference(
     title: @Composable () -> Unit,
     textToValue: (String) -> T?,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
@@ -188,13 +201,13 @@ fun <T> TextFieldPreference(
     ) -> Unit = PreferenceTextFieldDefaults.TextField,
 ) = BaseTextFieldPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
-    title = title,
+    title = rowTitle(title),
     textToValue = textToValue,
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     valueToText = valueToText,
     alertDialogConfirmButton = alertDialogConfirmButton,
@@ -202,13 +215,14 @@ fun <T> TextFieldPreference(
     textField = textField,
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun SliderPreference(
     value: Float,
     onValueChange: (Float) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    shapes: ListItemShapes = currentPreferenceShapes(),
+    shapes: ListItemShapes = preferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
@@ -217,12 +231,12 @@ fun SliderPreference(
     onSliderValueChange: (Float) -> Unit = { sliderState.value = it },
 ) = BaseSliderPreference(
     shapes = shapes,
+    colors = PreferenceGroupDefaults.itemColors,
     value = value,
     onValueChange = onValueChange,
-    title = title,
+    title = rowTitle(title),
     modifier = modifier,
     enabled = enabled,
-    icon = icon,
     summary = summary,
     valueText = valueText,
     sliderState = sliderState,

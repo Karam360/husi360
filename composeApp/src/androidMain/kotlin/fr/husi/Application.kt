@@ -48,6 +48,7 @@ import kotlinx.coroutines.DEBUG_PROPERTY_VALUE_ON
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import rikka.shizuku.ShizukuProvider
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.work.Configuration as WorkConfiguration
 
@@ -60,6 +61,9 @@ class Application : Application(),
         super.attachBaseContext(base)
 
         repository = SagerRepository(this, isMainProcess, isBgProcess)
+
+        // Shizuku hands its binder to the main process only. Hotspot sharing needs it in :bg.
+        if (isMainProcess) ShizukuProvider.enableMultiProcessSupport(true)
     }
 
     val externalAssets: PlatformFile by lazy { PlatformFile(getExternalFilesDir(null) ?: filesDir) }
@@ -154,6 +158,15 @@ class Application : Application(),
     private fun clearStaleServiceIfNeeded() {
         val activeState = ServiceRegistry.baseService?.data?.state
         if (activeState != null && activeState != ServiceState.Stopped) return
+        if (ServiceRegistry.baseService?.isHoldingTraffic == true) return
+
+        // Whatever blocked the internet ended with the last process.
+        runOnDefaultDispatcher { DataStore.isInternetBlocked.set(false) }
+        if (DataStore.killSwitch.getBlocking() && DataStore.isKillSwitchArmed.getBlocking()) {
+            // The process went down with the VPN and came back for something else than the service.
+            val _ = runCatching { repository.startService() }.onFailure { Logs.w("bring the VPN back", it) }
+            return
+        }
 
         // Qanat: the widget only redraws on a state change, so after Android killed this process
         // it would go on saying "Connected".

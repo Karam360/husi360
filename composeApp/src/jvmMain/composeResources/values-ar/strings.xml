@@ -212,4 +212,5 @@
         <item quantity="many">%1$d يومًا متبقيًا</item>
         <item quantity="other">%1$d يوم متبقٍ</item>
     </plurals>
+    <string name="hotspot_sharing">مشاركة نقطة الاتصال</string>
 </resources>

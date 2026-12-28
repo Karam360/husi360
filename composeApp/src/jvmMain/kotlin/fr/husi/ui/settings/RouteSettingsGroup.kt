@@ -50,7 +50,6 @@ import fr.husi.resources.tcp_keep_alive_idle
 import fr.husi.resources.tcp_keep_alive_interval
 import fr.husi.resources.timer
 import fr.husi.ui.platformRouteOptions
-import fr.husi.ui.proxyAppsPreferences
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.stringOrRes
 import me.zhanghai.compose.preference.ListPreferenceType
@@ -61,10 +60,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
     isVpnMode: Boolean,
     rulesProviderValue: Int,
     needReload: () -> Unit,
-    openAppManager: () -> Unit,
 ) {
-    proxyAppsPreferences(openAppManager)
-
     platformRouteOptions(
         needReload = needReload,
         isVpnMode = isVpnMode,

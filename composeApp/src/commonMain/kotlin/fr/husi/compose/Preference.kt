@@ -17,11 +17,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,7 +48,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
-import fr.husi.compose.theme.LocalAppDarkMode
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
 import fr.husi.resources.action_copy
@@ -61,7 +61,6 @@ import fr.husi.resources.ok
 import fr.husi.resources.password
 import fr.husi.resources.wifi
 import kotlinx.coroutines.launch
-import me.zhanghai.compose.preference.PreferenceCategory as BasePreferenceCategory
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -80,16 +79,17 @@ object PreferenceType {
 }
 
 /**
- * A header naming the group that follows it, delegating to upstream's Expressive
- * [BasePreferenceCategory] with horizontal padding aligned to [preferenceGroup] edges.
+ * A header naming the group that follows it, in line with the rows' own edge.
  */
 @Composable
 fun PreferenceCategory(
     modifier: Modifier = Modifier,
     text: @Composable () -> Unit,
 ) {
-    Box(modifier = modifier.padding(horizontal = 16.dp)) {
-        BasePreferenceCategory(title = text)
+    Box(modifier = modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 8.dp)) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge, text)
+        }
     }
 }
 
@@ -334,8 +334,7 @@ class PreferenceGroupScope {
 }
 
 /**
- * A group of preference rows emitted as individual lazy items with automatically computed
- * [ListItemDefaults.segmentedShapes] provided through [LocalPreferenceItemShapes].
+ * A group of preference rows, as wide as the page, emitted as individual lazy items.
  */
 fun LazyListScope.preferenceGroup(
     key: Any? = null,
@@ -347,36 +346,31 @@ fun LazyListScope.preferenceGroup(
     entries.forEachIndexed { index, entry ->
         val itemKey = entry.key ?: key?.let { "$it:$index" }
         item(key = itemKey, contentType = entry.contentType) {
-            val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
-            CompositionLocalProvider(LocalPreferenceItemShapes provides shapes) {
-                Box(
-                    modifier = modifier
-                        .animateItem()
-                        .fillMaxWidth()
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = if (index == 0) {
-                                4.dp
-                            } else {
-                                PreferenceGroupDefaults.ItemSpacing
-                            },
-                            bottom = if (index == count - 1) {
-                                4.dp
-                            } else {
-                                0.dp
-                            },
-                        ),
-                ) {
-                    entry.content()
-                }
+            Box(
+                modifier = modifier
+                    .animateItem()
+                    .fillMaxWidth()
+                    .padding(
+                        top = if (index == 0) {
+                            4.dp
+                        } else {
+                            PreferenceGroupDefaults.ItemSpacing
+                        },
+                        bottom = if (index == count - 1) {
+                            4.dp
+                        } else {
+                            0.dp
+                        },
+                    ),
+            ) {
+                entry.content()
             }
         }
     }
 }
 
 /**
- * Non-lazy segmented preference group for dialogs, cards, and previews.
+ * Non-lazy preference group for dialogs, cards, and previews.
  */
 @Composable
 fun PreferenceGroup(
@@ -384,17 +378,11 @@ fun PreferenceGroup(
     content: PreferenceGroupScope.() -> Unit,
 ) {
     val entries = PreferenceGroupScope().apply(content).entries
-    val count = entries.size
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = PreferenceGroupDefaults.itemArrangement,
     ) {
-        entries.forEachIndexed { index, entry ->
-            val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
-            CompositionLocalProvider(LocalPreferenceItemShapes provides shapes) {
-                entry.content()
-            }
-        }
+        for (entry in entries) entry.content()
     }
 }
 
@@ -428,54 +416,24 @@ object IconMaskColors {
     val IconLavender = Color(0xFFEADDFF)
 }
 
-@Composable
-private fun IconMask(
-    color: Color,
-    shape: Shape = CircleShape,
-    content: @Composable () -> Unit,
-) {
-    val darkTheme = LocalAppDarkMode.current
-    val containerColor = if (darkTheme) color.copy(alpha = 0.33f) else color.blend(Color.White, 0.5f)
-    val contentColor = if (darkTheme) color else color.blend(Color.Black, 0.45f)
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .size(42.dp)
-            .background(color = containerColor, shape = shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
-        }
-    }
-}
-
-private fun Color.blend(other: Color, fraction: Float): Color {
-    val inverse = 1f - fraction
-    return Color(
-        red = red * inverse + other.red * fraction,
-        green = green * inverse + other.green * fraction,
-        blue = blue * inverse + other.blue * fraction,
-        alpha = alpha,
-    )
-}
-
+/**
+ * Icon of a preference row, in the quiet colour of the row's summary.
+ *
+ * [color] and [shape] describe husi's coloured masks. Qanat draws no masks, but keeps the
+ * parameters so that the many call sites stay the same as husi's.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun MaskedIcon(
     resource: DrawableResource,
     color: Color = IconMaskColors.IconCyan,
     shape: Shape = CircleShape,
 ) {
-    IconMask(
-        color = color,
-        shape = shape,
-    ) {
-        Icon(
-            imageVector = vectorResource(resource),
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-        )
-    }
+    Icon(
+        imageVector = vectorResource(resource),
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+    )
 }
 
 object IconMaskShapes {

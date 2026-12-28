@@ -18,7 +18,11 @@ import fr.husi.ktx.Logs
 import fr.husi.lib.R
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
-import fr.husi.resources.app_name
+import fr.husi.resources.qanat_blocked
+import fr.husi.resources.qanat_connecting
+import fr.husi.resources.tile_off
+import fr.husi.resources.tile_on
+import fr.husi.resources.tile_turning_off
 import fr.husi.ui.VpnRequestActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,11 +77,22 @@ class TileService : BaseTileService() {
 
     private suspend fun updateTile(serviceState: ServiceState, profileName: String?) {
         val tile = qsTile ?: return
-        val defaultLabel = ifOrNull(serviceState != ServiceState.Connected || profileName == null) {
-            resolveRepository().getString(Res.string.app_name)
+        val name = getString(R.string.tile_title)
+        val detail = when (serviceState) {
+            ServiceState.Connecting -> resolveRepository().getString(Res.string.qanat_connecting)
+            ServiceState.Connected -> profileName ?: resolveRepository().getString(Res.string.tile_on)
+            ServiceState.Stopping -> resolveRepository().getString(Res.string.tile_turning_off)
+            else -> resolveRepository().getString(
+                if (ServiceRegistry.baseService?.isHoldingTraffic == true) Res.string.qanat_blocked else Res.string.tile_off,
+            )
         }
         tile.apply {
-            label = null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                label = name
+                subtitle = detail
+            } else {
+                label = profileName?.takeIf { serviceState == ServiceState.Connected } ?: name
+            }
             when (serviceState) {
                 ServiceState.Connecting -> {
                     icon = iconRest
@@ -86,7 +101,6 @@ class TileService : BaseTileService() {
 
                 ServiceState.Connected -> {
                     icon = iconConnected
-                    label = profileName
                     state = Tile.STATE_ACTIVE
                 }
 
@@ -101,7 +115,6 @@ class TileService : BaseTileService() {
                     state = Tile.STATE_INACTIVE
                 }
             }
-            label = label ?: defaultLabel
             updateTile()
         }
     }
@@ -156,22 +169,9 @@ class TileService : BaseTileService() {
      * then starts the service from a foreground activity context.
      */
     private fun startViaRequestActivity() {
-        val intent = Intent(this, VpnRequestActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(
-                PendingIntent.getActivity(
-                    this,
-                    0,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            @SuppressLint("StartActivityAndCollapseDeprecated")
-            startActivityAndCollapse(intent)
-        }
+        openAndCollapse(
+            Intent(this, VpnRequestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
     private fun refreshTile() {
@@ -187,5 +187,23 @@ class TileService : BaseTileService() {
             }
             updateTile(state, profileName)
         }
+    }
+}
+
+/** Opens an activity over the closing quick settings panel. */
+internal fun BaseTileService.openAndCollapse(intent: Intent) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        startActivityAndCollapse(
+            PendingIntent.getActivity(
+                this,
+                0,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        @SuppressLint("StartActivityAndCollapseDeprecated")
+        startActivityAndCollapse(intent)
     }
 }

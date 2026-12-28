@@ -148,6 +148,9 @@ internal actual fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit) {
 internal actual fun LazyListScope.platformAppUpdateSettings() {
 }
 
+internal actual fun LazyListScope.platformHotspotSettings() {
+}
+
 @Composable
 private fun DaemonOptionsGroup(showMessage: (String) -> Unit) {
     val repository = resolveDesktopRepository()
@@ -182,7 +185,7 @@ private fun DaemonOptionsGroup(showMessage: (String) -> Unit) {
 
     val needsUpdate = hostState.apiVersionMismatch
     PreferenceGroup(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.padding(vertical = 4.dp),
     ) {
         if (DesktopPackageEnvironment.current.canInstallSystemDaemon) {
             item(key = "install_or_update_daemon") {

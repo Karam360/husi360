@@ -241,7 +241,8 @@ private fun MainScreenContent(
         }
     }
 
-    // Qanat keeps two destinations: Home (connect, usage, connections) and Settings.
+    // Qanat keeps two destinations: Home (connect, usage, connections) and Settings, which opens
+    // from the gear on Home. There is no navigation bar for just these two.
     // Routing is fixed to "everything through the server", so the Route, Dashboard and
     // Log screens are not part of the main navigation.
     val topLevelDestinations = remember {
@@ -284,6 +285,7 @@ private fun MainScreenContent(
     NavigationSuite(
         items = navigationItems,
         isTopLevel = navigator.isCurrentTopLevel,
+        navigationAvailable = false,
         snackbarHost = {
             SwipeableSnackbarHost(
                 hostState = snackbarHostState,
@@ -291,9 +293,10 @@ private fun MainScreenContent(
         },
         floatingActionButton = {
             SagerFab(
-                // Home has its own big connect button.
+                // Home has its own big connect button, and Settings is one step from it.
                 visible = navigator.isCurrentTopLevel &&
-                    !selectedTopLevelRoute.matchesRoute(NavRoutes.Configuration),
+                    !selectedTopLevelRoute.matchesRoute(NavRoutes.Configuration) &&
+                    !selectedTopLevelRoute.matchesRoute(NavRoutes.Settings),
                 state = serviceStatus.state,
                 showSnackbar = snackbarEmitter::show,
             )

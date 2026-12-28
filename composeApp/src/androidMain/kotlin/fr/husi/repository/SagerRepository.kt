@@ -23,11 +23,15 @@ import fr.husi.bg.TAILSCALE_NOTIFICATION_CHANNEL_ID
 import fr.husi.bg.USAGE_ALERT_CHANNEL_ID
 import fr.husi.bg.VpnAuthWatcher
 import fr.husi.bg.VpnRequestNotification
+import fr.husi.bg.KILL_SWITCH_CHANNEL_ID
+import fr.husi.bg.hotspot.HOTSPOT_CHANNEL_ID
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.libcore.Service
 import fr.husi.libcore.createBoxService
 import fr.husi.resources.Res
+import fr.husi.resources.hotspot_sharing
+import fr.husi.resources.qanat_kill_switch
 import fr.husi.resources.service_proxy
 import fr.husi.resources.service_subscription
 import fr.husi.resources.service_tailscale
@@ -182,6 +186,16 @@ open class SagerRepository(
                 USAGE_ALERT_CHANNEL_ID,
                 getString(Res.string.usage_alert_channel),
                 NotificationManager.IMPORTANCE_DEFAULT,
+            ),
+            NotificationChannel(
+                KILL_SWITCH_CHANNEL_ID,
+                getString(Res.string.qanat_kill_switch),
+                NotificationManager.IMPORTANCE_HIGH,
+            ),
+            NotificationChannel(
+                HOTSPOT_CHANNEL_ID,
+                getString(Res.string.hotspot_sharing),
+                NotificationManager.IMPORTANCE_HIGH,
             ),
             NotificationChannel(
                 VpnAuthWatcher.CHANNEL_ID,

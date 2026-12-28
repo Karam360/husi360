@@ -48,6 +48,9 @@ object Key {
 
     const val PERSIST_ACROSS_REBOOT = "isAutoConnect"
     const val REJECT_QUIC = "qanatRejectQuic"
+    const val KILL_SWITCH = "qanatKillSwitch"
+    const val KILL_SWITCH_ARMED = "qanatKillSwitchArmed"
+    const val INTERNET_BLOCKED = "qanatInternetBlocked"
 
     const val REMEMBER_WINDOW_SIZE = "rememberWindowSize"
     const val WINDOW_WIDTH = "windowWidth"

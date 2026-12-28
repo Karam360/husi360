@@ -35,6 +35,7 @@ func (s *Service) StartService(ctx context.Context, request []byte, pluginWorkin
 		s.access.Unlock()
 		return E.New("service not started")
 	}
+	s.detachHotspotLocked()
 	// Replace any previous pool before starting a new one.
 	s.closePluginPoolLocked()
 	s.access.Unlock()

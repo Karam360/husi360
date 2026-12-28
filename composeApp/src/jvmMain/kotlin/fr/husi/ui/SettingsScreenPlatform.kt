@@ -31,6 +31,8 @@ internal expect fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit)
 
 internal expect fun LazyListScope.platformAppUpdateSettings()
 
+internal expect fun LazyListScope.platformHotspotSettings()
+
 internal expect fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit)
 
 internal expect fun PreferenceGroupScope.platformRouteOptions(needReload: () -> Unit, isVpnMode: Boolean)

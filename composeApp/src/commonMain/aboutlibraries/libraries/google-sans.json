@@ -1,0 +1,14 @@
+{
+  "uniqueId": "com.google.fonts:google-sans",
+  "name": "Google Sans",
+  "description": "Font of the app, with its Latin and Arabic letters",
+  "website": "https://github.com/googlefonts/googlesans",
+  "developers": [
+    {
+      "name": "The Google Sans Project Authors"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ]
+}

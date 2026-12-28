@@ -2,7 +2,6 @@ package fr.husi.ui.settings
 
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import fr.husi.Key
 import fr.husi.bg.BackendState
@@ -17,6 +16,7 @@ import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.material3.Text
+import fr.husi.compose.section
 import fr.husi.database.DataStore
 import fr.husi.ktx.contentOrUnset
 import fr.husi.ktx.intListN
@@ -36,10 +36,13 @@ import fr.husi.resources.developer_mode
 import fr.husi.resources.insecure_warn
 import fr.husi.resources.log_level
 import fr.husi.resources.max_log_line
+import fr.husi.resources.menu_log
 import fr.husi.resources.mtu
 import fr.husi.resources.profile_traffic_statistics
 import fr.husi.resources.profile_traffic_statistics_summary
 import fr.husi.resources.public_icon
+import fr.husi.resources.qanat_connection
+import fr.husi.resources.qanat_display
 import fr.husi.resources.security
 import fr.husi.resources.service_mode
 import fr.husi.resources.service_mode_proxy
@@ -50,7 +53,6 @@ import fr.husi.resources.speed
 import fr.husi.resources.traffic
 import fr.husi.resources.transform
 import fr.husi.resources.transgender
-import fr.husi.ui.autoConnectPreference
 import fr.husi.ui.meteredNetworkPreference
 import fr.husi.ui.platformGeneralOptions
 import fr.husi.ui.platformSecurityOptions
@@ -60,31 +62,11 @@ import org.jetbrains.compose.resources.stringResource
 
 internal fun PreferenceGroupScope.generalSettingsGroup(
     repository: LocalRepository,
-    appTheme: Int,
-    nightTheme: Int,
-    appLanguage: String,
-    extraColors: List<Color>,
-    applyNightMode: (Int) -> Unit,
-    onAppLanguageChange: (String) -> Unit,
     debugListenEnabled: Boolean,
     needReload: () -> Unit,
     needRestart: () -> Unit,
-    showMessage: (String) -> Unit,
 ) {
-    autoConnectPreference(showMessage = showMessage)
-
-    appearanceSettingsGroup(
-        appTheme = appTheme,
-        onAppThemeChange = { runOnIoDispatcher { DataStore.appTheme.set(it) } },
-        extraColors = extraColors,
-        nightTheme = nightTheme,
-        onNightThemeChange = {
-            runOnIoDispatcher { DataStore.nightTheme.set(it) }
-            applyNightMode(it)
-        },
-        appLanguage = appLanguage,
-        onAppLanguageChange = onAppLanguageChange,
-    )
+    section(Res.string.qanat_connection)
 
     fun serviceModeText(mode: String): StringResource = when (mode) {
         Key.MODE_VPN -> Res.string.service_mode_vpn
@@ -160,6 +142,8 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
     }
 
     platformGeneralOptions(needReload)
+
+    section(Res.string.qanat_display)
 
     item(DataStore.speedInterval.key, PreferenceType.LIST) {
         val speedIntervalValue by DataStore.speedInterval.collectAsStateWithLifecycle()
@@ -253,6 +237,8 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
 
     platformSecurityOptions()
     meteredNetworkPreference(needReload)
+
+    section(Res.string.menu_log)
 
     item(DataStore.logLevel.key, PreferenceType.LIST) {
         val logLevelValue by DataStore.logLevel.collectAsStateWithLifecycle()
