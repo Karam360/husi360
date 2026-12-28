@@ -127,7 +127,8 @@ adb install -g shizuku.apk >/dev/null; sleep 12; s=$(uid $shizuku); adb shell du
 step look; echo "MEASURED, Bypass: $(state); the new app goes $(way $s)"
 step autoadd --es value off
 
-else
+elif [ "$1" = 2 ]; then
+connect # the first start makes the default rules
 say "rules"
 step apps --es mode off
 step rule --es app $chrome --es to direct; step rule --es domain full:$door.nip.io --es to direct; connect
@@ -206,6 +207,31 @@ adb shell cmd locale set-app-locales $app --user 0 --locales ar; sleep 2
 adb shell am force-stop $app; adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 tap إعدادات; shot 7-settings-ar; tap "اختيار التطبيقات"; sleep 4; shot 8-bypass-ar
 
+else
+crashes() { adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -c "Process: $app"; }
+report() { sleep 14; echo "MEASURED: $1: chrome goes $(way $a), Qanat crashed $(crashes) times so far"; }
+main() { adb shell "ps -A -o PID,NAME | grep '$app\$'" | awk '{print $1}'; }
+front() { adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5; }
+swiped() { adb shell input keyevent HOME; sleep 2; adb shell kill -9 $(main); sleep 3; echo "main process now: $(main)"; }
+say "a reconnect"
+step apps --es mode only --es apps $chrome; connect
+report "just connected"
+step reload; report "reconnect, window open"
+adb shell input keyevent HOME; sleep 8
+step reload; report "reconnect, window in the background"
+front; connect; report "connected again"
+swiped; step reload; report "reconnect, window closed"
+sleep 20; echo "crashes in the end: $(crashes)"
+say "installing a listed app"
+front; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect
+adb shell input keyevent HOME; sleep 8; adb install -g shizuku.apk >/dev/null
+report "installed, window in the background"
+s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"
+front; adb uninstall $shizuku >/dev/null; connect; swiped; adb install -g shizuku.apk >/dev/null
+report "installed, window closed"
+s=$(uid $shizuku); adb shell dumpsys deviceidle whitelist +$shizuku >/dev/null; echo "MEASURED: the installed app goes $(way $s)"
+sleep 20; echo "crashes in the end: $(crashes)"
+adb logcat -d | grep -A12 "FATAL EXCEPTION" | grep -A11 "Process: $app" | cut -c1-260 | head -30
 fi
 adb logcat -d > $out/logcat.txt
 grep -E "QanatE2e.*failed|FATAL EXCEPTION" -A6 $out/logcat.txt | cut -c1-250 | head -40

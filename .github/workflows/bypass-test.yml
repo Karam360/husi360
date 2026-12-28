@@ -79,3 +79,11 @@ jobs:
     permissions:
       contents: read
       actions: read
+  build-19:
+    uses: ./.github/workflows/bypass-emulator.yml
+    with:
+      run: '52280779481'
+      parts: '[3]'
+    permissions:
+      contents: read
+      actions: read
