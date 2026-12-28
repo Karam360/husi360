@@ -1,6 +1,6 @@
 <resources>
-    <string name="auto_connect">Auto Connect</string>
-    <string name="auto_connect_summary">Enable proxy on startup/app update if it was running before</string>
+    <string name="auto_connect">Auto connect</string>
+    <string name="auto_connect_summary">Connect again after a restart or an app update, if Qanat was on</string>
     <string name="vpn_session_name">VPN session name</string>
     <string name="vpn_session_name_summary">Leave empty to use app name</string>
     <string name="service_vpn_request">VPN Permission Request</string>
@@ -12,8 +12,8 @@
     <string name="speed_detail">Proxy： %1$s↑ %2$s↓\nDirect： %3$s↑ %4$s↓</string>
     <string name="metered">Metered Hint</string>
     <string name="metered_summary">Hint system to treat VPN as metered</string>
-    <string name="proxied_apps">Apps VPN mode</string>
-    <string name="proxied_apps_summary">Configure VPN mode for selected apps</string>
+    <string name="proxied_apps">Choose apps</string>
+    <string name="proxied_apps_summary">Pick which apps use Qanat</string>
     <string name="invert_selections">Invert selections</string>
     <string name="clear_selections">Clear selections</string>
     <string name="bypass_apps">Bypass</string>
@@ -50,7 +50,7 @@
     <string name="custom_plugin_prefix">Custom plugin prefix</string>
     <string name="custom_plugin_prefix_summary">Please make sure you totally trust the plugin provider.</string>
     <string name="http_proxy_bypass">HTTP proxy bypass list</string>
-    <string name="update_proxy_apps_when_install">Update Proxy Apps when Install</string>
+    <string name="update_proxy_apps_when_install">Add newly installed apps</string>
     <string name="tasker_settings">Tasker Settings</string>
     <string name="tasker_action">Tasker Action</string>
     <string name="tasker_action_start_service">Start service</string>
