@@ -28,6 +28,8 @@ jobs:
       - name: Build husi-core
         run: make core_desktop
       - name: Test Kotlin
+        env:
+          BUILD_PLUGIN: none
         run: ./gradlew :composeApp:desktopTest --build-cache
       - if: always()
         run: |
