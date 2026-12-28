@@ -33,7 +33,9 @@ object TetheringType {
 data class TetheringState(
     val upstream: Long? = null,
     val tetheredTypes: Set<Int> = emptySet(),
-)
+) {
+    fun isRunning(method: SharingMethod): Boolean = method.reportedTypes.any(tetheredTypes::contains)
+}
 
 enum class HotspotRoute(
     /** How long this may last while sharing before sharing ends. */
@@ -41,8 +43,8 @@ enum class HotspotRoute(
 ) {
     ThroughQanat(Duration.INFINITE),
 
-    /** No device can be connected. Android passes through this when it restarts the hotspot. */
-    NoHotspot(5.seconds),
+    /** No device can be connected, so there is nothing to route. */
+    NoHotspot(Duration.INFINITE),
 
     /** Tethered, but Android forwards nowhere. Nothing leaks, so there is time to recover. */
     Nowhere(60.seconds),

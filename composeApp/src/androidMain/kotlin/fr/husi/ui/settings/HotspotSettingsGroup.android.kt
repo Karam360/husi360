@@ -2,23 +2,18 @@ package fr.husi.ui.settings
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.husi.bg.BackendState
 import fr.husi.bg.SHIZUKU_PACKAGE
 import fr.husi.bg.ShizukuAvailability
 import fr.husi.bg.ShizukuState
+import fr.husi.bg.hotspot.HotspotControl
 import fr.husi.bg.hotspot.HotspotPhase
 import fr.husi.bg.hotspot.HotspotSharing
-import fr.husi.bg.hotspot.HotspotSharingConnection
-import fr.husi.bg.hotspot.HotspotStatus
+import fr.husi.bg.hotspot.SharingMethod
 import fr.husi.bg.hotspot.message
+import fr.husi.bg.hotspot.rememberHotspotControl
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
@@ -33,6 +28,7 @@ import fr.husi.resources.hotspot_connect_first
 import fr.husi.resources.hotspot_off
 import fr.husi.resources.hotspot_old_android
 import fr.husi.resources.hotspot_on
+import fr.husi.resources.hotspot_problem_usb_not_connected
 import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.hotspot_shizuku
 import fr.husi.resources.hotspot_shizuku_ask
@@ -42,10 +38,20 @@ import fr.husi.resources.hotspot_shizuku_start
 import fr.husi.resources.hotspot_shizuku_update
 import fr.husi.resources.hotspot_starting
 import fr.husi.resources.hotspot_stopping
+import fr.husi.resources.hotspot_usb
+import fr.husi.resources.hotspot_usb_off
+import fr.husi.resources.hotspot_usb_on
+import fr.husi.resources.hotspot_usb_starting
+import fr.husi.resources.hotspot_usb_stopping
+import fr.husi.resources.hotspot_wifi
 import fr.husi.resources.info
 import fr.husi.resources.security
+import fr.husi.resources.usb
+import fr.husi.resources.warning
 import fr.husi.resources.wifi
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SHIZUKU_WEBSITE = "https://shizuku.rikka.app/"
@@ -68,33 +74,52 @@ private fun HotspotSettingsGroup() {
         return
     }
 
-    val context = LocalContext.current
-    val connection = remember(context) { HotspotSharingConnection(context.applicationContext) }
-    LifecycleStartEffect(connection) {
-        connection.connect()
-        onStopOrDispose { connection.disconnect() }
-    }
-    val status by connection.status.collectAsStateWithLifecycle()
-    val service by BackendState.status.collectAsStateWithLifecycle()
-    val shizuku by ShizukuState.availability.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(Unit) {
-        ShizukuState.refresh()
-        onPauseOrDispose {}
-    }
-
-    val current = status ?: HotspotStatus()
-    val isSharing = current.phase == HotspotPhase.On || current.phase == HotspotPhase.Starting
-    val canStart = service.state.connected && shizuku == ShizukuAvailability.Granted
-
-    SwitchPreference(
-        value = isSharing,
-        onValueChange = connection::setSharing,
-        title = { Text(stringResource(Res.string.hotspot_sharing)) },
-        enabled = status != null && current.phase != HotspotPhase.Stopping && (isSharing || canStart),
-        icon = { MaskedIcon(Res.drawable.wifi, color = IconMaskColors.IconLightBlue) },
-        summary = { Text(hotspotSummary(current, service.state.connected)) },
+    val control = rememberHotspotControl()
+    SharingPreference(
+        method = SharingMethod.Hotspot,
+        control = control,
+        title = Res.string.hotspot_wifi,
+        icon = Res.drawable.wifi,
+        summary = when (control.status[SharingMethod.Hotspot]) {
+            HotspotPhase.Off -> Res.string.hotspot_off
+            HotspotPhase.Starting -> Res.string.hotspot_starting
+            HotspotPhase.On -> Res.string.hotspot_on
+            HotspotPhase.Stopping -> Res.string.hotspot_stopping
+        },
     )
-    ShizukuPreference(shizuku)
+    SharingPreference(
+        method = SharingMethod.Usb,
+        control = control,
+        title = Res.string.hotspot_usb,
+        icon = Res.drawable.usb,
+        summary = when (control.status[SharingMethod.Usb]) {
+            HotspotPhase.Off -> if (control.isUsbConnected) {
+                Res.string.hotspot_usb_off
+            } else {
+                Res.string.hotspot_problem_usb_not_connected
+            }
+            HotspotPhase.Starting -> Res.string.hotspot_usb_starting
+            HotspotPhase.On -> Res.string.hotspot_usb_on
+            HotspotPhase.Stopping -> Res.string.hotspot_usb_stopping
+        },
+    )
+    val problem = control.status.problem
+    if (problem != null) {
+        val detail = control.status.detail
+        Preference(
+            title = { Text(stringResource(problem.message)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.warning,
+                    color = IconMaskColors.IconCoral,
+                    shape = IconMaskShapes.risk(),
+                )
+            },
+            summary = if (detail == null) null else { { Text(detail) } },
+        )
+    }
+    ShizukuPreference(control.shizuku)
+    AddTilePreference(QuickSettingsTile.Hotspot)
     Preference(
         title = { Text(stringResource(Res.string.hotspot_about)) },
         icon = { MaskedIcon(Res.drawable.info, color = IconMaskColors.IconWarmGray) },
@@ -103,17 +128,24 @@ private fun HotspotSettingsGroup() {
 }
 
 @Composable
-private fun hotspotSummary(status: HotspotStatus, isConnected: Boolean): String {
-    val state = when (status.phase) {
-        HotspotPhase.Off -> if (isConnected) Res.string.hotspot_off else Res.string.hotspot_connect_first
-        HotspotPhase.Starting -> Res.string.hotspot_starting
-        HotspotPhase.On -> Res.string.hotspot_on
-        HotspotPhase.Stopping -> Res.string.hotspot_stopping
-    }
-    return listOfNotNull(
-        stringResource(status.problem?.message ?: state),
-        status.detail?.takeIf { status.problem != null },
-    ).joinToString("\n")
+private fun SharingPreference(
+    method: SharingMethod,
+    control: HotspotControl,
+    title: StringResource,
+    icon: DrawableResource,
+    summary: StringResource,
+) {
+    val isWaitingForQanat = control.status[method] == HotspotPhase.Off && !control.isQanatConnected
+    SwitchPreference(
+        value = control.isSharing(method),
+        onValueChange = { control.setSharing(method, it) },
+        title = { Text(stringResource(title)) },
+        enabled = control.isSharing(method) || control.canStart(method),
+        icon = { MaskedIcon(icon, color = IconMaskColors.IconLightBlue) },
+        summary = {
+            Text(stringResource(if (isWaitingForQanat) Res.string.hotspot_connect_first else summary))
+        },
+    )
 }
 
 @Composable

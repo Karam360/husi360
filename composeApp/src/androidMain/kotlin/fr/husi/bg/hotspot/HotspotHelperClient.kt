@@ -22,11 +22,23 @@ import kotlin.time.Duration.Companion.seconds
 
 internal class HotspotException(val problem: HotspotProblem, message: String?) : Exception(message)
 
+internal val SharingMethod.notStarted: HotspotProblem
+    get() = when (this) {
+        SharingMethod.Hotspot -> HotspotProblem.HotspotNotStarted
+        SharingMethod.Usb -> HotspotProblem.UsbNotStarted
+    }
+
+internal val SharingMethod.turnedOff: HotspotProblem
+    get() = when (this) {
+        SharingMethod.Hotspot -> HotspotProblem.HotspotTurnedOff
+        SharingMethod.Usb -> HotspotProblem.UsbTurnedOff
+    }
+
 internal class OpenedNetwork(val tunName: String, val tun: ParcelFileDescriptor)
 
 /** Starts [HotspotHelper] through Shizuku and calls it. One client uses one helper process. */
 @RequiresApi(Build.VERSION_CODES.R)
-internal class HotspotHelperClient(private val onHelperGone: () -> Unit) {
+internal class HotspotHelperClient {
 
     private companion object {
         /** The first version whose helpers get a Context. */
@@ -48,12 +60,17 @@ internal class HotspotHelperClient(private val onHelperGone: () -> Unit) {
 
     private val helper = CompletableDeferred<IBinder>()
 
+    /** Completes when the helper process has ended, which it does together with Shizuku. */
+    val gone = CompletableDeferred<Unit>()
+
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             helper.complete(binder)
         }
 
-        override fun onServiceDisconnected(name: ComponentName) = onHelperGone()
+        override fun onServiceDisconnected(name: ComponentName) {
+            gone.complete(Unit)
+        }
     }
 
     suspend fun connect() {
@@ -95,11 +112,22 @@ internal class HotspotHelperClient(private val onHelperGone: () -> Unit) {
         },
     )
 
-    /** Turns the hotspot on, after turning off what already shares the phone's connection. */
-    suspend fun startHotspot(runningTypes: Set<Int>): Unit = call(
-        code = HotspotProtocol.START_HOTSPOT,
-        failure = HotspotProblem.HotspotNotStarted,
-        writeArguments = { writeIntArray(runningTypes.toIntArray()) },
+    /** Turns [method] on, after turning off [typesToStop]. */
+    suspend fun start(owner: Binder, method: SharingMethod, typesToStop: Set<Int>): Unit = call(
+        code = HotspotProtocol.START,
+        failure = method.notStarted,
+        writeArguments = {
+            writeStrongBinder(owner)
+            writeInt(method.type)
+            writeIntArray(typesToStop.toIntArray())
+        },
+        readResult = {},
+    )
+
+    suspend fun stop(type: Int): Unit = call(
+        code = HotspotProtocol.STOP,
+        failure = HotspotProblem.HotspotLeftOn,
+        writeArguments = { writeInt(type) },
         readResult = {},
     )
 
