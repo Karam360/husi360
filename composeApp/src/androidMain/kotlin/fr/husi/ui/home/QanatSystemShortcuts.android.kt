@@ -18,14 +18,13 @@ import androidx.compose.ui.platform.LocalContext
 import fr.husi.Key
 import fr.husi.bg.BackendState
 import fr.husi.bg.VpnService
+import fr.husi.compose.LinkPreference
 import fr.husi.compose.MaskedIcon
-import fr.husi.compose.Preference
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.database.DataStore
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
-import fr.husi.resources.battery_charging_full
 import fr.husi.resources.block
 import fr.husi.resources.cancel
 import fr.husi.resources.qanat_battery
@@ -35,7 +34,6 @@ import fr.husi.resources.qanat_kill_switch_android
 import fr.husi.resources.qanat_kill_switch_drop_sum
 import fr.husi.resources.qanat_kill_switch_hint
 import fr.husi.resources.qanat_open_settings
-import fr.husi.resources.security
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -44,14 +42,12 @@ actual fun QanatSystemShortcuts() {
     val context = LocalContext.current
     var hint by remember { mutableStateOf<ShortcutHint?>(null) }
     KillSwitchPreference()
-    Preference(
-        title = { Text(stringResource(Res.string.qanat_kill_switch_android)) },
-        icon = { MaskedIcon(Res.drawable.security) },
+    LinkPreference(
+        title = stringResource(Res.string.qanat_kill_switch_android),
         onClick = { hint = ShortcutHint.AndroidKillSwitch },
     )
-    Preference(
-        title = { Text(stringResource(Res.string.qanat_battery)) },
-        icon = { MaskedIcon(Res.drawable.battery_charging_full) },
+    LinkPreference(
+        title = stringResource(Res.string.qanat_battery),
         onClick = { hint = ShortcutHint.Battery },
     )
 

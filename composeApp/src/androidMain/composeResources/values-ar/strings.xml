@@ -1,6 +1,6 @@
 <resources>
     <string name="auto_connect">اتصال تلقائي</string>
-    <string name="auto_connect_summary">قم بتمكين البروکسی عند تحديث بدء التشغيل/التطبيق إذا كان يعمل من قبل</string>
+    <string name="auto_connect_summary">الاتصال من جديد بعد إعادة تشغيل الهاتف أو تحديث التطبيق إذا كانت قناة تعمل</string>
     <string name="route_opt_bypass_lan">جانبا LAN</string>
     <string name="quick_toggle">تبديل</string>
     <string name="speed_detail">بروکسی:\n\t%1$s↑ %2$s↓\nمباشر:\n\t%3$s↑ %4$s↓</string>
@@ -16,8 +16,8 @@
     <string name="bypass_apps">ضع جانبا</string>
     <string name="clear_selections">تحديدات واضحة</string>
     <string name="invert_selections">عكس التحديدات</string>
-    <string name="proxied_apps_summary">تكوين وضع VPN للتطبيقات المحددة</string>
-    <string name="proxied_apps">وضع تطبيقات VPN</string>
+    <string name="proxied_apps_summary">حدد التطبيقات التي تستخدم قناة</string>
+    <string name="proxied_apps">اختيار التطبيقات</string>
     <string name="select_apps">حدد التطبيقات</string>
     <string name="apps">التطبيقات</string>
     <string name="subscription_update_message">جاري تحديث %1$s …</string>
@@ -67,4 +67,5 @@
     <string name="tile_add_hotspot">إضافة زر نقطة الاتصال إلى الإعدادات السريعة</string>
     <string name="tile_add_sum">شغّلها وأوقفها من اللوحة أعلى الشاشة</string>
     <string name="tile_already_added">الزر موجود في الإعدادات السريعة</string>
+    <string name="update_proxy_apps_when_install">إضافة التطبيقات المثبتة حديثًا</string>
 </resources>
