@@ -67,7 +67,10 @@ import fr.husi.resources.privacy
 import fr.husi.resources.privacy_mode
 import fr.husi.resources.privacy_mode_summary
 import fr.husi.resources.proxied_apps
-import fr.husi.resources.proxied_apps_summary
+import fr.husi.resources.proxied_apps_except
+import fr.husi.resources.proxied_apps_none
+import fr.husi.resources.proxied_apps_off
+import fr.husi.resources.proxied_apps_only
 import fr.husi.resources.route_opt_bypass_lan
 import fr.husi.resources.show_group_in_notification
 import fr.husi.resources.update_proxy_apps_when_install
@@ -201,6 +204,8 @@ internal actual fun PlatformRouteOptions(needReload: () -> Unit, isVpnMode: Bool
 @Composable
 internal actual fun ProxyAppsPreferences(openAppManager: () -> Unit) {
     val value by DataStore.proxyApps.collectAsStateWithLifecycle()
+    val isBypass by DataStore.bypassMode.collectAsStateWithLifecycle()
+    val packages by DataStore.packages.collectAsStateWithLifecycle()
     TwoTargetSwitchPreference(
         value = value,
         onValueChange = {
@@ -213,7 +218,16 @@ internal actual fun ProxyAppsPreferences(openAppManager: () -> Unit) {
         icon = {
             MaskedIcon(Res.drawable.apps, color = IconMaskColors.IconCyan)
         },
-        summary = { Text(stringResource(Res.string.proxied_apps_summary)) },
+        summary = {
+            val text = when {
+                !value -> stringResource(Res.string.proxied_apps_off)
+                packages.isEmpty() && isBypass -> stringResource(Res.string.proxied_apps_off)
+                packages.isEmpty() -> stringResource(Res.string.proxied_apps_none)
+                isBypass -> stringResource(Res.string.proxied_apps_except, packages.size)
+                else -> stringResource(Res.string.proxied_apps_only, packages.size)
+            }
+            Text(text)
+        },
         onClick = {
             if (!value) {
                 DataStore.proxyApps.setBlocking(true)

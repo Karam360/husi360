@@ -71,6 +71,11 @@ internal class AppListViewModel(
         }
     }
 
+    override suspend fun applyImport(bypass: Boolean?, apps: Set<String>) {
+        // This list has no bypass mode, so it takes the apps that a bypass list does not have.
+        if (bypass == true) select { it !in apps } else select { it in apps }
+    }
+
     fun allPackages(): ArrayList<String> {
         return cachedApps.mapNotNullTo(ArrayList()) { [packageName, packageInfo] ->
             val uid = packageInfo.applicationInfo!!.uid
