@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.husi.bg.hotspot.HotspotPhase
@@ -67,6 +68,7 @@ actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 enabled = control.isKnown && phase != HotspotPhase.Stopping,
+                role = Role.Button,
                 onClick = {
                     when {
                         phase.isActive -> control.setSharing(SharingMethod.Hotspot, false)

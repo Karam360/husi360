@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -249,6 +250,7 @@ private fun ConnectButton(state: ServiceState) {
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
                 enabled = !isWorking,
+                role = Role.Button,
                 onClick = { if (isConnected) resolveRepository().stopService() else connect() },
             )
             .padding(horizontal = 24.dp),
@@ -370,6 +372,7 @@ private fun UsageCard(usage: HomeUsage, onClick: () -> Unit) {
             .clickable(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
