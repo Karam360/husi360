@@ -44,6 +44,8 @@ phone's own connection, until the hotspot goes off.
 - Devices get IPv4 only, see `HotspotNetwork`.
 - Sharing turns off all tethering when it ends, because whatever stayed on would bypass Qanat.
 - USB sharing needs a computer on the cable. Android refuses it on a charger.
+- On some phones, starting USB sharing restarts Android's debugging service, which ends a Shizuku that
+  was started from a computer or over wireless debugging. Sharing goes on, and ends with the cable.
 - Bluetooth and Ethernet tethering go through Qanat when they are turned on in Android's
   settings while sharing is on. Those already on when sharing starts are turned off.
 - If Android kills the `:bg` process, the helper turns the hotspot off, but devices can reach the

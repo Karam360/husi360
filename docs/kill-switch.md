@@ -5,10 +5,13 @@ Keeps apps offline when Qanat's VPN ends by itself. It is off until the user tur
 
 ## How it works
 
-When the connection ends with an error, or restarts to reload or switch servers, `VpnService` opens a
-second VPN before it closes the first (`holdTraffic`). It has the same routes and the same apps, and
-nothing reads from it, so whatever enters it is lost. Android moves apps from one VPN of an app to its
-next without a gap. Qanat itself stays outside, so that it can look up its servers and reconnect.
+When the connection ends with an error, or restarts to reload or switch servers, `VpnService` keeps
+its TUN device open (`holdTraffic`). Android goes on sending the same apps into it, and nothing reads
+from it any more, so whatever enters it is lost.
+
+The next connection takes the same device over when the VPN's settings are still the same. When they
+are not, for example after the list of apps changed, Android replaces the VPN, which leaves its apps
+without one for a few milliseconds.
 
 The block ends when the next connection is up, or when the user presses Unblock in the notification or
 on the home page. Disconnecting never blocks.

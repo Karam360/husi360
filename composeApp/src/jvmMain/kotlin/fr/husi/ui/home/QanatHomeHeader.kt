@@ -187,7 +187,9 @@ fun QanatHomeHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+        QanatHotspotButton(onOpenHotspotPage)
+        Spacer(Modifier.height(8.dp))
         UsageCard(
             total = (total + notYetStored).coerceAtLeastZero(),
             thisMonth = thisMonth + notYetStored,
@@ -198,7 +200,6 @@ fun QanatHomeHeader(
             onOpenMonthly = { showMonthly = true },
         )
         Spacer(Modifier.height(8.dp))
-        QanatHotspotButton(onOpenHotspotPage)
         QanatSystemShortcuts()
     }
 

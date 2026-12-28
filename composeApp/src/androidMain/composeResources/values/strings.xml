@@ -128,8 +128,8 @@
     <string name="hotspot_problem_not_routed">Turned off, because the connected devices were not going through Qanat</string>
     <string name="hotspot_problem_turned_off">Off, because the hotspot was turned off</string>
     <string name="hotspot_problem_usb_turned_off">USB sharing is off, because the cable was unplugged or USB tethering was turned off</string>
-    <string name="hotspot_problem_shizuku_stopped">Shizuku stopped. Sharing is still on, and devices still go through Qanat. Start Shizuku again before you turn sharing off, or turn it off in Android’s settings first</string>
-    <string name="hotspot_problem_left_on">Qanat could not turn off the hotspot or USB tethering. Turn it off in Android’s settings, so that its devices don’t get online without Qanat</string>
+    <string name="hotspot_problem_shizuku_stopped">Shizuku stopped, which starting to share can cause. Sharing is still on, and devices still go through Qanat. To turn it off, start Shizuku again first. Or turn the hotspot off in Android’s settings, and unplug the USB cable</string>
+    <string name="hotspot_problem_left_on">Qanat could not turn off sharing. Turn off the hotspot in Android’s settings and unplug the USB cable, so that the devices don’t get online without Qanat</string>
     <string name="hotspot_problem_unknown">Sharing stopped because of an error</string>
     <string name="tile_on">On</string>
     <string name="tile_off">Off</string>
