@@ -13,6 +13,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.ListPreference
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceSection
 import fr.husi.compose.SliderPreference
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
@@ -38,10 +39,13 @@ import fr.husi.resources.developer_mode
 import fr.husi.resources.insecure_warn
 import fr.husi.resources.log_level
 import fr.husi.resources.max_log_line
+import fr.husi.resources.menu_log
 import fr.husi.resources.mtu
 import fr.husi.resources.profile_traffic_statistics
 import fr.husi.resources.profile_traffic_statistics_summary
 import fr.husi.resources.public_icon
+import fr.husi.resources.qanat_connection
+import fr.husi.resources.qanat_display
 import fr.husi.resources.security
 import fr.husi.resources.service_mode
 import fr.husi.resources.service_mode_proxy
@@ -52,13 +56,9 @@ import fr.husi.resources.speed
 import fr.husi.resources.traffic
 import fr.husi.resources.transform
 import fr.husi.resources.transgender
-import fr.husi.ui.AutoConnectPreference
 import fr.husi.ui.MeteredNetworkPreference
 import fr.husi.ui.PlatformGeneralOptions
 import fr.husi.ui.PlatformSecurityOptions
-import fr.husi.ui.rememberAppLanguageController
-import fr.husi.ui.rememberApplyNightMode
-import fr.husi.ui.rememberThemeExtraColors
 import me.zhanghai.compose.preference.ListPreferenceType
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -68,31 +68,11 @@ import org.koin.compose.koinInject
 internal fun GeneralSettingsGroup(
     needReload: () -> Unit,
     needRestart: () -> Unit,
-    showMessage: (String) -> Unit,
 ) {
     val repository = koinInject<LocalRepository>()
-    val applyNightMode = rememberApplyNightMode()
     val debugListenFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.DEBUG_LISTEN)
 
-    AutoConnectPreference(showMessage = showMessage)
-
-    val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
-    val nightTheme by DataStore.nightTheme.collectAsStateWithLifecycle()
-    val languageController = rememberAppLanguageController(defaultTag = "")
-    val appLanguage by languageController.flow.collectAsStateWithLifecycle(languageController.value)
-    AppearanceSettingsGroup(
-        appTheme = appTheme,
-        onAppThemeChange = { runOnIoDispatcher { DataStore.appTheme.set(it) } },
-        extraColors = rememberThemeExtraColors(),
-        nightTheme = nightTheme,
-        onNightThemeChange = {
-            runOnIoDispatcher { DataStore.nightTheme.set(it) }
-            applyNightMode(it)
-        },
-        appLanguage = appLanguage,
-        onAppLanguageChange = { languageController.value = it },
-    )
-
+    PreferenceSection(Res.string.qanat_connection)
     fun serviceModeText(mode: String): StringResource = when (mode) {
         Key.MODE_VPN -> Res.string.service_mode_vpn
         Key.MODE_PROXY -> Res.string.service_mode_proxy
@@ -160,6 +140,7 @@ internal fun GeneralSettingsGroup(
     )
     PlatformGeneralOptions(needReload)
 
+    PreferenceSection(Res.string.qanat_display)
     val speedIntervalValue by DataStore.speedInterval.collectAsStateWithLifecycle()
     SpeedIntervalPreference(
         value = speedIntervalValue,
@@ -237,6 +218,7 @@ internal fun GeneralSettingsGroup(
     PlatformSecurityOptions()
     MeteredNetworkPreference(needReload)
 
+    PreferenceSection(Res.string.menu_log)
     val logLevelValue by DataStore.logLevel.collectAsStateWithLifecycle()
     ListPreference(
         value = logLevelValue,

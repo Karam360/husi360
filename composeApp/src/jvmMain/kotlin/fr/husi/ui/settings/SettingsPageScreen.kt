@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import fr.husi.bg.Executable
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.preferenceGroup
 import fr.husi.database.DataStore
 import fr.husi.database.SagerDatabase
@@ -25,7 +26,6 @@ import fr.husi.resources.ntp_category
 import fr.husi.resources.protocol_settings
 import fr.husi.resources.route_options
 import fr.husi.resources.system_daemon
-import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes
@@ -40,7 +40,6 @@ import kotlinx.coroutines.withContext
 fun SettingsPageScreen(
     kind: NavRoutes.SettingsPage.Kind,
     onBackPress: () -> Unit,
-    openAppManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val snackbar = LocalSnackbarEmitter.current
@@ -97,9 +96,6 @@ fun SettingsPageScreen(
                 GeneralSettingsGroup(
                     needReload = { needReload() },
                     needRestart = { needRestart() },
-                    showMessage = { message ->
-                        snackbar.show(StringOrRes.Direct(message))
-                    },
                 )
             }
             NavRoutes.SettingsPage.Kind.Daemon -> preferenceGroup {
@@ -112,7 +108,6 @@ fun SettingsPageScreen(
             NavRoutes.SettingsPage.Kind.Route -> preferenceGroup {
                 RouteSettingsGroup(
                     needReload = { needReload() },
-                    openAppManager = openAppManager,
                 )
             }
             NavRoutes.SettingsPage.Kind.Protocol -> preferenceGroup {

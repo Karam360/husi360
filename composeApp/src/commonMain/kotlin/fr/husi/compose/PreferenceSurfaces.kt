@@ -2,6 +2,8 @@ package fr.husi.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -10,6 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import fr.husi.compose.material3.Icon
+import fr.husi.compose.material3.Text
+import fr.husi.resources.Res
+import fr.husi.resources.keyboard_arrow_right
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 object PreferenceGroupDefaults {
     /**
@@ -57,5 +66,31 @@ fun PreferenceItemSurface(content: @Composable () -> Unit) {
         shape = PreferenceGroupDefaults.itemShape,
         color = Color.Transparent,
         content = content,
+    )
+}
+
+/** The name of the group of rows under it, in small capitals. */
+@Composable
+fun PreferenceSection(title: StringResource) {
+    PreferenceCategory(text = { Text(stringResource(title).uppercase()) })
+}
+
+/** A row that opens a page of its own, marked with an arrow at its end. */
+@Composable
+fun LinkPreference(title: String, summary: String? = null, onClick: () -> Unit) {
+    Preference(
+        title = { Text(title) },
+        summary = summary?.let { { Text(it) } },
+        widgetContainer = {
+            Icon(
+                imageVector = vectorResource(Res.drawable.keyboard_arrow_right),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onClick = onClick,
     )
 }

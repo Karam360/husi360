@@ -3,6 +3,7 @@
 package fr.husi.di
 
 import androidx.navigation3.runtime.result.LocalResultEventBus
+import fr.husi.compose.SnackbarEmitter
 import fr.husi.ui.AboutScreen
 import fr.husi.ui.AssetEditScreen
 import fr.husi.ui.AssetsScreen
@@ -10,10 +11,8 @@ import fr.husi.ui.GroupScreen
 import fr.husi.ui.GroupSettingsScreen
 import fr.husi.ui.LibrariesScreen
 import fr.husi.ui.LocalNavigator
-import fr.husi.ui.log.LogcatScreen
 import fr.husi.ui.MainScreenScope
 import fr.husi.ui.MainViewModel
-import fr.husi.compose.SnackbarEmitter
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.PluginScreen
 import fr.husi.ui.ProfilePickerController
@@ -23,11 +22,13 @@ import fr.husi.ui.configuration.ConfigurationScreen
 import fr.husi.ui.dashboard.DashboardScreen
 import fr.husi.ui.home.QanatHome
 import fr.husi.ui.jsoneditor.ConfigEditScreen
+import fr.husi.ui.log.LogcatScreen
 import fr.husi.ui.profile.ProfileEditorResult
 import fr.husi.ui.profile.ProfileEditorScreen
 import fr.husi.ui.profile.SIP003EditorScreen
 import fr.husi.ui.remote.RemoteControlScreen
 import fr.husi.ui.remote.RemoteServerEditScreen
+import fr.husi.ui.settings.AdvancedSettingsScreen
 import fr.husi.ui.settings.SettingsPageScreen
 import fr.husi.ui.settings.SettingsScreen
 import fr.husi.ui.tailscale.TaildropInboxScreen
@@ -104,9 +105,22 @@ internal val commonNavigationModule = module {
                 openSettingsPage = { kind ->
                     navigator.navigateTo(NavRoutes.SettingsPage(kind))
                 },
+                openAdvancedSettings = { navigator.navigateTo(NavRoutes.AdvancedSettings) },
+                openAppManager = { navigator.navigateTo(NavRoutes.AppManager) },
+                openBackup = { navigator.navigateTo(NavRoutes.ToolsPage.Backup) },
+                openAbout = { navigator.navigateTo(NavRoutes.About) },
+            )
+        }
+
+        navigation<NavRoutes.AdvancedSettings> { _ ->
+            val navigator = LocalNavigator.current
+            AdvancedSettingsScreen(
+                onBackPress = { navigator.popBackStack() },
+                openSettingsPage = { kind ->
+                    navigator.navigateTo(NavRoutes.SettingsPage(kind))
+                },
                 openTool = navigator::navigateTo,
                 openPlugin = { navigator.navigateTo(NavRoutes.Plugin) },
-                openAbout = { navigator.navigateTo(NavRoutes.About) },
                 openRemoteControl = { navigator.navigateTo(NavRoutes.RemoteControl) },
             )
         }
@@ -134,7 +148,6 @@ internal val commonNavigationModule = module {
             SettingsPageScreen(
                 kind = route.kind,
                 onBackPress = { navigator.popBackStack() },
-                openAppManager = { navigator.navigateTo(NavRoutes.AppManager) },
             )
         }
 

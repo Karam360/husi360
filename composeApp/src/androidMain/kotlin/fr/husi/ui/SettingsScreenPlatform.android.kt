@@ -98,8 +98,6 @@ internal actual fun AutoConnectPreference(showMessage: (String) -> Unit) {
         },
         summary = { Text(stringResource(Res.string.auto_connect_summary)) },
     )
-    AddTilePreference(QuickSettingsTile.Vpn)
-    AddTilePreference(QuickSettingsTile.Hotspot)
 }
 
 @Composable
@@ -177,6 +175,8 @@ internal actual fun PlatformGeneralOptions(needReload: () -> Unit) {
             MaskedIcon(Res.drawable.label, color = IconMaskColors.IconLightPink)
         },
     )
+    AddTilePreference(QuickSettingsTile.Vpn)
+    AddTilePreference(QuickSettingsTile.Hotspot)
 }
 
 @Composable
