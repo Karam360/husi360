@@ -55,7 +55,7 @@ case "${1:-1}" in
   tap "Advanced settings" 3; shot 25-advanced
   tap "App Settings" 3; shot 26-app-settings; back
   tap "DNS Settings" 3; shot 31-dns; back; back
-  tap "About Qanat" 3; shot 29-about; back; back; back
+  adb shell input swipe 540 1700 540 300 300; sleep 2; tap "About Qanat" 3; shot 29-about; back; back; back
   dark yes; start; tap Settings 3; shot 32-settings-dark
   tap "Hotspot and USB" 3; shot 28-hotspot-dark; back
   tap "Kill switch" 1; shot 33-kill-switch-on-dark; tap "Kill switch" 1
