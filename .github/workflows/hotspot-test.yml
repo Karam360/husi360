@@ -1,0 +1,100 @@
+name: Hotspot sharing check
+
+# On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
+on:
+  push:
+    branches: ['test/hotspot-sharing']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    if: contains(github.event.head_commit.message, '[probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 34, 35, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - run: .e2e/boot.sh ${{ matrix.api }}
+      - run: .e2e/probe.sh
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/load-build-versions
+      - uses: ./.github/actions/setup-ndk
+      - uses: ./.github/actions/setup-jbr
+      - uses: ./.github/actions/setup-kotlinc
+      - uses: ./.github/actions/gradle-cache
+        with:
+          read-only: 'false'
+          build-cache-name: hotspot-test
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: ./.github/actions/go-android-cache
+      - name: Restore Android libcore
+        id: cache-libcore
+        uses: actions/cache@v6
+        with:
+          path: composeApp/libs/libcore.aar
+          key: hotspot-libcore-${{ env.GO_VERSION }}-${{ env.ANDROID_NDK_VERSION }}-${{ hashFiles('libcore/**') }}
+      - name: Build libcore, for emulators too
+        if: steps.cache-libcore.outputs.cache-hit != 'true'
+        run: |
+          sed -i 's/"targets": \["arm64", "arm"\]/"targets": ["arm64", "amd64"]/' libcore/ffi.json
+          make libcore_android
+          git checkout libcore/ffi.json
+      - name: Test signing key
+        uses: actions/cache@v6
+        with:
+          path: release.keystore
+          key: hotspot-test-key-1
+      - name: Build the test app
+        env:
+          KEYSTORE_PASS: hotspot-test
+          ALIAS_NAME: test
+          ALIAS_PASS: hotspot-test
+        run: |
+          [ -f release.keystore ] || keytool -genkeypair -keystore release.keystore -alias test \
+            -storepass hotspot-test -keypass hotspot-test -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=Qanat hotspot test"
+          # A second app beside the real one, which its update check never replaces.
+          sed -i -e 's/^PACKAGE_NAME=.*/PACKAGE_NAME=io.github.karam360.qanat.hotspottest/' \
+            -e 's/^VERSION_CODE=.*/VERSION_CODE=9999/' husi.properties
+          sed -i -E 's|(<string name="app_name">)[^<]*|\1Qanat test|' \
+            composeApp/src/androidMain/res/values/strings.xml composeApp/src/androidMain/res/values-ar/strings.xml
+          make aboutlibraries_go aboutlibraries_android
+          make apk
+          mkdir -p dist/phone dist/emulator
+          find androidApp/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} dist/phone/qanat-hotspot-test.apk \;
+          # The emulator gets a button for a script to press; the phone's app has none.
+          cp .e2e/HotspotE2eReceiver.kt composeApp/src/androidMain/kotlin/fr/husi/bg/hotspot/
+          sed -i 's|</application>|<receiver android:name=".bg.hotspot.HotspotE2eReceiver" android:exported="true" android:process=":bg" /></application>|' \
+            androidApp/src/main/AndroidManifest.xml
+          make apk
+          find androidApp/build/outputs/apk -name '*x86_64*.apk' -exec cp {} dist/emulator/qanat-e2e.apk \;
+          ls -l dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qanat-hotspot-test
+          path: dist/phone/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qanat-e2e
+          path: dist/emulator/*.apk
+          if-no-files-found: error
