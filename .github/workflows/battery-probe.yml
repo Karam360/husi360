@@ -23,10 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [33, 34, 35, 36]
-        script: [idle, shell]
-        exclude:
-          - { api: 33, script: idle }
-          - { api: 35, script: idle }
+        script: [doze]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
