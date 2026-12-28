@@ -88,7 +88,7 @@ check "the device is offline" 1 guest http://example.com/
 say "what the page looks like"
 step connect; sleep 8
 adb shell am force-stop com.none >/dev/null 2>&1
-tap Settings; tap "Hotspot sharing" scroll; sleep 1; shot 4-page
+adb shell am start -n $app/fr.husi.ui.MainActivity --ez fr.husi.extra.HOTSPOT_PAGE true >/dev/null; sleep 4; shot 4-page
 tap "Wi‑Fi hotspot"
 check "the switch turns it on" 0 await "Hotspot=On" 60
 sleep 2; shot 5-page-on

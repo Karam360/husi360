@@ -52,7 +52,7 @@ check "the app is offline" 1 page "$inside"
 check "an app left out of Qanat stays online" 0 page "$outside"
 check "the user is told" 0 blocked
 adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 4; shot 1-blocked
-check "the home page says so" 0 tap "Internet blocked"
+check "the home page says so" 0 tap "Qanat stopped, so the kill switch keeps your apps offline."
 adb shell cmd statusbar expand-notifications; sleep 2; shot 2-notification
 tap Reconnect || { tap Expand; tap Reconnect || cat $out/ui.xml | tr ">" "\n" | grep -oE "text=\"[^\"]+\"|content-desc=\"[^\"]+\"" | head -40; }; adb shell cmd statusbar collapse; sleep 10
 check "Reconnect brings it back" 0 page "$inside"
@@ -156,5 +156,4 @@ tap "Start hotspot" scroll
 check "the home button starts the hotspot" 0 await "Hotspot=On" 60; shot 8-home-on
 tap "Stop hotspot" scroll
 check "and stops it" 0 await "phases={}, problem=null" 40
-tap "Kill switch" scroll; sleep 1; shot 9-kill-switch
 finish
