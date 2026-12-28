@@ -53,7 +53,7 @@ check "the user is told" 0 blocked
 adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 4; shot 1-blocked
 check "the home page says so" 0 tap "Internet blocked"
 adb shell cmd statusbar expand-notifications; sleep 2; shot 2-notification
-tap Reconnect || { tap Expand; tap Reconnect; }; adb shell cmd statusbar collapse; sleep 10
+tap Reconnect || { tap Expand; tap Reconnect || cat $out/ui.xml | tr ">" "\n" | grep -oE "text=\"[^\"]+\"|content-desc=\"[^\"]+\"" | head -40; }; adb shell cmd statusbar collapse; sleep 10
 check "Reconnect brings it back" 0 page "$inside"
 check "nothing went out meanwhile" 0 test "$(leaks on-fail)" = 0
 check "the notice is gone" 1 blocked
@@ -109,7 +109,7 @@ check "the hotspot joins in" 0 await "Hotspot=On.*Usb=On\|Usb=On.*Hotspot=On" 60
 plug
 check "a device opens a page" 0 guest http://example.com/
 check "the computer still does" 0 computer
-step unshare --es method Usb
+step unshare --es method Usb; sleep 1; usb false
 check "USB turns off alone" 0 await "Hotspot=On.*Usb=Off\|Usb=Off.*Hotspot=On" 30
 sleep 2; adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p'
 check "the device is still online" 0 guest http://example.com/

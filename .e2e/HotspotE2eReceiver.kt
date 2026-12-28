@@ -35,6 +35,7 @@ class HotspotE2eReceiver : BroadcastReceiver() {
                         HotspotSharing.start(method(intent))
                     }
                     "unshare" -> HotspotSharing.stop(method(intent))
+                    "level" -> DataStore.logLevel.set(5)
                     "killswitch" -> DataStore.killSwitch.set(intent.getStringExtra("value") == "on")
                     // What a crashed plugin does.
                     "fail" -> checkNotNull(ServiceRegistry.baseService).stopRunner(false, "the test broke it")
