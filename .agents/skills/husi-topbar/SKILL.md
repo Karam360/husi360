@@ -5,6 +5,12 @@ description: Husi project's topbar design system. Use whenever adding a new scre
 
 # Husi Topbar Design
 
+> **Qanat differs from husi here.** The bars are flat, like Shizzi's: no capsule around the title or
+> the icons, a large title at the start, and one blurred ground behind the whole bar (from the bar
+> itself, or from `CapsuleHeader` when there is one). Only the search field is filled. The
+> component names, parameters and wiring rules below still hold; the "Visual contract" does not.
+> There is no navigation bar either: Settings opens from the gear on Home.
+
 Husi replaces Material 3's default `TopAppBar` / `AppBarWithSearch` with a set of in-house "capsule"
 components. All of them live in `composeApp/src/commonMain/kotlin/fr/husi/compose/Capsule.kt`.
 Background blur comes from [Haze](https://github.com/chrisbanes/haze) 2.x (`haze`, `haze-blur`,

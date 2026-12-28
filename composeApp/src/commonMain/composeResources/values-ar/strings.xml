@@ -72,9 +72,7 @@
     <string name="usage_alert_title">وصلت إلى حد البيانات الشهري</string>
     <string name="usage_alert_text">استهلكت %1$s عبر قناة هذا الشهر.</string>
     <string name="home">الرئيسية</string>
-    <string name="qanat_tap_to_connect">اضغط للاتصال</string>
     <string name="qanat_connecting">جارٍ الاتصال…</string>
-    <string name="qanat_connected_via">متصل عبر %1$s</string>
     <string name="qanat_disconnected">غير متصل</string>
     <string name="qanat_speed">↑ %1$s/ث   ↓ %2$s/ث</string>
     <string name="qanat_core_memory">ذاكرة المحرك: %1$s</string>
@@ -84,7 +82,6 @@
     <string name="usage_session">هذا الاتصال</string>
     <string name="usage_reset_title">تصفير الاستهلاك الإجمالي؟</string>
     <string name="usage_reset_message">سيعود الإجمالي إلى الصفر. يبقى السجل الشهري محفوظاً.</string>
-    <string name="usage_monthly_title">الاستهلاك الشهري</string>
     <string name="usage_last_month">الشهر الماضي</string>
     <string name="usage_last_30_days">آخر 30 يوماً</string>
     <string name="usage_alert_limit">نبّهني بعد هذا العدد من الغيغابايت شهرياً (فارغ = إيقاف)</string>
@@ -94,4 +91,14 @@
     <string name="qanat_battery_hint">اعرف كم تستهلك قناة من البطارية. إذا كان هاتفك يغلق قناة في الخلفية، اجعل استخدام البطارية «غير مقيّد» من هناك.</string>
     <string name="qanat_open_settings">فتح الإعدادات</string>
     <string name="qanat_fallback_switched">لم يستجب %1$s، تم التبديل إلى %2$s</string>
+    <string name="themes_qanat">قناة</string>
+    <string name="qanat_connect">اتصال</string>
+    <string name="qanat_disconnect">قطع الاتصال</string>
+    <string name="qanat_status">الحالة</string>
+    <string name="qanat_status_connected">متصل</string>
+    <string name="qanat_disconnecting">جارٍ قطع الاتصال…</string>
+    <string name="qanat_no_connection">أضف اتصالًا من القائمة أدناه</string>
+    <string name="qanat_left">متبقٍ %1$s</string>
+    <string name="qanat_protection">الحماية</string>
+    <string name="cancel">إلغاء</string>
 </resources>

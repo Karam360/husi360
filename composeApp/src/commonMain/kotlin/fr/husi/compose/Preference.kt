@@ -18,13 +18,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -48,7 +47,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
-import fr.husi.compose.theme.LocalAppDarkMode
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
 import fr.husi.resources.action_copy
@@ -63,6 +61,7 @@ import fr.husi.resources.password
 import fr.husi.resources.wifi
 import kotlinx.coroutines.launch
 import me.zhanghai.compose.preference.PreferenceCategory
+import me.zhanghai.compose.preference.preferenceTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -78,10 +77,7 @@ object PreferenceType {
 }
 
 /**
- * A header naming the group that follows it.
- *
- * The title is indented so that it sits just inside the group's left edge rather than lining up
- * with the rows' text, which is where a native Android preference category puts it.
+ * A header naming the group that follows it, in line with the rows' own edge.
  */
 @Composable
 fun PreferenceCategory(
@@ -89,11 +85,7 @@ fun PreferenceCategory(
     text: @Composable () -> Unit,
 ) {
     PreferenceCategory(
-        title = {
-            Box(Modifier.padding(start = PreferenceGroupDefaults.CategoryTitleIndent)) {
-                text()
-            }
-        },
+        title = text,
         modifier = modifier,
     )
 }
@@ -316,17 +308,20 @@ fun <T> OrderedMultiselectPreference(
 @Composable
 fun ProvidePreferenceLocals(content: @Composable () -> Unit) {
     Box(modifier = Modifier.background(PreferenceGroupDefaults.screenContainerColor)) {
-        BaseProvidePreferenceLocals(content = content)
+        BaseProvidePreferenceLocals(
+            theme = preferenceTheme(
+                categoryColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                categoryTextStyle = MaterialTheme.typography.labelLarge,
+                padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                titleTextStyle = MaterialTheme.typography.titleMedium,
+            ),
+            content = content,
+        )
     }
 }
 
 /**
- * A group of preference rows.
- *
- * The group only clips; it paints nothing, so the gaps between rows show the screen behind them.
- * Clipping is also what gives the first and last row their large outer corners: the intersection
- * of a row's small corner with the group's large one is the large corner. That keeps rows free of
- * any position bookkeeping, which matters because group content is written with conditionals.
+ * A group of preference rows, as wide as the page.
  */
 fun LazyListScope.preferenceGroup(
     key: Any? = null,
@@ -337,8 +332,7 @@ fun LazyListScope.preferenceGroup(
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(PreferenceGroupDefaults.groupShape),
+                .padding(vertical = 4.dp),
             verticalArrangement = PreferenceGroupDefaults.itemArrangement,
             content = content,
         )
@@ -375,54 +369,24 @@ object IconMaskColors {
     val IconLavender = Color(0xFFEADDFF)
 }
 
-@Composable
-private fun IconMask(
-    color: Color,
-    shape: Shape = CircleShape,
-    content: @Composable () -> Unit,
-) {
-    val darkTheme = LocalAppDarkMode.current
-    val containerColor = if (darkTheme) color.copy(alpha = 0.33f) else color.blend(Color.White, 0.5f)
-    val contentColor = if (darkTheme) color else color.blend(Color.Black, 0.45f)
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .size(42.dp)
-            .background(color = containerColor, shape = shape),
-        contentAlignment = Alignment.Center,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
-        }
-    }
-}
-
-private fun Color.blend(other: Color, fraction: Float): Color {
-    val inverse = 1f - fraction
-    return Color(
-        red = red * inverse + other.red * fraction,
-        green = green * inverse + other.green * fraction,
-        blue = blue * inverse + other.blue * fraction,
-        alpha = alpha,
-    )
-}
-
+/**
+ * Icon of a preference row, in the quiet colour of the row's summary.
+ *
+ * [color] and [shape] describe husi's coloured masks. Qanat draws no masks, but keeps the
+ * parameters so that the many call sites stay the same as husi's.
+ */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun MaskedIcon(
     resource: DrawableResource,
     color: Color = IconMaskColors.IconCyan,
     shape: Shape = CircleShape,
 ) {
-    IconMask(
-        color = color,
-        shape = shape,
-    ) {
-        Icon(
-            imageVector = vectorResource(resource),
-            contentDescription = null,
-            modifier = Modifier.size(22.dp),
-        )
-    }
+    Icon(
+        imageVector = vectorResource(resource),
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+    )
 }
 
 object IconMaskShapes {

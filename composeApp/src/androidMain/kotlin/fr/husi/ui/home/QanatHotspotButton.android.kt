@@ -1,22 +1,28 @@
 package fr.husi.ui.home
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import fr.husi.bg.hotspot.HotspotPhase
 import fr.husi.bg.hotspot.HotspotSharing
 import fr.husi.bg.hotspot.message
 import fr.husi.bg.hotspot.rememberHotspotControl
+import fr.husi.compose.theme.raisedSurface
 import fr.husi.resources.Res
 import fr.husi.resources.hotspot_start
 import fr.husi.resources.hotspot_starting
@@ -36,26 +42,51 @@ actual fun QanatHotspotButton(onOpenHotspotPage: () -> Unit) {
         HotspotPhase.On -> Res.string.hotspot_stop
         HotspotPhase.Stopping -> Res.string.hotspot_stopping
     }
-    val content = @Composable {
+    val interactionSource = remember { MutableInteractionSource() }
+    val contentColor = if (control.isSharing) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .raisedSurface(
+                fill = if (control.isSharing) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow
+                },
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = control.isKnown && control.status.phase != HotspotPhase.Stopping,
+                onClick = {
+                    when {
+                        control.isSharing -> control.setSharing(false)
+                        control.canStart -> control.setSharing(true)
+                        else -> onOpenHotspotPage()
+                    }
+                },
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(
             imageVector = vectorResource(Res.drawable.wifi),
             contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize),
+            tint = contentColor,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(label))
-    }
-    if (control.isSharing) {
-        FilledTonalButton(
-            onClick = { control.setSharing(false) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { content() }
-    } else {
-        OutlinedButton(
-            onClick = { if (control.canStart) control.setSharing(true) else onOpenHotspotPage() },
-            enabled = control.isKnown && control.status.phase != HotspotPhase.Stopping,
-            modifier = Modifier.fillMaxWidth(),
-        ) { content() }
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+        )
     }
     val problem = control.status.problem ?: return
     Text(

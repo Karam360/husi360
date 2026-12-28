@@ -1,34 +1,46 @@
 package fr.husi.ui.settings
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import fr.husi.Key
 import fr.husi.compose.BoxedVerticalScrollbar
+import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
-import fr.husi.compose.Preference
+import fr.husi.compose.Preference as PlainPreference
 import fr.husi.compose.PreferenceCategory
 import fr.husi.compose.fadingEdge
+import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
-import fr.husi.compose.SagerFabClearance
+import fr.husi.compose.safeDrawingInsets
+import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.theme.HusiScrollbarDefaults
 import fr.husi.compose.withNavigation
 import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
 import fr.husi.resources.app_update_settings
+import fr.husi.resources.arrow_back
+import fr.husi.resources.back
 import fr.husi.resources.backup
 import fr.husi.resources.bug_report
 import fr.husi.resources.cag_dns
@@ -42,6 +54,7 @@ import fr.husi.resources.general_settings
 import fr.husi.resources.hotspot_sharing
 import fr.husi.resources.inbound_settings
 import fr.husi.resources.info
+import fr.husi.resources.keyboard_arrow_right
 import fr.husi.resources.menu_about
 import fr.husi.resources.more
 import fr.husi.resources.nat
@@ -50,6 +63,7 @@ import fr.husi.resources.ntp_category
 import fr.husi.resources.phonelink_ring
 import fr.husi.resources.plugin
 import fr.husi.resources.protocol_settings
+import fr.husi.resources.qanat_protection
 import fr.husi.resources.remote_control
 import fr.husi.resources.route_options
 import fr.husi.resources.router
@@ -61,12 +75,15 @@ import fr.husi.resources.tools_network
 import fr.husi.resources.update
 import fr.husi.resources.wifi
 import fr.husi.ui.NavRoutes
+import fr.husi.ui.home.QanatSystemShortcuts
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.vectorResource
 
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    onBackPress: () -> Unit,
     openSettingsPage: (NavRoutes.SettingsPage.Kind) -> Unit,
     openTool: (NavRoutes.ToolsPage) -> Unit,
     openPlugin: () -> Unit,
@@ -76,12 +93,38 @@ fun SettingsScreen(
     val listState = rememberLazyListState()
     val debugFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.ADVANCED_DEBUG)
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val hazeState = rememberHazeState()
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            CapsuleTopBar(
+                hazeState = hazeState,
+                title = { Text(stringResource(Res.string.settings)) },
+                navigationIcon = {
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.arrow_back),
+                        contentDescription = stringResource(Res.string.back),
+                        onClick = onBackPress,
+                    )
+                },
+                windowInsets = safeDrawingInsets().only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
+        },
     ) { innerPadding ->
         ProvidePreferenceLocals {
-            val contentPadding = innerPadding.withNavigation() + PaddingValues(bottom = SagerFabClearance)
-            Row(modifier = Modifier.fillMaxSize()) {
+            val contentPadding = innerPadding.withNavigation()
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState),
+            ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -187,6 +230,15 @@ fun SettingsScreen(
                         }
                     }
 
+                    if (PlatformInfo.isAndroid) {
+                        item {
+                            PreferenceCategory(text = { Text(stringResource(Res.string.qanat_protection)) })
+                        }
+                        preferenceGroup {
+                            QanatSystemShortcuts()
+                        }
+                    }
+
                     item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
                     preferenceGroup {
                         if (PlatformInfo.isAndroid) {
@@ -276,4 +328,28 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/** A row that opens a page of its own, marked with an arrow at its end. */
+@Composable
+private fun Preference(
+    title: @Composable () -> Unit,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit,
+) {
+    PlainPreference(
+        title = title,
+        icon = icon,
+        widgetContainer = {
+            Icon(
+                imageVector = vectorResource(Res.drawable.keyboard_arrow_right),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        onClick = onClick,
+    )
 }

@@ -1,7 +1,7 @@
 {
   "uniqueId": "dev.shizzi:shizzi",
   "name": "Shizzi",
-  "description": "Hotspot sharing: control of Android's tethering through Shizuku",
+  "description": "Hotspot sharing: control of Android's tethering through Shizuku. Also the look of the app",
   "website": "https://github.com/carlelieser/shizzi",
   "developers": [
     {

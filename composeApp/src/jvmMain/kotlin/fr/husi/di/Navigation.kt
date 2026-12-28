@@ -21,6 +21,7 @@ import fr.husi.ui.RouteScreen
 import fr.husi.ui.RouteSettingsScreen
 import fr.husi.ui.configuration.ConfigurationScreen
 import fr.husi.ui.dashboard.DashboardScreen
+import fr.husi.ui.home.QanatHome
 import fr.husi.ui.jsoneditor.ConfigEditScreen
 import fr.husi.ui.profile.ProfileEditorResult
 import fr.husi.ui.profile.ProfileEditorScreen
@@ -55,17 +56,21 @@ internal val commonNavigationModule = module {
         navigation<NavRoutes.Configuration> { _ ->
             val viewModel = get<MainViewModel>()
             val navigator = LocalNavigator.current
-            ConfigurationScreen(
-                mainViewModel = viewModel,
-                onOpenGroups = { navigator.navigateTo(NavRoutes.Groups) },
-                onOpenGroupSettings = { groupId ->
-                    navigator.navigateTo(NavRoutes.GroupSettings(groupId = groupId))
-                },
+            QanatHome(
+                onOpenSettings = { navigator.navigateToTopLevelRoute(NavRoutes.Settings) },
                 onOpenHotspotPage = {
                     navigator.navigateTo(NavRoutes.SettingsPage(NavRoutes.SettingsPage.Kind.Hotspot))
                 },
-                onOpenProfileEditor = navigator::navigateTo,
-            )
+            ) {
+                ConfigurationScreen(
+                    mainViewModel = viewModel,
+                    onOpenGroups = { navigator.navigateTo(NavRoutes.Groups) },
+                    onOpenGroupSettings = { groupId ->
+                        navigator.navigateTo(NavRoutes.GroupSettings(groupId = groupId))
+                    },
+                    onOpenProfileEditor = navigator::navigateTo,
+                )
+            }
         }
 
         navigation<NavRoutes.Groups> { _ ->
@@ -95,6 +100,7 @@ internal val commonNavigationModule = module {
         navigation<NavRoutes.Settings> { _ ->
             val navigator = LocalNavigator.current
             SettingsScreen(
+                onBackPress = { navigator.popBackStack() },
                 openSettingsPage = { kind ->
                     navigator.navigateTo(NavRoutes.SettingsPage(kind))
                 },

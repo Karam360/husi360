@@ -5,13 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,35 +15,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import fr.husi.compose.MaskedIcon
+import fr.husi.compose.Preference
 import fr.husi.resources.Res
+import fr.husi.resources.battery_charging_full
 import fr.husi.resources.cancel
 import fr.husi.resources.qanat_battery
 import fr.husi.resources.qanat_battery_hint
 import fr.husi.resources.qanat_kill_switch
 import fr.husi.resources.qanat_kill_switch_hint
 import fr.husi.resources.qanat_open_settings
+import fr.husi.resources.security
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 actual fun QanatSystemShortcuts() {
     val context = LocalContext.current
     var hint by remember { mutableStateOf<ShortcutHint?>(null) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedButton(
-            onClick = { hint = ShortcutHint.KillSwitch },
-            modifier = Modifier.weight(1f),
-        ) { Text(stringResource(Res.string.qanat_kill_switch)) }
-        OutlinedButton(
-            onClick = { hint = ShortcutHint.Battery },
-            modifier = Modifier.weight(1f),
-        ) { Text(stringResource(Res.string.qanat_battery)) }
-    }
+    Preference(
+        title = { Text(stringResource(Res.string.qanat_kill_switch)) },
+        icon = { MaskedIcon(Res.drawable.security) },
+        onClick = { hint = ShortcutHint.KillSwitch },
+    )
+    Preference(
+        title = { Text(stringResource(Res.string.qanat_battery)) },
+        icon = { MaskedIcon(Res.drawable.battery_charging_full) },
+        onClick = { hint = ShortcutHint.Battery },
+    )
 
     val shown = hint ?: return
     AlertDialog(

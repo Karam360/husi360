@@ -69,6 +69,7 @@ import fr.husi.compose.material3.Text
 import fr.husi.compose.rememberFocusRestoreState
 import fr.husi.compose.setPlainText
 import fr.husi.compose.theme.HusiScrollbarDefaults
+import fr.husi.compose.theme.LocalAccentColors
 import fr.husi.database.ProxyEntity
 import fr.husi.database.displayType
 import fr.husi.fmt.ValidateResult
@@ -309,7 +310,7 @@ internal fun GroupHolderScreen(
         ) { index, item ->
             DraggableSwipeableItem(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
                     .animateDraggableSwipeableItem(),
                 colors = DraggableSwipeableItemColors.createRemembered(
                     containerBackgroundColor = Color.Transparent,
@@ -453,12 +454,13 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
     OutlinedCard(
         onClick = select,
         modifier = modifier,
-        elevation = CardDefaults.elevatedCardElevation(),
-        border = if (profile.isSelected) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        } else {
-            CardDefaults.outlinedCardBorder()
-        },
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        border = BorderStroke(
+            width = 2.dp,
+            color = if (profile.isSelected) LocalAccentColors.current.accent else Color.Transparent,
+        ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
