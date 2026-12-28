@@ -34,7 +34,7 @@ jobs:
       - name: Get the apps
         run: |
           sudo apt-get install -y microsocks imagemagick >/dev/null
-          [ -n "$RUN" ] || RUN=$(cat .e2e/again/run)
+          [ -n "$RUN" ] || RUN=$(head -1 .e2e/again/run)
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n qanat-e2e -D apk
           gh release download -R RikkaApps/Shizuku -p '*release.apk' -D shizuku
           mv shizuku/*.apk shizuku.apk

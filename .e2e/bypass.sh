@@ -213,12 +213,16 @@ try() { # name
   echo "--- $1"; adb shell log -t QanatMark "$1"; date -u +%T; rules
   adb install -g shizuku.apk >/dev/null; for t in 3 6 10 20; do sleep 4; echo "after ~$t s, app $(uid $shizuku): $(rules)"; done
   adb shell dumpsys activity processes | grep -E "Proc.*qanat|procstate.*qanat" | head -4
-  adb logcat -d | sed -n "/QanatMark: $1/,\$p" | grep -iE "QanatMark|vpn|qanat|PACKAGE_ADDED|tun0" | cut -c1-230 | head -45
+  echo "MEASURED: $1: chrome goes $(way $a), the installed app $(way "$(uid $shizuku)")"
+  adb logcat -d | sed -n "/QanatMark: $1/,\$p" | grep -E "QanatMark|VpnService|FATAL|Vpn  |AppChange|AndroidRuntime: (Process|android.app)" | cut -c1-200 | head -25
 }
 setup() { adb shell am start -n $app/fr.husi.ui.MainActivity >/dev/null; sleep 5; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect; }
-setup; try "window open"
-setup; adb shell input keyevent HOME; sleep 8; try "window hidden"
-setup; try "window open again"
+main() { adb shell "ps -A -o PID,NAME | grep '$app\$'" | awk '{print $1}'; }
+closed() { adb shell input keyevent HOME; sleep 2; adb shell kill -9 $(main); sleep 3; echo "main process now: $(main)"; }
+setup; closed; try "window closed"
+setup; closed; step reload; sleep 25; echo "after the known crash: chrome goes $(way $a)"
+setup; try "after a crash, window open"
+setup; adb shell input keyevent HOME; sleep 8; try "after a crash, window hidden"
 else
 crashes() { adb logcat -d | grep -A1 "FATAL EXCEPTION" | grep -c "Process: $app"; }
 report() { sleep 14; echo "MEASURED: $1: chrome goes $(way $a), Qanat crashed $(crashes) times so far"; }
