@@ -59,14 +59,4 @@ class TetheringStateTest {
             assertEquals(value, TetheringType.ofInterface(key), key)
         }
     }
-
-    @Test
-    fun `IPv6 is only offered when asked for`() {
-        val both = HotspotNetwork.of(ipv6 = true)
-        val inet4Only = HotspotNetwork.of(ipv6 = false)
-
-        assertTrue(both.addresses.any { ':' in it } && both.dnsServers.any { ':' in it })
-        assertTrue(inet4Only.addresses.none { ':' in it } && inet4Only.dnsServers.none { ':' in it })
-        assertTrue(inet4Only.addresses.isNotEmpty() && inet4Only.dnsServers.isNotEmpty())
-    }
 }

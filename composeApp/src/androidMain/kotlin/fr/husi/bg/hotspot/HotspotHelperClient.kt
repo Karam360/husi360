@@ -81,14 +81,10 @@ internal class HotspotHelperClient(private val onHelperGone: () -> Unit) {
     }
 
     /** Makes the network to share. It exists for as long as [owner]'s process does. */
-    suspend fun open(owner: Binder, network: HotspotNetwork): OpenedNetwork = call(
+    suspend fun open(owner: Binder): OpenedNetwork = call(
         code = HotspotProtocol.OPEN,
         failure = HotspotProblem.Unknown,
-        writeArguments = {
-            writeStrongBinder(owner)
-            writeStringList(network.addresses)
-            writeStringList(network.dnsServers)
-        },
+        writeArguments = { writeStrongBinder(owner) },
         readResult = {
             OpenedNetwork(
                 tunName = checkNotNull(readString()),

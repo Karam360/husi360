@@ -83,13 +83,13 @@ internal class TestNetworks(context: Context) {
         "this phone has no test network service"
     }
 
-    fun createTun(addresses: List<LinkAddress>): TestTun = unwrapReflection {
+    fun createTun(address: LinkAddress): TestTun = unwrapReflection {
         val type = manager.javaClass
         val tun = try {
-            type.getMethod("createTunInterface", Collection::class.java).invoke(manager, addresses)
+            type.getMethod("createTunInterface", Collection::class.java).invoke(manager, listOf(address))
         } catch (_: NoSuchMethodException) {
             type.getMethod("createTunInterface", Array<LinkAddress>::class.java)
-                .invoke(manager, addresses.toTypedArray())
+                .invoke(manager, arrayOf(address))
         }
         checkNotNull(tun) { "Android created no TUN device" }
         TestTun(
@@ -99,10 +99,10 @@ internal class TestNetworks(context: Context) {
     }
 
     /** Registers the TUN device as a network that lives until [owner] dies. */
-    fun register(tunName: String, dnsServers: List<InetAddress>, owner: IBinder): Unit = unwrapReflection {
+    fun register(tunName: String, dnsServer: InetAddress, owner: IBinder): Unit = unwrapReflection {
         val properties = LinkProperties().apply { interfaceName = tunName }
-        val addDnsServer = LinkProperties::class.java.getMethod("addDnsServer", InetAddress::class.java)
-        dnsServers.forEach { addDnsServer.invoke(properties, it) }
+        val _ = LinkProperties::class.java.getMethod("addDnsServer", InetAddress::class.java)
+            .invoke(properties, dnsServer)
         val _ = manager.javaClass
             .getMethod(
                 "setupTestNetwork",

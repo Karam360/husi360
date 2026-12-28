@@ -37,6 +37,7 @@ phone's own connection, until the hotspot goes off.
 
 ## Limits
 
+- Devices get IPv4 only, see `HotspotNetwork`.
 - Sharing turns off all tethering when it ends, because whatever stayed on would bypass Qanat.
 - USB, Bluetooth and Ethernet tethering go through Qanat when they are turned on in Android's
   settings while sharing is on. Those already on when sharing starts are turned off.

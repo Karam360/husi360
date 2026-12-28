@@ -8,8 +8,6 @@ import android.os.RemoteException
 import androidx.annotation.RequiresApi
 import fr.husi.bg.ServiceRegistry
 import fr.husi.bg.ServiceState
-import fr.husi.database.DataStore
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.Logs
 import fr.husi.ktx.readableMessage
 import fr.husi.repository.resolveAndroidRepository
@@ -155,7 +153,6 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
 
     private val attachFailure = CompletableDeferred<HotspotException>()
 
-    private lateinit var network: HotspotNetwork
     private var isHelperConnected = false
 
     @Volatile
@@ -168,7 +165,6 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
      */
     suspend fun share(leftover: HotspotSession?): Unit = coroutineScope {
         val tethering = monitor.states.stateIn(this)
-        network = HotspotNetwork.of(ipv6 = DataStore.networkStrategy.get() != SingBoxOptions.STRATEGY_IPV4_ONLY)
 
         helper.connect()
         isHelperConnected = true
@@ -176,7 +172,7 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
             helper.close(tethering.value.tetheredTypes)
             leftover.release()
         }
-        val opened = helper.open(owner, network)
+        val opened = helper.open(owner)
         tun = opened.tun
         val sharedNetwork = awaitNetwork(opened.tunName)
         // Before any device can connect, so that none is ever routed into a dead end.
@@ -185,7 +181,14 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         startHotspot(tethering)
         val routes = tethering.map { it.routeVia(sharedNetwork) }.distinctUntilChanged()
         withTimeoutOrNull(ROUTE_TIMEOUT) { routes.first { it == HotspotRoute.ThroughQanat } }
-            ?: throw HotspotException(HotspotProblem.NotRouted, tethering.value.toString())
+            ?: throw tethering.value.let { state ->
+                // Some phones say that the hotspot started and then fail to bring it up.
+                val isHotspotOff = state.tetheredTypes.isEmpty()
+                HotspotException(
+                    if (isHotspotOff) HotspotProblem.HotspotNotStarted else HotspotProblem.NotRouted,
+                    "$state",
+                )
+            }
 
         status.value = HotspotStatus(HotspotPhase.On)
         launch {
@@ -237,7 +240,12 @@ private class HotspotSession(private val status: MutableStateFlow<HotspotStatus>
         val tun = tun ?: return
         try {
             checkNotNull(repository.boxService) { "no core in this process" }
-                .attachHotspot(tun.fd, HotspotNetwork.MTU, network.addresses, network.dnsServers)
+                .attachHotspot(
+                    tun.fd,
+                    HotspotNetwork.MTU,
+                    listOf("${HotspotNetwork.ADDRESS}/${HotspotNetwork.PREFIX_LENGTH}"),
+                    listOf(HotspotNetwork.DNS_SERVER),
+                )
         } catch (e: Exception) {
             Logs.e("attach the hotspot to the core", e)
             attachFailure.complete(HotspotException(HotspotProblem.Unknown, e.readableMessage))
