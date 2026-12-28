@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import fr.husi.bg.ServiceRegistry
 import fr.husi.database.DataStore
 import fr.husi.database.GroupManager
 import fr.husi.database.ProfileManager
@@ -31,14 +32,19 @@ class HotspotE2eReceiver : BroadcastReceiver() {
                     "disconnect" -> resolveAndroidRepository().stopService()
                     "share" -> {
                         follow()
-                        HotspotSharing.start()
+                        HotspotSharing.start(method(intent))
                     }
-                    "unshare" -> HotspotSharing.stop()
+                    "unshare" -> HotspotSharing.stop(method(intent))
+                    "killswitch" -> DataStore.killSwitch.set(intent.getStringExtra("value") == "on")
+                    // What a crashed plugin does.
+                    "fail" -> checkNotNull(ServiceRegistry.baseService).stopRunner(false, "the test broke it")
                 }
             }.onFailure { Log.e(TAG, "step $step failed", it) }
             pending.finish()
         }
     }
+
+    private fun method(intent: Intent) = SharingMethod.valueOf(intent.getStringExtra("method") ?: "Hotspot")
 
     private suspend fun connect(intent: Intent) {
         val group = SagerDatabase.groupDao.ungroupedId() ?: GroupManager.createGroup(ProxyGroup(ungrouped = true)).id
@@ -52,6 +58,7 @@ class HotspotE2eReceiver : BroadcastReceiver() {
         )
         DataStore.selectedProxy.set(profile.id)
         // Only Shizuku's app uses the VPN: the setting that breaks Shizzi with other VPN apps.
+        DataStore.bypassLan.set(false)
         DataStore.proxyApps.set(true)
         DataStore.bypassMode.set(false)
         DataStore.packages.set(setOf("moe.shizuku.privileged.api"))

@@ -16,12 +16,12 @@ concurrency:
 jobs:
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         api: [33, 34, 35, 36]
-        n: [1, 2]
+        n: [run, more]
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -39,7 +39,7 @@ jobs:
           mv shizuku/*.apk shizuku.apk
           ls -l apk shizuku.apk
       - run: .e2e/boot.sh ${{ matrix.api }}
-      - run: .e2e/run.sh
+      - run: .e2e/${{ matrix.n }}.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:

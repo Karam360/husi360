@@ -59,19 +59,25 @@ jobs:
           ALIAS_NAME: test
           ALIAS_PASS: hotspot-test
         run: |
+          [ -f hotspot-test.keystore ] && echo "KEY: the one from before" || echo "KEY: NEW, does not update the first test app"
           [ -f hotspot-test.keystore ] || keytool -genkeypair -keystore hotspot-test.keystore -alias test \
             -storepass hotspot-test -keypass hotspot-test -keyalg RSA -keysize 2048 -validity 3650 \
             -dname "CN=Qanat hotspot test"
           cp hotspot-test.keystore release.keystore
           # A second app beside the real one, which its update check never replaces.
           sed -i -e 's/^PACKAGE_NAME=.*/PACKAGE_NAME=io.github.karam360.qanat.hotspottest/' \
-            -e 's/^VERSION_CODE=.*/VERSION_CODE=9999/' husi.properties
+            -e 's/^VERSION_CODE=.*/VERSION_CODE=10000/' husi.properties
           sed -i -E 's|(<string name="app_name">)[^<]*|\1Qanat test|' \
+            composeApp/src/androidMain/res/values/strings.xml composeApp/src/androidMain/res/values-ar/strings.xml
+          sed -i -E -e 's|(<string name="tile_title">)[^<]*|\1Qanat test|' \
+            -e 's|(<string name="hotspot_tile_title">)[^<]*|\1Qanat test hotspot|' \
             composeApp/src/androidMain/res/values/strings.xml composeApp/src/androidMain/res/values-ar/strings.xml
           make aboutlibraries_go aboutlibraries_android
           if [ "${{ matrix.for }}" = emulator ]; then
             # The emulator gets a button for a script to press; the phone's app has none.
             cp .e2e/HotspotE2eReceiver.kt composeApp/src/androidMain/kotlin/fr/husi/bg/hotspot/
+            # It has no USB port to plug a computer into.
+            sed -i 's/?.isUsbConnected ?: false/.let { true }/' composeApp/src/androidMain/kotlin/fr/husi/bg/hotspot/UsbCable.kt
             sed -i 's|</application>|<receiver android:name=".bg.hotspot.HotspotE2eReceiver" android:exported="true" android:process=":bg" /></application>|' \
               androidApp/src/main/AndroidManifest.xml
           fi
