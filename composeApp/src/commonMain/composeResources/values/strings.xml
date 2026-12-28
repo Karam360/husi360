@@ -362,7 +362,7 @@
     <string name="usage_last_30_days">Last 30 days</string>
     <string name="usage_alert_limit">Alert me after this many GB a month (empty = off)</string>
     <string name="qanat_kill_switch">Kill switch</string>
-    <string name="qanat_kill_switch_hint">Android has its own switch, which also covers Qanat being force-stopped and the phone restarting. Open VPN settings, tap the gear next to Qanat, and turn on \"Always-on VPN\" and \"Block connections without VPN\". It also keeps the apps you left out of Qanat offline.</string>
+    <string name="qanat_kill_switch_hint">Android has its own switch, which also covers Qanat being force-stopped and the phone restarting. Open VPN settings, tap the gear next to Qanat, and turn on “Always-on VPN” and “Block connections without VPN”. It also keeps the apps you left out of Qanat offline.</string>
     <string name="qanat_kill_switch_drop">Block the internet if Qanat drops</string>
     <string name="qanat_kill_switch_drop_sum">If the connection breaks, the apps that use Qanat stay offline until you reconnect or unblock them.</string>
     <string name="qanat_blocked">Internet blocked</string>
