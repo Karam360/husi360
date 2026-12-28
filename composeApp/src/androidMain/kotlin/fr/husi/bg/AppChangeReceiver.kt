@@ -47,8 +47,8 @@ class AppChangeReceiver : BroadcastReceiver() {
         val isAlreadyListed = packageName in DataStore.packages.get()
         if (isChinaApp != DataStore.bypassMode.get() || isAlreadyListed) return
         DataStore.packages.update { it + packageName }
-        // A running VPN keeps the apps that it started with.
-        if (DataStore.serviceState.connected) resolveRepository().reloadService()
+        // A running VPN keeps the apps that it started with. Nobody hears this while it is off.
+        resolveRepository().reloadService()
     }
 
 }
