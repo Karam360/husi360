@@ -16,7 +16,6 @@ import fr.husi.ktx.Logs
 import fr.husi.lib.R
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
-import fr.husi.resources.app_name
 import fr.husi.resources.qanat_blocked
 import fr.husi.resources.qanat_connecting
 import fr.husi.resources.tile_off
@@ -76,7 +75,7 @@ class TileService : BaseTileService() {
 
     private suspend fun updateTile(serviceState: ServiceState, profileName: String?) {
         val tile = qsTile ?: return
-        val name = resolveRepository().getString(Res.string.app_name)
+        val name = getString(R.string.tile_title)
         val detail = when (serviceState) {
             ServiceState.Connecting -> resolveRepository().getString(Res.string.qanat_connecting)
             ServiceState.Connected -> profileName ?: resolveRepository().getString(Res.string.tile_on)
