@@ -451,7 +451,7 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
             stringResource(
                 Res.string.available,
                 entity.ping,
-            ) to colorForUrlTestDelay(entity.ping)
+            ).isolateLeftToRight() to colorForUrlTestDelay(entity.ping)
         }
 
         ProxyEntity.STATUS_UNAVAILABLE -> {
