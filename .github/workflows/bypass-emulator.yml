@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34]
+        api: [33, 34, 36]
         part: ${{ fromJSON(inputs.parts || '[4]') }}
     env:
       GH_TOKEN: ${{ github.token }}

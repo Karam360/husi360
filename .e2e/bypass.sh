@@ -237,6 +237,10 @@ adb shell input keyevent HOME; sleep 8
 step reload; report "reconnect, window in the background"
 front; connect; report "connected again"
 swiped; step reload; report "reconnect, window closed"
+pause=0 step reload; pause=0 step reload; sleep 1; step reload; report "three reconnects in a row, window closed"
+front; step disconnect; sleep 3; swiped; pause=6 step connect; report "connected without a window"
+step reload; report "reconnect after that"
+step disconnect; sleep 3; echo "MEASURED: turned off: chrome goes $(way $a)"
 sleep 20; echo "crashes in the end: $(crashes)"
 say "installing a listed app"
 front; adb uninstall $shizuku >/dev/null; step apps --es mode only --es apps $chrome,$shizuku; connect
