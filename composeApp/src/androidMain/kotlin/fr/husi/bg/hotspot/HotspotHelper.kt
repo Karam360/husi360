@@ -174,11 +174,11 @@ internal class HotspotHelper(context: Context) : Binder() {
         val types = runningTypes.toMutableSet()
         if (startedHotspot) types.add(TetheringType.WIFI)
         val failures = types.mapNotNull { type -> runCatching { tethering.stop(type) }.exceptionOrNull() }
+        failures.firstOrNull()?.let { throw it }
         startedHotspot = false
         if (types.isNotEmpty()) Thread.sleep(STOP_SETTLE_MILLIS)
         if (tethering.canUseTestNetworks()) tethering.setPreferTestNetworks(false)
         closeNetwork()
-        failures.firstOrNull()?.let { throw it }
     }
 
     private fun closeNetwork() {

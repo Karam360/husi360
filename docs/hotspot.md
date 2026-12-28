@@ -25,7 +25,9 @@ Because the traffic enters the core directly, the VPN's per-app settings don't a
 rules do, except rules that match an app.
 
 The network belongs to the `:bg` process, not to the helper. If Shizuku stops, devices keep going
-through Qanat, but Qanat cannot turn the hotspot off until Shizuku is back.
+through Qanat, but Qanat cannot turn the hotspot off until Shizuku is back. When sharing ends in the
+meantime, the network stays without the core behind it, so devices are offline rather than on the
+phone's own connection, until the hotspot goes off.
 
 ## Requirements
 
