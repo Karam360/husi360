@@ -13,10 +13,14 @@ import fr.husi.database.DataStore
 import fr.husi.database.ProfileManager
 import fr.husi.database.QanatUsage
 import fr.husi.database.UsageBytes
+import fr.husi.ktx.formatBytes
+import fr.husi.ktx.isolateLeftToRight
 import fr.husi.proto.daemon.Status
 import fr.husi.resources.Res
 import fr.husi.resources.qanat_plan_days_left
 import fr.husi.resources.qanat_plan_expired
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -27,8 +31,6 @@ import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.GlobalContext
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 /** The numbers that the home page and its usage sheet show. */
 @Immutable
@@ -46,6 +48,8 @@ internal data class HomeUsage(
     /** Plan data from the subscription server, or null when it sends none. */
     val plan: QanatPlan?,
 )
+
+internal fun Long.bytesText(): String = formatBytes().isolateLeftToRight()
 
 @Composable
 internal fun rememberHomeUsage(isConnected: Boolean): HomeUsage {

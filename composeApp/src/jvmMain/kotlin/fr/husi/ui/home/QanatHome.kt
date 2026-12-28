@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ColorScheme
@@ -30,8 +33,12 @@ import fr.husi.compose.WideLayoutMinWidth
 import fr.husi.compose.safeDrawingInsets
 import kotlinx.coroutines.launch
 
-/** Shows the drag handle, the search bar and about two connections. */
-private val SheetPeekHeight = 232.dp
+/** Shows the drag handle, the search bar, one connection and the edge of the next. */
+private val SheetPeekHeight = 196.dp
+
+/** Short screens keep the space for the page and show the start of the first connection. */
+private val ShortScreenHeight = 700.dp
+private val ShortSheetPeekHeight = 140.dp
 
 private val SheetCornerRadius = 28.dp
 private val SheetElevation = 8.dp
@@ -80,7 +87,8 @@ fun QanatHome(
         } else {
             HomeWithSheet(
                 height = height,
-                peekHeight = SheetPeekHeight + navigationBarHeight,
+                peekHeight = navigationBarHeight +
+                    if (height < ShortScreenHeight) ShortSheetPeekHeight else SheetPeekHeight,
                 onOpenSettings = onOpenSettings,
                 onOpenHotspotPage = onOpenHotspotPage,
                 connections = connections,
@@ -110,6 +118,7 @@ private fun HomeWithSheet(
         sheetShape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius),
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetShadowElevation = SheetElevation,
+        sheetDragHandle = { SheetHandle() },
         containerColor = MaterialTheme.colorScheme.background,
         sheetContent = {
             Box(Modifier.fillMaxSize()) {
@@ -124,6 +133,16 @@ private fun HomeWithSheet(
             bottomPadding = peekHeight,
         )
     }
+}
+
+@Composable
+private fun SheetHandle() {
+    Box(
+        Modifier
+            .padding(vertical = 12.dp)
+            .size(width = 32.dp, height = 4.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant, CircleShape),
+    )
 }
 
 /** Colours for content on the sheet: the sheet is its page, and cards stand out from the sheet. */

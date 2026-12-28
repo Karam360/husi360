@@ -276,7 +276,9 @@ fun CapsuleSearchTopBar(
         actions = actions,
     ) {
         CapsuleSearchPill(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = if (navigationIcon == null) BarEdgePadding else 0.dp),
             onClick = onSearchPillClick,
             onLongClick = onSearchPillLongPress,
         ) {

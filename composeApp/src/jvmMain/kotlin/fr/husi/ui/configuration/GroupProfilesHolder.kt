@@ -80,6 +80,7 @@ import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.blurAddress
 import fr.husi.ktx.formatBytes
+import fr.husi.ktx.isolateLeftToRight
 import fr.husi.ktx.readableMessage
 import fr.husi.ktx.readableUrlTestError
 import fr.husi.resources.Res
@@ -404,8 +405,8 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
     val trafficText = hasTraffic.takeIf { trafficStatistic }?.let {
         stringResource(
             Res.string.traffic,
-            entity.tx.formatBytes(),
-            entity.rx.formatBytes(),
+            entity.tx.formatBytes().isolateLeftToRight(),
+            entity.rx.formatBytes().isolateLeftToRight(),
         )
     }
 

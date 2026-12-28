@@ -37,7 +37,6 @@ import fr.husi.database.DailyUsage
 import fr.husi.database.QanatUsage
 import fr.husi.database.UsageBytes
 import fr.husi.ktx.DisplayTime
-import fr.husi.ktx.formatBytes
 import fr.husi.ktx.formatMemoryBytes
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
@@ -56,13 +55,13 @@ import fr.husi.resources.usage_session
 import fr.husi.resources.usage_this_month
 import fr.husi.resources.usage_title
 import fr.husi.resources.usage_total
+import kotlin.time.Instant
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.datetime.minusMonth
 import kotlinx.datetime.yearMonth
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Instant
 
 private const val CHART_DAYS = 30
 
@@ -165,11 +164,11 @@ private fun PlanSection(plan: QanatPlan) {
         text = if (remaining != null) {
             stringResource(
                 Res.string.subscription_traffic,
-                plan.used.formatBytes(),
-                remaining.formatBytes(),
+                plan.used.bytesText(),
+                remaining.bytesText(),
             )
         } else {
-            stringResource(Res.string.subscription_used, plan.used.formatBytes())
+            stringResource(Res.string.subscription_used, plan.used.bytesText())
         },
         style = MaterialTheme.typography.bodyMedium,
     )
@@ -251,9 +250,9 @@ private fun UsageRow(label: String, bytes: UsageBytes) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
-            Text(bytes.total.formatBytes(), style = MaterialTheme.typography.titleMedium)
+            Text(bytes.total.bytesText(), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = "↑ ${bytes.upload.formatBytes()}   ↓ ${bytes.download.formatBytes()}",
+                text = "↑ ${bytes.upload.bytesText()}   ↓ ${bytes.download.bytesText()}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

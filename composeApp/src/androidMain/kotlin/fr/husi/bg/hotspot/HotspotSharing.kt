@@ -95,6 +95,7 @@ object HotspotSharing {
 
     /** Stops one method. Without [method], or when it is the last one, sharing ends. */
     fun stop(method: SharingMethod? = null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         synchronized(lock) {
             if (job?.isActive != true) return
             if (method != null) {
