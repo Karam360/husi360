@@ -65,9 +65,13 @@ case "${1:-1}" in
   size 1080x2340 420; start; shot 19-home-largetext; tap Settings 3; shot 20-settings-largetext; back
   adb shell settings put system font_scale 1.0; size 2340x1080 420; start; shot 21-home-wide
   ;;
+3)
+  dark no; start
+  tap Group 4; shot 08-groups
+  ;;
 esac
 echo "=== crashes"
-adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|QanatLook" | cut -c1-300 | head -60
+adb logcat -d | grep -E "FATAL EXCEPTION|QanatLook|E Thread\[" | cut -c1-400 | head -80
 for picture in $out/*.png; do
   echo "PICTURE $(basename "$picture" .png)"
   convert "$picture" -resize "$([[ $picture == *frames* ]] && echo 1620x || echo 540x)" -quality 82 jpg:- | base64 -w 8000

@@ -1,0 +1,28 @@
+name: New look pictures again
+
+# On the throwaway branch only: takes pictures with an app that an earlier run built. Read-only token.
+on:
+  push:
+    branches: ['test/shizzi-look']
+    paths: ['.e2e/reuse/**']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  again:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: sed 's/=.*[^0-9 =].*//' .e2e/reuse/run.env >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v7
+        with:
+          name: qanat-look-emulator
+          path: apk
+          run-id: ${{ env.BUILD_RUN }}
+          github-token: ${{ github.token }}
+      - run: sudo apt-get install -y microsocks imagemagick ffmpeg >/dev/null
+      - run: .e2e/boot.sh 34
+      - run: .e2e/look.sh "$PART"

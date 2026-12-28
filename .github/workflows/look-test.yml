@@ -4,6 +4,7 @@ name: New look check
 on:
   push:
     branches: ['test/shizzi-look']
+    paths-ignore: ['.e2e/*.sh', '.e2e/*.py', '.e2e/reuse/**', '.github/workflows/look-again.yml']
 
 permissions:
   contents: read
