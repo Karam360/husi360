@@ -3,7 +3,7 @@ name: Bypass emulator check
 # On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
 on:
   push:
-    branches: ['test/bypass-check']
+    branches: ['test/bypass-check', 'test/bypass-fixed']
     paths: ['.e2e/again/**']
   workflow_call:
     inputs:

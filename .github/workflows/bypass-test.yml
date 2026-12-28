@@ -3,7 +3,7 @@ name: Bypass check
 # On the throwaway branch only. Publishes nothing: read-only token, no release step, no secrets.
 on:
   push:
-    branches: ['test/bypass-check']
+    branches: ['test/bypass-check', 'test/bypass-fixed']
     paths-ignore: ['.e2e/*.sh', '.e2e/*.py', '.github/workflows/bypass-emulator.yml']
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
