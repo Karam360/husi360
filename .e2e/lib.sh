@@ -85,5 +85,6 @@ for picture in $out/*.png; do
   convert "$picture" -resize 400x -quality 45 jpg:- | base64 -w 6000
 done
 echo; echo "$failures failures"
+kill $(jobs -p) 2>/dev/null
 [ "$failures" = 0 ]
 }

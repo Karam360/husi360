@@ -39,7 +39,7 @@ jobs:
           mv shizuku/*.apk shizuku.apk
           ls -l apk shizuku.apk
       - run: .e2e/boot.sh ${{ matrix.api }}
-      - run: .e2e/${{ matrix.n }}.sh
+      - run: timeout 1200 .e2e/${{ matrix.n }}.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:

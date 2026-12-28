@@ -2,7 +2,7 @@
 # The kill switch, sharing over USB, the tiles and the home page.
 . .e2e/lib.sh
 prepare
-python3 .e2e/leaks.py &
+python3 .e2e/leaks.py >/dev/null 2>&1 </dev/null &
 touch $out/leaks.txt
 adb root >/dev/null; sleep 3; adb wait-for-device
 adb push client.bin /data/local/tmp/client >/dev/null; adb shell chmod 755 /data/local/tmp/client
@@ -12,8 +12,8 @@ echo "app inside the VPN: $inside, app outside: $outside"
 page() { adb shell "su $1 /data/local/tmp/client 8.8.8.8 http://example.com/; echo status \$?" | tee $out/page.txt; grep -q "status 0" $out/page.txt; }
 served() { grep -c "example.com\|:80" $out/socks.log; }
 # An app that knocks at this machine all the time. Behind the VPN nobody answers there.
-knock() { adb shell "nohup su $1 sh -c 'while :; do echo $2 | timeout 1 nc 10.0.2.2 9099; sleep 0.1; done' >/dev/null 2>&1 & echo \$! > /data/local/tmp/knock"; }
-quiet() { adb shell 'pkill -f 10.0.2.2; true'; sleep 1; }
+knock() { adb shell "su $1 sh -c 'while :; do echo $2 | timeout 1 nc 10.0.2.2 9099; sleep 0.1; done'" >/dev/null 2>&1 </dev/null & }
+quiet() { adb shell 'pkill -9 -f 10.0.2.2' </dev/null; sleep 1; }
 leaks() { grep -c " $1$" $out/leaks.txt; }
 vpn() { adb shell dumpsys connectivity | grep -E "ni\{VPN CONNECTED" | grep -q .; }
 within() { local s="$1"; shift; for _ in $(seq "$s"); do "$@" && return 0; sleep 1; done; return 1; }
