@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import fr.husi.Action
+import fr.husi.database.DataStore
+import fr.husi.database.preference.setBlocking
 
 class ServiceCloseReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Action.CLOSE) return
         val service = ServiceRegistry.baseService
         if (service == null) {
+            DataStore.isKillSwitchArmed.setBlocking(false)
             context.stopService(Intent(context, VpnService::class.java))
             context.stopService(Intent(context, ProxyService::class.java))
             NotificationManagerCompat.from(context).cancel(ServiceNotification.NOTIFICATION_ID)

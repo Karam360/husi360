@@ -32,8 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.bg.BackendState
 import fr.husi.bg.ServiceState
 import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.rememberVpnServiceLauncher
 import fr.husi.core.CoreClient
+import fr.husi.database.DataStore
 import fr.husi.database.QanatUsage
 import fr.husi.database.UsageBytes
 import fr.husi.ktx.DisplayTime
@@ -44,6 +46,8 @@ import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
 import fr.husi.resources.ic_service_active
+import fr.husi.resources.qanat_blocked
+import fr.husi.resources.qanat_blocked_text
 import fr.husi.resources.qanat_connected_via
 import fr.husi.resources.qanat_connecting
 import fr.husi.resources.qanat_core_memory
@@ -53,6 +57,7 @@ import fr.husi.resources.qanat_plan_days_left
 import fr.husi.resources.qanat_plan_expired
 import fr.husi.resources.qanat_speed
 import fr.husi.resources.qanat_tap_to_connect
+import fr.husi.resources.qanat_unblock
 import fr.husi.resources.reset
 import fr.husi.resources.subscription_expire
 import fr.husi.resources.subscription_traffic
@@ -96,6 +101,8 @@ fun QanatHomeHeader(
     val scope = rememberCoroutineScope()
     val status by BackendState.status.collectAsStateWithLifecycle()
     val state = status.state
+    val isBlockedFlag by DataStore.isInternetBlocked.collectAsStateWithLifecycle()
+    val isBlocked = isBlockedFlag && !state.started
     val connector = rememberVpnServiceLauncher {
         snackbar.show(StringOrRes.Res(Res.string.vpn_permission_denied))
     }
@@ -146,6 +153,7 @@ fun QanatHomeHeader(
                 )
 
                 state.started -> stringResource(Res.string.qanat_connecting)
+                isBlocked -> stringResource(Res.string.qanat_blocked)
                 else -> stringResource(Res.string.qanat_tap_to_connect)
             },
             style = MaterialTheme.typography.titleMedium,
@@ -162,6 +170,16 @@ fun QanatHomeHeader(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else if (isBlocked) {
+            Text(
+                text = stringResource(Res.string.qanat_blocked_text),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+            TextButton(onClick = { resolveRepository().stopService() }) {
+                Text(stringResource(Res.string.qanat_unblock))
+            }
         } else if (!state.started) {
             Text(
                 text = stringResource(Res.string.qanat_disconnected),
