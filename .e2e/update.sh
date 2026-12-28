@@ -3,6 +3,11 @@
 set -uo pipefail
 app=io.github.karam360.qanat
 mkdir -p out
+bt=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+for f in old/*.apk new/*.apk; do
+  echo "FILE $f $(sha256sum "$f" | cut -c1-64)"; "$bt/aapt2" dump badging "$f" | grep -E "^package:"
+  "$bt/apksigner" verify --print-certs "$f" | grep "SHA-256 digest" | head -1; "$bt/aapt2" dump permissions "$f" | sort | sha256sum
+done
 info() { adb shell dumpsys package $app | grep -E "versionCode|firstInstallTime|lastUpdateTime" | head -3; }
 open() { adb shell monkey -p $app -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep "${1:-15}"; }
 shot() { adb exec-out screencap -p > "out/$1.png"; echo "shot $1"; }
