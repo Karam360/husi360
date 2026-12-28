@@ -31,7 +31,7 @@ jobs:
           cache: false
       - name: Get the apps
         run: |
-          sudo apt-get install -y microsocks >/dev/null
+          sudo apt-get install -y microsocks imagemagick >/dev/null
           run=$(gh run list -R "$GITHUB_REPOSITORY" -b test/hotspot-sharing -w hotspot-test.yml -s success -L 1 --json databaseId --jq '.[0].databaseId')
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n qanat-e2e -D apk
           gh release download -R RikkaApps/Shizuku -p '*release.apk' -D shizuku

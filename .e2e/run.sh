@@ -60,6 +60,8 @@ adb root >/dev/null; sleep 3; adb wait-for-device
 iface=$(sed -nE 's/^ +([a-z0-9_]+) - TetheredState.*/\1/p' $out/tether.txt | head -1)
 gateway=$(adb shell ip -4 addr show "$iface" | sed -nE 's/.*inet ([0-9.]+)\/.*/\1/p' | head -1)
 echo "hotspot is $iface $gateway"
+adb shell ip addr show "$iface"
+mac=$(adb shell cat "/sys/class/net/$iface/address" | tr -d "\r")
 adb push client.bin /data/local/tmp/client >/dev/null; adb shell chmod 755 /data/local/tmp/client
 adb shell "ip rule; ip addr | grep -A3 -E 'testtun|tun'"
 
@@ -68,6 +70,7 @@ adb shell "set -x
   ip netns add guest
   ip link add guest0 type veth peer name cable0
   ip link set cable0 netns guest
+  ip link set guest0 address $mac
   ip link set guest0 up
   tc qdisc add dev guest0 clsact
   tc filter add dev guest0 ingress protocol all prio 1 matchall action mirred ingress redirect dev $iface
@@ -92,7 +95,7 @@ check "sharing is still on" 0 await "phase=On" 5
 check "the device is back" 0 guest http://example.com/
 
 say "Shizuku goes away"
-adb shell "pkill -9 -f shizuku_server; pkill -9 -f :hotspot"; sleep 5
+adb shell "pkill -9 -f shizuku_server; pkill -9 -f :hotspot"; sleep 2
 status
 check "the user is told" 0 await "ShizukuStopped" 5
 check "the device still goes through Qanat" 0 guest http://example.com/
@@ -101,7 +104,8 @@ step unshare
 check "turning off without Shizuku says the hotspot is still on" 0 await "HotspotLeftOn" 60
 sleep 3
 check "the device never falls back to the phone's own connection" 1 guest http://example.com/
-adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p'
+adb shell dumpsys tethering | sed -n '/Tether state/,/Hardware offload/p' | tee $out/tether-left.txt
+check "tethering still points at Qanat" 0 grep -q testtun $out/tether-left.txt
 
 say "Shizuku is back"
 adb shell "su 2000 ${lib}lib/x86_64/libshizuku.so" | tail -2; sleep 5
@@ -121,5 +125,11 @@ adb shell am force-stop com.none >/dev/null 2>&1
 tap Settings; tap "Hotspot sharing" scroll; sleep 1; shot 4-page
 
 adb logcat -d > $out/logcat.txt
+say "log"
+grep -E "QanatE2e|QanatHotspot|TetheringManager|Tethering:|Tethering |AndroidRuntime|hotspot|SoftApManager|TestNetwork|ShizukuS|UserService" $out/logcat.txt | cut -c1-400 | head -400
+for picture in $out/*.png; do
+  echo "PICTURE $(basename "$picture" .png)"
+  convert "$picture" -resize 400x -quality 45 jpg:- | base64 -w 6000
+done
 echo; echo "$failures failures"
 [ "$failures" = 0 ]
