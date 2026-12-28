@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,8 +97,8 @@ private val ButtonWidth = 200.dp
 private val ButtonHeight = 56.dp
 private val ContentMaxWidth = 480.dp
 
-private val MarkMinSize = 96.dp
-private val MarkMaxSize = 240.dp
+private val MarkMinSize = 80.dp
+private val MarkMaxSize = 200.dp
 
 private const val INACTIVE_MARK_ALPHA = 0.16f
 private const val ARRIVAL_SCALE = 1.08f
@@ -134,7 +133,6 @@ internal fun QanatHomePage(
         header = { HomeHeader(onOpenSettings) },
         mark = { QanatMark(state = state, isBlocked = isBlocked) },
     ) {
-        Spacer(Modifier.height(12.dp))
         ConnectButton(state)
         if (isBlocked) {
             BlockedNotice()
@@ -151,7 +149,7 @@ internal fun QanatHomePage(
                 .fillMaxWidth()
                 .padding(horizontal = PagePadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             QanatHotspotButton(onOpenHotspotPage)
             UsageCard(usage = usage, onClick = { showUsage = true })
@@ -165,8 +163,8 @@ internal fun QanatHomePage(
 }
 
 /**
- * The [mark] gets the height that the [header] and the [content] leave free, so that everything
- * fits on one page. When that is too little, the page is taller than [minHeight] and scrolls.
+ * The [mark] gets the height that the [content] leaves free, so that everything fits on one page.
+ * The [header] lies over the top of it, beside the mark. When that is too little, the page is taller than [minHeight] and scrolls.
  */
 @Composable
 private fun PageLayout(
@@ -188,13 +186,13 @@ private fun PageLayout(
         val anyHeight = Constraints(minWidth = width, maxWidth = width)
         val headerPlaceable = measurables[0].measure(anyHeight)
         val contentPlaceable = measurables[2].measure(anyHeight)
-        val markHeight = (minHeight.roundToPx() - headerPlaceable.height - contentPlaceable.height)
+        val markHeight = (minHeight.roundToPx() - contentPlaceable.height)
             .coerceAtLeast(MarkMinSize.roundToPx())
         val markPlaceable = measurables[1].measure(Constraints.fixed(width, markHeight))
-        layout(width, headerPlaceable.height + markHeight + contentPlaceable.height) {
+        layout(width, markHeight + contentPlaceable.height) {
+            markPlaceable.placeRelative(0, 0)
             headerPlaceable.placeRelative(0, 0)
-            markPlaceable.placeRelative(0, headerPlaceable.height)
-            contentPlaceable.placeRelative(0, headerPlaceable.height + markHeight)
+            contentPlaceable.placeRelative(0, markHeight)
         }
     }
 }
@@ -310,7 +308,7 @@ private fun ConnectButton(state: ServiceState) {
 @Composable
 private fun UnderButton(state: ServiceState, connectionName: String?) {
     Box(
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = 44.dp),
         contentAlignment = Alignment.Center,
     ) {
         RiseIn(isVisible = state == ServiceState.Connecting) {
@@ -407,8 +405,8 @@ private fun UsageCard(usage: HomeUsage, onClick: () -> Unit) {
                 role = Role.Button,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             UsageFigure(
@@ -478,7 +476,7 @@ private fun StatusRow(state: ServiceState, isBlocked: Boolean, usage: HomeUsage)
         fontWeight = FontWeight.Bold,
     )
     Row(
-        modifier = Modifier.padding(horizontal = PagePadding, vertical = 16.dp),
+        modifier = Modifier.padding(horizontal = PagePadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusText(
